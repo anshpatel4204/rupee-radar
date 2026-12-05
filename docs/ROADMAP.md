@@ -28,10 +28,12 @@ Ship each step, use it for real, then move on.
 - [x] Delete your own category; if it's in use, pick a category to move its transactions to (`delete_category()`, one database transaction)
 - [x] Duplicate names per type are blocked, including built-in names, ignoring upper/lower case
 
-### v1.3: charts
-- [ ] Pie chart: money out by category for the selected month
-- [ ] Line chart: money in vs money out, last 12 months (from the `monthly_totals` view)
-- [ ] Chart.js loaded from cdn.jsdelivr.net (already allowed by the CSP)
+### v1.3: charts ✅
+- [x] Where your money went: ranked category bars (one hue) with amount and share, and a thin colour strip of the split. A pie was dropped on purpose: bars compare close values precisely and work with any number of categories
+- [x] Clicking a category filters the transaction list to it
+- [x] Last 12 months: money in vs money out lines on one ₹ axis (Indian K / L ticks), crosshair tooltip, keyboard navigation, click a month to open it, table view
+- [x] Lines start at the first tracked month; untracked months aren't drawn as ₹0
+- [x] Hand-built SVG, no chart library; series colours checked for colour-blind separation
 
 ### v1.4: search + export
 - [ ] Search notes, category names and amounts (300 ms debounce, combines with filters)

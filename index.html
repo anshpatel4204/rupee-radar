@@ -71,6 +71,37 @@
       </p>
     </section>
 
+    <div class="insights" id="insights">
+      <section class="panel panel-breakdown" aria-labelledby="breakdown-title">
+        <header class="panel-head">
+          <div>
+            <h2 id="breakdown-title">Where your money went</h2>
+            <p class="panel-sub" id="breakdown-sub"></p>
+          </div>
+        </header>
+        <div class="breakdown" id="breakdown"></div>
+      </section>
+
+      <section class="panel panel-trend" aria-labelledby="trend-title">
+        <header class="panel-head">
+          <div>
+            <h2 id="trend-title">Last 12 months</h2>
+            <p class="panel-sub" id="trend-range"></p>
+          </div>
+          <ul class="legend" aria-label="Legend">
+            <li><span class="legend-key line-in" aria-hidden="true"></span>Money in</li>
+            <li><span class="legend-key line-out" aria-hidden="true"></span>Money out</li>
+          </ul>
+        </header>
+        <p class="visually-hidden" id="trend-summary"></p>
+        <div class="trend" id="trend"></div>
+        <div class="panel-foot">
+          <button type="button" class="btn-text" id="trend-table-toggle" aria-expanded="false" aria-controls="trend-table">Show as table</button>
+        </div>
+        <div class="trend-table" id="trend-table" hidden></div>
+      </section>
+    </div>
+
     <section class="ledger" id="ledger" aria-labelledby="ledger-title" tabindex="-1">
       <div class="ledger-head">
         <h2 id="ledger-title">Transactions</h2>

@@ -4,15 +4,15 @@ Track every rupee: where it comes from and where it goes.
 
 A personal budget tracker built with plain HTML, CSS and JavaScript (ES modules), [Supabase](https://supabase.com) for auth and the database, and GitHub Pages for hosting. No build step.
 
-## Status: v1.2
+## Status: v1.3
 
 | Step | Scope | Status |
 |---|---|---|
 | v1.0 | Auth, add / edit / delete transactions, monthly summary, filters | ✅ Built |
 | v1.1 | Carry forward + starting balance, show / hide password | ✅ Built |
 | v1.2 | Custom categories | ✅ Built |
-| v1.3 | Pie chart by category, monthly trend line | ⏳ Next (`monthly_totals` view is ready) |
-| v1.4 | Search, export to CSV / JSON | ⏳ |
+| v1.3 | Spending by category, 12-month trend | ✅ Built |
+| v1.4 | Search, export to CSV / JSON | ⏳ Next |
 
 Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 
@@ -29,6 +29,8 @@ Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 - Filter by type and category
 - Categories page: add your own categories with a name and colour, rename or recolour them, and see how many transactions use each
 - Deleting a category that's in use moves its transactions to another category of the same type first, in one database transaction
+- **Where your money went:** the month's money out ranked by category, with each category's amount, share and bar, plus a colour strip of the split. Click a category to see its transactions
+- **Last 12 months:** money in and money out as two lines. Hover or use the arrow keys to read any month, click to open it, or show the same numbers as a table
 - Each user sees only their own data (Postgres Row Level Security)
 
 ## Project structure
@@ -48,6 +50,7 @@ rupee-radar/
 │   ├── supabaseClient.js
 │   ├── auth.js              Route guards, sign out, auth error messages
 │   ├── services/            Database calls (categories, transactions, settings)
+│   ├── charts/              Category breakdown and 12-month trend (SVG, no chart library)
 │   ├── utils/               Formatting, carry forward, error messages, DOM helpers
 │   └── pages/               One script per page
 ├── supabase/
