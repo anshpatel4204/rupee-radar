@@ -1,6 +1,6 @@
-import { supabase } from '../supabaseClient.js';
-import { guestOnly, friendlyAuthError, pageUrl } from '../auth.js';
-import { $, setBusy, setFormError, isValidEmail } from '../utils/dom.js';
+import { supabase } from '../supabaseClient.js?v=__ASSET_VERSION__';
+import { guestOnly, friendlyAuthError, pageUrl } from '../auth.js?v=__ASSET_VERSION__';
+import { $, setBusy, setFormError, isValidEmail } from '../utils/dom.js?v=__ASSET_VERSION__';
 
 if (await guestOnly()) init();
 

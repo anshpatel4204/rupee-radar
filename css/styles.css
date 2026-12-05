@@ -1106,14 +1106,19 @@ body[data-auth="pending"] .account {
   }
 }
 
-/* ---------- Password show / hide ---------- */
+/* ---------- Password fields: show / hide + Caps Lock ---------- */
 
 .password-field {
   position: relative;
 }
 
 .field .password-field input {
-  padding-right: 3.25rem;
+  padding-right: 3.1rem;
+}
+
+/* Spread the dots a little so the hidden password is easier to count. */
+.field .password-field input[type="password"]:not(:placeholder-shown) {
+  letter-spacing: 0.12em;
 }
 
 /* Edge adds its own reveal button to password fields; use ours instead. */
@@ -1125,41 +1130,87 @@ body[data-auth="pending"] .account {
 .password-toggle {
   position: absolute;
   top: 50%;
-  right: 3px;
-  display: inline-grid;
+  right: 5px;
+  display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   padding: 0;
   border: 0;
   border-radius: 8px;
-  background: none;
+  background: transparent;
   color: var(--ink-soft);
   cursor: pointer;
   transform: translateY(-50%);
+  transition: background-color 150ms ease, color 150ms ease, transform 100ms ease;
 }
 
 .password-toggle:hover:not(:disabled) {
   background: var(--lavender-tint);
-  color: var(--ink);
+  color: var(--lavender-dark);
+}
+
+.password-toggle:active:not(:disabled) {
+  transform: translateY(-50%) scale(0.92);
+}
+
+.password-toggle:focus-visible {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--lavender);
 }
 
 .password-toggle:disabled {
   cursor: not-allowed;
-  opacity: 0.5;
+  opacity: 0.45;
 }
 
 .password-toggle[aria-pressed="true"] {
   color: var(--lavender);
 }
 
+/* Both icons sit in the same spot and cross-fade when the state changes. */
+.password-toggle svg {
+  grid-area: 1 / 1;
+  transition: opacity 160ms ease, transform 200ms ease;
+}
+
 .password-toggle .icon-hide,
 .password-toggle[aria-pressed="true"] .icon-show {
-  display: none;
+  opacity: 0;
+  transform: scale(0.6) rotate(-12deg);
 }
 
 .password-toggle[aria-pressed="true"] .icon-hide {
-  display: block;
+  opacity: 1;
+  transform: none;
+}
+
+.caps-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.45rem 0 0;
+  color: #7A4D00;
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.caps-hint svg {
+  flex: none;
+  color: #B7791F;
+}
+
+/* ---------- Browser autofill ---------- */
+
+/* Chrome paints autofilled fields light blue; keep them on our surface. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover {
+  -webkit-text-fill-color: var(--ink);
+  box-shadow: 0 0 0 1000px var(--surface) inset;
+  caret-color: var(--ink);
+}
+
+input:-webkit-autofill:focus-visible {
+  box-shadow: 0 0 0 1000px var(--surface) inset, var(--focus);
 }
 
 /* ==========================================================================

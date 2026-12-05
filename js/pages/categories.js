@@ -1,4 +1,4 @@
-import { requireAuth, signOut } from '../auth.js';
+import { requireAuth, signOut } from '../auth.js?v=__ASSET_VERSION__';
 import {
   CATEGORY_COLORS,
   listCategories,
@@ -6,9 +6,9 @@ import {
   createCategory,
   updateCategory,
   deleteCategory,
-} from '../services/categories.js';
-import { el, $, setBusy, setFormError, showToast } from '../utils/dom.js';
-import { friendlyDbError } from '../utils/errors.js';
+} from '../services/categories.js?v=__ASSET_VERSION__';
+import { el, $, setBusy, setFormError, showToast } from '../utils/dom.js?v=__ASSET_VERSION__';
+import { friendlyDbError } from '../utils/errors.js?v=__ASSET_VERSION__';
 
 const TYPE_LABELS = { expense: 'Money out', income: 'Money in' };
 

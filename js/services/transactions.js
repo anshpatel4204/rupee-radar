@@ -1,4 +1,4 @@
-import { supabase } from '../supabaseClient.js';
+import { supabase } from '../supabaseClient.js?v=__ASSET_VERSION__';
 
 const COLUMNS =
   'id, type, amount_paise, date, payment_mode, note, created_at, category_id, category:categories(id, name, color, type)';

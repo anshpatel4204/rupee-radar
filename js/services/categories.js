@@ -1,4 +1,4 @@
-import { supabase } from '../supabaseClient.js';
+import { supabase } from '../supabaseClient.js?v=__ASSET_VERSION__';
 
 // Colours offered for custom categories. They all read well on the light
 // background and match the built-in categories.

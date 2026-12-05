@@ -1,7 +1,7 @@
-import { supabase } from '../supabaseClient.js';
-import { ensureConfigured, friendlyAuthError } from '../auth.js';
-import { initPasswordToggles } from '../utils/password-toggle.js';
-import { $, setBusy, setFormError } from '../utils/dom.js';
+import { supabase } from '../supabaseClient.js?v=__ASSET_VERSION__';
+import { ensureConfigured, friendlyAuthError } from '../auth.js?v=__ASSET_VERSION__';
+import { initPasswordToggles } from '../utils/password-toggle.js?v=__ASSET_VERSION__';
+import { $, setBusy, setFormError } from '../utils/dom.js?v=__ASSET_VERSION__';
 
 initPasswordToggles();
 

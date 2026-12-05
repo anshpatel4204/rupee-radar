@@ -19,7 +19,7 @@ Ship each step, use it for real, then move on.
 - [x] Each month opens with what was left at the end of the month before (calculated, not stored, so editing an old transaction corrects every later month)
 - [x] Starting balance + "tracking since" month (`user_settings` table, RLS)
 - [x] Balance = brought forward + money in − money out; months before tracking starts show only their own in − out
-- [x] Show / hide password button on login, register and reset pages
+- [x] Show / hide password button inside every password field, with a Caps Lock warning
 
 ### v1.2: custom categories ✅
 - [x] Categories page: built-in and your own, grouped by money out / money in, with how many transactions use each

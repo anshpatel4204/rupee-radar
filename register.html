@@ -6,18 +6,18 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co; img-src 'self' data:; base-uri 'self'; form-action 'self'; object-src 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Create account · Rupee Radar</title>
-  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/logo.svg?v=__ASSET_VERSION__" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&display=swap">
-  <link rel="stylesheet" href="css/styles.css">
-  <script type="module" src="js/pages/register.js"></script>
+  <link rel="stylesheet" href="css/styles.css?v=__ASSET_VERSION__">
+  <script type="module" src="js/pages/register.js?v=__ASSET_VERSION__"></script>
 </head>
 <body class="auth">
   <main class="auth-layout">
     <div class="auth-panel">
       <a class="wordmark" href="login.html">
-        <img src="assets/logo.svg" alt="" width="32" height="32">
+        <img src="assets/logo.svg?v=__ASSET_VERSION__" alt="" width="32" height="32">
         <span>Rupee Radar</span>
       </a>
 
@@ -31,24 +31,12 @@
         </div>
         <div class="field">
           <label for="password">Password</label>
-          <div class="password-field">
-            <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required aria-describedby="password-hint">
-            <button type="button" class="password-toggle" data-password-toggle="password" aria-controls="password" aria-pressed="false" aria-label="Show password">
-              <svg class="icon-show" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
-              <svg class="icon-hide" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.9 10.9 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1"/><path d="M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7a10.6 10.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
-            </button>
-          </div>
+          <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required aria-describedby="password-hint" data-password-toggle="Show password">
           <p class="field-hint" id="password-hint">At least 8 characters, with letters and numbers.</p>
         </div>
         <div class="field">
           <label for="confirm">Confirm password</label>
-          <div class="password-field">
-            <input id="confirm" name="confirm" type="password" autocomplete="new-password" required>
-            <button type="button" class="password-toggle" data-password-toggle="confirm" aria-controls="confirm" aria-pressed="false" aria-label="Show password confirmation">
-              <svg class="icon-show" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
-              <svg class="icon-hide" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.9 10.9 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1"/><path d="M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7a10.6 10.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
-            </button>
-          </div>
+          <input id="confirm" name="confirm" type="password" autocomplete="new-password" required data-password-toggle="Show password confirmation">
         </div>
         <p class="form-error" id="form-error" role="alert" hidden></p>
         <button class="btn btn-primary btn-block" type="submit">Create account</button>

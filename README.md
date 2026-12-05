@@ -54,7 +54,8 @@ rupee-radar/
 │   ├── schema.sql           Full schema: tables, RLS policies, monthly_totals view
 │   ├── seed.sql             Default categories
 │   └── migrations/          Changes to run on an existing project, one file per version
-└── docs/ROADMAP.md
+├── docs/ROADMAP.md
+└── .github/workflows/deploy.yml   Publishes to GitHub Pages, stamps the asset version
 ```
 
 ## Setup
@@ -107,16 +108,13 @@ Opening `login.html` directly from File Explorer (`file://`) won't work: browser
 
 ### 5. Deploy to GitHub Pages
 
-```bash
-git init
-git add .
-git commit -m "Rupee Radar v1.0"
-git branch -M main
-git remote add origin https://github.com/anshpatel4204/rupee-radar.git
-git push -u origin main
-```
+The repo is at [github.com/anshpatel4204/rupee-radar](https://github.com/anshpatel4204/rupee-radar).
 
-Then on GitHub: **Settings → Pages → Build and deployment → Deploy from a branch → `main` / `(root)`**.
+- `main` is the live site; build features on `ansh-dev` and merge them into `main` with a pull request.
+- Every push to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), which publishes the site with GitHub Actions.
+- One-time setting: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+
+**Cache busting.** Every local CSS, JS and image URL ends in `?v=__ASSET_VERSION__`, including the `import` lines inside the JS files. The deploy workflow swaps that token for the commit hash (`styles.css?v=1a2b3c4`), so each release gets new URLs and browsers never mix a new page with an old cached stylesheet or script. Locally the token stays as it is, which works fine. When you add a new file or import, give it the same `?v=__ASSET_VERSION__` ending.
 
 The site goes live at `https://anshpatel4204.github.io/rupee-radar/`.
 

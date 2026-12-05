@@ -1,13 +1,13 @@
-import { requireAuth, signOut } from '../auth.js';
-import { listCategories } from '../services/categories.js';
-import { getSettings, saveSettings } from '../services/settings.js';
+import { requireAuth, signOut } from '../auth.js?v=__ASSET_VERSION__';
+import { listCategories } from '../services/categories.js?v=__ASSET_VERSION__';
+import { getSettings, saveSettings } from '../services/settings.js?v=__ASSET_VERSION__';
 import {
   listTransactions,
   listMonthlyTotals,
   createTransaction,
   updateTransaction,
   deleteTransaction,
-} from '../services/transactions.js';
+} from '../services/transactions.js?v=__ASSET_VERSION__';
 import {
   formatPaise,
   formatSigned,
@@ -21,10 +21,10 @@ import {
   monthRange,
   formatMonth,
   formatDay,
-} from '../utils/format.js';
-import { carryForward } from '../utils/balance.js';
-import { el, $, setBusy, setFormError, showToast } from '../utils/dom.js';
-import { friendlyDbError as dbError } from '../utils/errors.js';
+} from '../utils/format.js?v=__ASSET_VERSION__';
+import { carryForward } from '../utils/balance.js?v=__ASSET_VERSION__';
+import { el, $, setBusy, setFormError, showToast } from '../utils/dom.js?v=__ASSET_VERSION__';
+import { friendlyDbError as dbError } from '../utils/errors.js?v=__ASSET_VERSION__';
 
 // On this page a foreign-key error means the chosen category was deleted.
 const friendlyDbError = (error) =>
