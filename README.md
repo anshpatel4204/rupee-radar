@@ -4,24 +4,28 @@ Track every rupee: where it comes from and where it goes.
 
 A personal budget tracker built with plain HTML, CSS and JavaScript (ES modules), [Supabase](https://supabase.com) for auth and the database, and GitHub Pages for hosting. No build step.
 
-## Status: v1.0
+## Status: v1.1
 
 | Step | Scope | Status |
 |---|---|---|
 | v1.0 | Auth, add / edit / delete transactions, monthly summary, filters | ✅ Built |
-| v1.1 | Custom categories | ⏳ Next (database is ready) |
-| v1.2 | Pie chart by category, monthly trend line | ⏳ (`monthly_totals` view is ready) |
-| v1.3 | Search, export to CSV / JSON | ⏳ |
+| v1.1 | Carry forward + starting balance, show / hide password | ✅ Built |
+| v1.2 | Custom categories | ⏳ Next (database is ready) |
+| v1.3 | Pie chart by category, monthly trend line | ⏳ (`monthly_totals` view is ready) |
+| v1.4 | Search, export to CSV / JSON | ⏳ |
 
 Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 
-## Features in v1.0
+## Features
 
 - Register with email confirmation, sign in, sign out, forgot / reset password
+- Show / hide button on every password field
 - Pages behind sign-in redirect to `login.html`
 - Add, edit and delete transactions: type, amount, category, date, payment mode, note
 - Monthly view with previous / next month and a shareable `?month=2026-12` URL
-- Balance, money in, money out, and how much of the month's income is spent
+- Carry forward: each month opens with what was left at the end of the month before
+- Starting balance: the money you had when you started tracking (can be negative)
+- Balance (brought forward + money in − money out), and how much of the month's income is spent
 - Filter by type and category
 - Each user sees only their own data (Postgres Row Level Security)
 
@@ -40,12 +44,13 @@ rupee-radar/
 │   ├── config.js            Supabase URL + publishable key
 │   ├── supabaseClient.js
 │   ├── auth.js              Route guards, sign out, auth error messages
-│   ├── services/            Database calls (categories, transactions)
-│   ├── utils/               Money / date formatting, DOM helpers
+│   ├── services/            Database calls (categories, transactions, settings)
+│   ├── utils/               Money / date formatting, carry forward, DOM helpers
 │   └── pages/               One script per page
 ├── supabase/
-│   ├── schema.sql           Tables, RLS policies, monthly_totals view
-│   └── seed.sql             Default categories
+│   ├── schema.sql           Full schema: tables, RLS policies, monthly_totals view
+│   ├── seed.sql             Default categories
+│   └── migrations/          Changes to run on an existing project, one file per version
 └── docs/ROADMAP.md
 ```
 
@@ -61,6 +66,8 @@ rupee-radar/
 3. Wait a couple of minutes for the project to finish setting up.
 4. Open **SQL Editor → New query**, paste [`supabase/schema.sql`](supabase/schema.sql) and click **Run**.
 5. Run [`supabase/seed.sql`](supabase/seed.sql) the same way to add the default categories.
+
+**Already set up with an earlier version?** Don't rerun `schema.sql`. Run the files in [`supabase/migrations/`](supabase/migrations/) that are newer than your setup, in order. For v1.1 that's `v1.1_user_settings.sql`.
 
 Free projects pause after a week with no database activity. Using the app regularly keeps it awake; a paused project can be resumed from the dashboard with its data intact.
 

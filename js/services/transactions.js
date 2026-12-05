@@ -16,6 +16,17 @@ export async function listTransactions({ from, to }) {
   return data;
 }
 
+// Income and expense totals per month for the signed-in user (one row per
+// month), from the monthly_totals view. Used for carry forward.
+export async function listMonthlyTotals() {
+  const { data, error } = await supabase
+    .from('monthly_totals')
+    .select('month, income_paise, expense_paise')
+    .order('month', { ascending: true });
+  if (error) throw error;
+  return data;
+}
+
 // input: { type, amount_paise, category_id, date, payment_mode, note }
 // user_id is filled in by the database (default auth.uid()).
 export async function createTransaction(input) {

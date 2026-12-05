@@ -29,10 +29,24 @@ export function parseRupeesToPaise(input) {
   return paise;
 }
 
+// Like parseRupeesToPaise, but allows 0 and negative amounts ("-5,000").
+// Used for the starting balance. Returns paise or null when invalid.
+export function parseSignedRupeesToPaise(input) {
+  const cleaned = String(input ?? '').replace(/[,\s₹]/g, '').replace(/^−/, '-');
+  if (!/^-?\d+(\.\d{1,2})?$/.test(cleaned)) return null;
+  const negative = cleaned.startsWith('-');
+  const [whole, fraction = ''] = cleaned.replace('-', '').split('.');
+  const paise = Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
+  if (!Number.isSafeInteger(paise) || paise > MAX_PAISE) return null;
+  return negative && paise ? -paise : paise;
+}
+
 export function paiseToInput(paise) {
-  const rupees = Math.floor(paise / 100);
-  const rest = String(paise % 100).padStart(2, '0');
-  return `${rupees}.${rest}`;
+  const sign = paise < 0 ? '-' : '';
+  const abs = Math.abs(paise);
+  const rupees = Math.floor(abs / 100);
+  const rest = String(abs % 100).padStart(2, '0');
+  return `${sign}${rupees}.${rest}`;
 }
 
 // ---------- Dates (always local time, never UTC) ----------

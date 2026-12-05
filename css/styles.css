@@ -649,6 +649,8 @@ body[data-auth="pending"] .account {
   font-variant-numeric: tabular-nums;
 }
 
+.flow-carry dd { color: var(--ink); }
+.flow-carry dd.is-negative { color: var(--expense); }
 .flow-in dd { color: var(--income); }
 .flow-out dd { color: var(--expense); }
 
@@ -676,6 +678,37 @@ body[data-auth="pending"] .account {
   margin-top: 0.6rem;
   color: var(--ink-soft);
   font-size: var(--step--1);
+}
+
+.opening-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.6rem;
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px dashed var(--rule-strong);
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+}
+
+.btn-text {
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  color: var(--lavender);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.btn-text:hover {
+  color: var(--lavender-dark);
+}
+
+.sheet-lede {
+  color: var(--ink-soft);
 }
 
 /* ---------- Ledger ---------- */
