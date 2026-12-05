@@ -1,0 +1,164 @@
+-- =============================================================
+-- Rupee Radar — database schema (Supabase / Postgres 15+)
+-- Run this once in Supabase: SQL Editor → New query → paste → Run.
+-- Then run seed.sql to add the default categories.
+-- =============================================================
+
+-- -------------------------------------------------------------
+-- Categories
+-- user_id = null  → built-in default, visible to every user
+-- user_id = <id>  → custom category owned by that user (v1.1)
+-- -------------------------------------------------------------
+create table if not exists public.categories (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid default auth.uid() references auth.users(id) on delete cascade,
+  name        text not null check (char_length(name) between 1 and 40),
+  type        text not null check (type in ('income', 'expense')),
+  color       text not null default '#7A7486' check (color ~ '^#[0-9A-Fa-f]{6}$'),
+  icon        text check (icon is null or char_length(icon) <= 40),
+  created_at  timestamptz not null default now(),
+  unique nulls not distinct (user_id, name, type)
+);
+
+alter table public.categories enable row level security;
+
+drop policy if exists "categories: read defaults and own" on public.categories;
+create policy "categories: read defaults and own"
+  on public.categories for select
+  to authenticated
+  using (user_id is null or user_id = (select auth.uid()));
+
+drop policy if exists "categories: insert own" on public.categories;
+create policy "categories: insert own"
+  on public.categories for insert
+  to authenticated
+  with check (user_id = (select auth.uid()));
+
+drop policy if exists "categories: update own" on public.categories;
+create policy "categories: update own"
+  on public.categories for update
+  to authenticated
+  using (user_id = (select auth.uid()))
+  with check (user_id = (select auth.uid()));
+
+drop policy if exists "categories: delete own" on public.categories;
+create policy "categories: delete own"
+  on public.categories for delete
+  to authenticated
+  using (user_id = (select auth.uid()));
+
+-- -------------------------------------------------------------
+-- Transactions
+-- Amounts are stored in paise (integer) to avoid float errors.
+-- ₹1,250.50 → 125050
+-- -------------------------------------------------------------
+create table if not exists public.transactions (
+  id            uuid primary key default gen_random_uuid(),
+  user_id       uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  category_id   uuid not null references public.categories(id) on delete restrict,
+  type          text not null check (type in ('income', 'expense')),
+  amount_paise  bigint not null check (amount_paise > 0 and amount_paise <= 100000000000),
+  date          date not null,
+  payment_mode  text not null default 'upi' check (payment_mode in ('upi', 'cash', 'card', 'bank')),
+  note          text check (note is null or char_length(note) <= 200),
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now()
+);
+
+create index if not exists transactions_user_date_idx
+  on public.transactions (user_id, date desc, created_at desc);
+
+create index if not exists transactions_category_idx
+  on public.transactions (category_id);
+
+alter table public.transactions enable row level security;
+
+drop policy if exists "transactions: read own" on public.transactions;
+create policy "transactions: read own"
+  on public.transactions for select
+  to authenticated
+  using (user_id = (select auth.uid()));
+
+-- Insert/update also check the category:
+--   * it must be a default or the user's own category
+--     (a foreign key check alone ignores RLS, so without this a user
+--      could attach another user's category id), and
+--   * its type must match the transaction type.
+drop policy if exists "transactions: insert own" on public.transactions;
+create policy "transactions: insert own"
+  on public.transactions for insert
+  to authenticated
+  with check (
+    transactions.user_id = (select auth.uid())
+    and exists (
+      select 1 from public.categories c
+      where c.id = transactions.category_id
+        and c.type = transactions.type
+        and (c.user_id is null or c.user_id = (select auth.uid()))
+    )
+  );
+
+drop policy if exists "transactions: update own" on public.transactions;
+create policy "transactions: update own"
+  on public.transactions for update
+  to authenticated
+  using (transactions.user_id = (select auth.uid()))
+  with check (
+    transactions.user_id = (select auth.uid())
+    and exists (
+      select 1 from public.categories c
+      where c.id = transactions.category_id
+        and c.type = transactions.type
+        and (c.user_id is null or c.user_id = (select auth.uid()))
+    )
+  );
+
+drop policy if exists "transactions: delete own" on public.transactions;
+create policy "transactions: delete own"
+  on public.transactions for delete
+  to authenticated
+  using (user_id = (select auth.uid()));
+
+-- Keep updated_at current
+create or replace function public.set_updated_at()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+drop trigger if exists transactions_set_updated_at on public.transactions;
+create trigger transactions_set_updated_at
+  before update on public.transactions
+  for each row execute function public.set_updated_at();
+
+-- -------------------------------------------------------------
+-- Monthly totals (for the trend line chart in v1.2)
+-- security_invoker = true makes the view respect RLS.
+-- Without it the view runs as its owner and would expose
+-- every user's totals.
+-- -------------------------------------------------------------
+create or replace view public.monthly_totals
+with (security_invoker = true) as
+select
+  user_id,
+  date_trunc('month', date)::date                                    as month,
+  coalesce(sum(amount_paise) filter (where type = 'income'), 0)      as income_paise,
+  coalesce(sum(amount_paise) filter (where type = 'expense'), 0)     as expense_paise
+from public.transactions
+group by user_id, date_trunc('month', date);
+
+-- -------------------------------------------------------------
+-- API access: signed-in users only. Anonymous visitors get nothing.
+-- -------------------------------------------------------------
+revoke all on public.categories     from anon;
+revoke all on public.transactions   from anon;
+revoke all on public.monthly_totals from anon;
+
+grant select, insert, update, delete on public.categories   to authenticated;
+grant select, insert, update, delete on public.transactions to authenticated;
+grant select                         on public.monthly_totals to authenticated;

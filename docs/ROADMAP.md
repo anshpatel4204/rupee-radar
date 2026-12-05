@@ -1,0 +1,48 @@
+# Rupee Radar roadmap
+
+## v1: core tracker
+
+Ship each step, use it for real, then move on.
+
+### v1.0: auth + transactions ✅
+- [x] Register with email confirmation
+- [x] Sign in / sign out, session persists across reloads
+- [x] Forgot / reset password
+- [x] Route guard: no session → `login.html`
+- [x] Add / edit / delete transactions (type, amount, category, date, payment mode, note)
+- [x] Monthly summary: balance, money in, money out, share of income spent
+- [x] Month navigation with `?month=YYYY-MM` in the URL
+- [x] Filter by type and category
+- [x] Row Level Security on every table
+
+### v1.1: custom categories
+- [ ] Categories page: list defaults and your own
+- [ ] Add a category: name, type, color
+- [ ] Rename / recolor your own categories
+- [ ] Delete your own category; block it while transactions still use it and offer to move them to "Other"
+- [ ] Block duplicate names per type (the database already enforces this)
+
+### v1.2: charts
+- [ ] Pie chart: money out by category for the selected month
+- [ ] Line chart: money in vs money out, last 12 months (from the `monthly_totals` view)
+- [ ] Chart.js loaded from cdn.jsdelivr.net (already allowed by the CSP)
+
+### v1.3: search + export
+- [ ] Search notes, category names and amounts (300 ms debounce, combines with filters)
+- [ ] Export the selected month or everything as CSV / JSON
+
+## v2
+- Monthly budget limit per category, with an alert when you overspend
+- Multiple accounts / wallets (cash, bank, UPI wallet) and transfers between them
+
+## v3
+- Recurring transactions (rent, subscriptions, salary)
+- Savings goals
+
+## v4
+- PWA: install on phone, works offline
+- Google sign-in, two-factor authentication
+
+## v5
+- Import bank statement CSV
+- Auto-categorise transactions from their description

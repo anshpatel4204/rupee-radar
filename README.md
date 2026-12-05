@@ -1,0 +1,140 @@
+# Rupee Radar
+
+Track every rupee: where it comes from and where it goes.
+
+A personal budget tracker built with plain HTML, CSS and JavaScript (ES modules), [Supabase](https://supabase.com) for auth and the database, and GitHub Pages for hosting. No build step.
+
+## Status: v1.0
+
+| Step | Scope | Status |
+|---|---|---|
+| v1.0 | Auth, add / edit / delete transactions, monthly summary, filters | ✅ Built |
+| v1.1 | Custom categories | ⏳ Next (database is ready) |
+| v1.2 | Pie chart by category, monthly trend line | ⏳ (`monthly_totals` view is ready) |
+| v1.3 | Search, export to CSV / JSON | ⏳ |
+
+Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
+
+## Features in v1.0
+
+- Register with email confirmation, sign in, sign out, forgot / reset password
+- Pages behind sign-in redirect to `login.html`
+- Add, edit and delete transactions: type, amount, category, date, payment mode, note
+- Monthly view with previous / next month and a shareable `?month=2026-12` URL
+- Balance, money in, money out, and how much of the month's income is spent
+- Filter by type and category
+- Each user sees only their own data (Postgres Row Level Security)
+
+## Project structure
+
+```
+rupee-radar/
+├── index.html               Dashboard (signed-in only)
+├── login.html
+├── register.html
+├── forgot-password.html
+├── reset-password.html
+├── assets/logo.svg
+├── css/styles.css
+├── js/
+│   ├── config.js            Supabase URL + publishable key
+│   ├── supabaseClient.js
+│   ├── auth.js              Route guards, sign out, auth error messages
+│   ├── services/            Database calls (categories, transactions)
+│   ├── utils/               Money / date formatting, DOM helpers
+│   └── pages/               One script per page
+├── supabase/
+│   ├── schema.sql           Tables, RLS policies, monthly_totals view
+│   └── seed.sql             Default categories
+└── docs/ROADMAP.md
+```
+
+## Setup
+
+### 1. Create the Supabase project
+
+1. Go to [supabase.com/dashboard](https://supabase.com/dashboard) and sign in with GitHub.
+2. Create an organization on the **Free** plan if it asks, then click **New project**:
+   - **Name**: `rupee-radar`
+   - **Database password**: click **Generate a password** and save it in your password manager. The app never uses it, but you need it for direct database access later.
+   - **Region**: **South Asia (Mumbai)**, or **Southeast Asia (Singapore)** if Mumbai isn't available.
+3. Wait a couple of minutes for the project to finish setting up.
+4. Open **SQL Editor → New query**, paste [`supabase/schema.sql`](supabase/schema.sql) and click **Run**.
+5. Run [`supabase/seed.sql`](supabase/seed.sql) the same way to add the default categories.
+
+Free projects pause after a week with no database activity. Using the app regularly keeps it awake; a paused project can be resumed from the dashboard with its data intact.
+
+### 2. Configure auth
+
+In **Authentication**:
+
+- **Sign In / Providers → Email**: enabled, with **Confirm email** turned on.
+- **Password requirements**: minimum length 8 (the app also checks this).
+- **URL Configuration**:
+  - **Site URL**: `https://anshpatel4204.github.io/rupee-radar/`
+  - **Redirect URLs**: add both
+    - `http://localhost:5500/**`
+    - `https://anshpatel4204.github.io/rupee-radar/**`
+
+The confirmation and password-reset emails send users back to these URLs, so links break if they're missing.
+
+### 3. Add your keys
+
+Click **Connect** at the top of the project dashboard. Copy the **Project URL** and the **publishable key** (`sb_publishable_…`) into [`js/config.js`](js/config.js). All keys are also listed under **Settings → API Keys**. Use the publishable key rather than the legacy `anon` key, which Supabase is phasing out.
+
+The publishable key is public by design and safe to commit. **Never** commit the secret / `service_role` key: it bypasses Row Level Security.
+
+### 4. Using the app: no local server needed
+
+Once it's on GitHub Pages (step 5), just open `https://anshpatel4204.github.io/rupee-radar/` on your laptop or phone. GitHub serves it, so nothing runs on your machine. Bookmark it.
+
+A local server is only for **development**, to preview changes before you push them. Pick one:
+
+- **VS Code Live Server** (easiest): install the *Live Server* extension, open the folder, click **Go Live**. It reloads the page every time you save.
+- **Double-click `start.bat`**: starts a server with Python or Node.js and opens the sign-in page. Close the window to stop it.
+
+Opening `login.html` directly from File Explorer (`file://`) won't work: browsers block ES modules there, and Supabase can't send email links back to a `file://` address.
+
+### 5. Deploy to GitHub Pages
+
+```bash
+git init
+git add .
+git commit -m "Rupee Radar v1.0"
+git branch -M main
+git remote add origin https://github.com/anshpatel4204/rupee-radar.git
+git push -u origin main
+```
+
+Then on GitHub: **Settings → Pages → Build and deployment → Deploy from a branch → `main` / `(root)`**.
+
+The site goes live at `https://anshpatel4204.github.io/rupee-radar/`.
+
+## Security notes
+
+- **Row Level Security** is on for every table. Policies use `auth.uid()`, so a user can only read and change their own rows.
+- Transaction insert/update policies also check the category: it must be a default or the user's own, and its type must match. A foreign key alone ignores RLS, so without this check a user could attach someone else's category ID.
+- `monthly_totals` is created with `security_invoker = true`. Without it, a view runs as its owner and would expose every user's totals.
+- The `anon` role has no access to the tables. Everything needs a signed-in user.
+- User text (notes, category names) is rendered with `textContent`, never `innerHTML`, so it can't inject HTML or scripts.
+- Each page sets a Content Security Policy that only allows scripts from this site and `cdn.jsdelivr.net`, and network calls only to Supabase.
+- The forgot-password page shows the same message whether or not the email has an account, so it can't be used to find registered emails.
+- Amounts are stored as integer paise (`bigint`), so there are no floating-point rounding errors.
+
+### Test the RLS yourself
+
+1. Register two accounts, A and B.
+2. As A, add a transaction. Note its `id` (browser DevTools → Network → the `transactions` response).
+3. Sign in as B and run this in the DevTools console:
+
+   ```js
+   const { supabase } = await import('./js/supabaseClient.js');
+   await supabase.from('transactions').select('*').eq('id', '<A-transaction-id>');
+   // expected: data = []
+   await supabase.from('transactions').delete().eq('id', '<A-transaction-id>');
+   // expected: no error, but nothing deleted. Check as A that it still exists.
+   ```
+
+## Never commit real data
+
+`.gitignore` blocks `*.csv`, `exports/` and `backups/`. Keep any exports of your real transactions out of this repo, because the repo and the Pages site are public.

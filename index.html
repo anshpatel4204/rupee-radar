@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co; img-src 'self' data:; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Rupee Radar</title>
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+  <script type="module" src="js/pages/dashboard.js"></script>
+</head>
+<body class="app" data-auth="pending">
+  <a class="skip-link" href="#ledger">Skip to transactions</a>
+
+  <header class="app-header">
+    <a class="wordmark" href="index.html">
+      <img src="assets/logo.svg" alt="" width="28" height="28">
+      <span>Rupee Radar</span>
+    </a>
+    <div class="account">
+      <span class="account-email" id="account-email"></span>
+      <button type="button" class="btn btn-ghost btn-small" id="sign-out">Sign out</button>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <section class="hero" aria-labelledby="month-label">
+      <div class="month-nav">
+        <button type="button" class="icon-btn" id="prev-month" aria-label="Previous month">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h1 class="month-label" id="month-label">This month</h1>
+        <button type="button" class="icon-btn" id="next-month" aria-label="Next month">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" class="btn btn-ghost btn-small" id="this-month" hidden>Back to this month</button>
+      </div>
+
+      <p class="balance" id="balance" aria-describedby="balance-caption">₹0.00</p>
+      <p class="balance-caption" id="balance-caption">Balance this month</p>
+
+      <dl class="flow">
+        <div class="flow-item flow-in">
+          <dt>Money in</dt>
+          <dd id="total-in">₹0.00</dd>
+        </div>
+        <div class="flow-item flow-out">
+          <dt>Money out</dt>
+          <dd id="total-out">₹0.00</dd>
+        </div>
+      </dl>
+
+      <div class="meter" aria-hidden="true"><div class="meter-fill" id="meter-fill"></div></div>
+      <p class="meter-caption" id="meter-caption"></p>
+    </section>
+
+    <section class="ledger" id="ledger" aria-labelledby="ledger-title" tabindex="-1">
+      <div class="ledger-head">
+        <h2 id="ledger-title">Transactions</h2>
+        <button type="button" class="btn btn-primary" id="add-txn">Add transaction</button>
+      </div>
+
+      <div class="toolbar">
+        <fieldset class="segmented" id="type-filter">
+          <legend class="visually-hidden">Show</legend>
+          <label><input type="radio" name="type-filter" value="all" checked><span>All</span></label>
+          <label><input type="radio" name="type-filter" value="income"><span>Money in</span></label>
+          <label><input type="radio" name="type-filter" value="expense"><span>Money out</span></label>
+        </fieldset>
+        <label class="select-inline">
+          <span class="visually-hidden">Category</span>
+          <select id="category-filter">
+            <option value="all">All categories</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="ledger-body" id="ledger-body" aria-live="polite" aria-busy="true">
+        <p class="loading">Loading transactions…</p>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="sheet" id="txn-dialog" aria-labelledby="txn-dialog-title">
+    <form id="txn-form" novalidate>
+      <header class="sheet-head">
+        <h2 id="txn-dialog-title">Add transaction</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+
+      <div class="sheet-body stack">
+        <fieldset class="segmented segmented-fill">
+          <legend class="visually-hidden">Type</legend>
+          <label class="seg-out"><input type="radio" name="type" value="expense" checked><span>Money out</span></label>
+          <label class="seg-in"><input type="radio" name="type" value="income"><span>Money in</span></label>
+        </fieldset>
+
+        <div class="field">
+          <label for="txn-amount">Amount</label>
+          <div class="amount-input">
+            <span aria-hidden="true">₹</span>
+            <input id="txn-amount" name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" required>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="txn-category">Category</label>
+            <select id="txn-category" name="category" required></select>
+          </div>
+          <div class="field">
+            <label for="txn-date">Date</label>
+            <input id="txn-date" name="date" type="date" required>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="txn-mode" id="txn-mode-label">Paid with</label>
+          <select id="txn-mode" name="payment_mode">
+            <option value="upi">UPI</option>
+            <option value="cash">Cash</option>
+            <option value="card">Card</option>
+            <option value="bank">Bank transfer</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="txn-note">Note <span class="optional">(optional)</span></label>
+          <input id="txn-note" name="note" type="text" maxlength="200" autocomplete="off" placeholder="What was it for?">
+        </div>
+
+        <p class="form-error" id="txn-error" role="alert" hidden></p>
+
+        <div class="confirm-delete" id="confirm-delete" hidden>
+          <p>Delete this transaction? This can’t be undone.</p>
+          <div class="confirm-actions">
+            <button type="button" class="btn btn-ghost" id="cancel-delete">Keep it</button>
+            <button type="button" class="btn btn-danger" id="confirm-delete-btn">Delete transaction</button>
+          </div>
+        </div>
+      </div>
+
+      <footer class="sheet-foot">
+        <button type="button" class="btn btn-link-danger" id="delete-txn" hidden>Delete</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="save-txn">Add transaction</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co; img-src 'self' data:; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Sign in · Rupee Radar</title>
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+  <script type="module" src="js/pages/login.js"></script>
+</head>
+<body class="auth">
+  <main class="auth-layout">
+    <div class="auth-panel">
+      <a class="wordmark" href="login.html">
+        <img src="assets/logo.svg" alt="" width="32" height="32">
+        <span>Rupee Radar</span>
+      </a>
+
+      <h1 class="auth-title">Sign in</h1>
+      <p class="auth-lede">Track every rupee you earn and spend.</p>
+
+      <p class="form-notice" id="form-notice" role="status" hidden></p>
+
+      <form id="login-form" class="stack" novalidate>
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <p class="form-error" id="form-error" role="alert" hidden></p>
+        <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+      </form>
+
+      <div class="auth-alt">
+        <p><a href="forgot-password.html">Forgot your password?</a></p>
+        <p>New to Rupee Radar? <a href="register.html">Create an account</a></p>
+      </div>
+    </div>
+
+    <div class="radar" aria-hidden="true">
+      <div class="radar-disc">
+        <span class="blip blip-1"><i></i>+₹40,000 Salary</span>
+        <span class="blip blip-2"><i></i>−₹420 Food</span>
+        <span class="blip blip-3"><i></i>−₹1,299 Shopping</span>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

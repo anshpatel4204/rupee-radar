@@ -1,0 +1,19 @@
+# Real financial data must never reach the public repo
+*.csv
+exports/
+backups/
+*.backup.json
+
+# Secrets
+.env
+.env.*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Dependencies (if a build step is added later)
+node_modules/

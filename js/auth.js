@@ -1,0 +1,81 @@
+import { supabase, isConfigured } from './supabaseClient.js';
+
+// Absolute URL of a page next to the current one. Works on localhost and on
+// GitHub Pages (https://<user>.github.io/rupee-radar/).
+export function pageUrl(file) {
+  return new URL(file, window.location.href).href;
+}
+
+function showConfigError() {
+  const banner = document.createElement('div');
+  banner.className = 'config-banner';
+  banner.setAttribute('role', 'alert');
+  banner.textContent =
+    'Supabase is not connected yet. Add your project URL and publishable key in js/config.js, then reload.';
+  document.body.prepend(banner);
+  document.querySelectorAll('form button, form input').forEach((n) => (n.disabled = true));
+}
+
+// For pages that need a signed-in user. Returns the session, or null after redirecting.
+export async function requireAuth() {
+  if (!isConfigured) {
+    showConfigError();
+    return null;
+  }
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) {
+    window.location.replace('login.html');
+    return null;
+  }
+  supabase.auth.onAuthStateChange((event) => {
+    if (event === 'SIGNED_OUT') window.location.replace('login.html');
+  });
+  return data.session;
+}
+
+// For login / register / forgot pages. Returns true when the page should run.
+export async function guestOnly() {
+  if (!isConfigured) {
+    showConfigError();
+    return false;
+  }
+  const { data } = await supabase.auth.getSession();
+  if (data.session) {
+    window.location.replace('index.html');
+    return false;
+  }
+  return true;
+}
+
+// For the reset page. Returns true when the client is ready to use.
+export function ensureConfigured() {
+  if (!isConfigured) {
+    showConfigError();
+    return false;
+  }
+  return true;
+}
+
+export async function signOut() {
+  await supabase.auth.signOut();
+  window.location.replace('login.html');
+}
+
+export function friendlyAuthError(error) {
+  if (!error) return '';
+  const code = error.code || '';
+  const messages = {
+    invalid_credentials: 'Email or password is incorrect.',
+    email_not_confirmed: 'Confirm your email first. Open the link we sent to your inbox.',
+    user_already_exists: 'An account with this email already exists. Sign in instead.',
+    weak_password: 'Choose a stronger password: at least 8 characters with letters and numbers.',
+    same_password: 'The new password must be different from your current one.',
+    over_email_send_rate_limit: 'Too many emails sent. Wait a few minutes and try again.',
+    over_request_rate_limit: 'Too many attempts. Wait a few minutes and try again.',
+  };
+  if (messages[code]) return messages[code];
+  if (error.status === 0 || error.name === 'AuthRetryableFetchError') {
+    return 'Can’t reach the server. Check your internet connection and try again.';
+  }
+  return error.message || 'Something went wrong. Try again.';
+}
