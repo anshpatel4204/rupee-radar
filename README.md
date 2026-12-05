@@ -4,14 +4,14 @@ Track every rupee: where it comes from and where it goes.
 
 A personal budget tracker built with plain HTML, CSS and JavaScript (ES modules), [Supabase](https://supabase.com) for auth and the database, and GitHub Pages for hosting. No build step.
 
-## Status: v1.1
+## Status: v1.2
 
 | Step | Scope | Status |
 |---|---|---|
 | v1.0 | Auth, add / edit / delete transactions, monthly summary, filters | ✅ Built |
 | v1.1 | Carry forward + starting balance, show / hide password | ✅ Built |
-| v1.2 | Custom categories | ⏳ Next (database is ready) |
-| v1.3 | Pie chart by category, monthly trend line | ⏳ (`monthly_totals` view is ready) |
+| v1.2 | Custom categories | ✅ Built |
+| v1.3 | Pie chart by category, monthly trend line | ⏳ Next (`monthly_totals` view is ready) |
 | v1.4 | Search, export to CSV / JSON | ⏳ |
 
 Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
@@ -27,6 +27,8 @@ Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 - Starting balance: the money you had when you started tracking (can be negative)
 - Balance (brought forward + money in − money out), and how much of the month's income is spent
 - Filter by type and category
+- Categories page: add your own categories with a name and colour, rename or recolour them, and see how many transactions use each
+- Deleting a category that's in use moves its transactions to another category of the same type first, in one database transaction
 - Each user sees only their own data (Postgres Row Level Security)
 
 ## Project structure
@@ -34,6 +36,7 @@ Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 ```
 rupee-radar/
 ├── index.html               Dashboard (signed-in only)
+├── categories.html          Manage categories (signed-in only)
 ├── login.html
 ├── register.html
 ├── forgot-password.html
@@ -45,7 +48,7 @@ rupee-radar/
 │   ├── supabaseClient.js
 │   ├── auth.js              Route guards, sign out, auth error messages
 │   ├── services/            Database calls (categories, transactions, settings)
-│   ├── utils/               Money / date formatting, carry forward, DOM helpers
+│   ├── utils/               Formatting, carry forward, error messages, DOM helpers
 │   └── pages/               One script per page
 ├── supabase/
 │   ├── schema.sql           Full schema: tables, RLS policies, monthly_totals view
@@ -67,7 +70,7 @@ rupee-radar/
 4. Open **SQL Editor → New query**, paste [`supabase/schema.sql`](supabase/schema.sql) and click **Run**.
 5. Run [`supabase/seed.sql`](supabase/seed.sql) the same way to add the default categories.
 
-**Already set up with an earlier version?** Don't rerun `schema.sql`. Run the files in [`supabase/migrations/`](supabase/migrations/) that are newer than your setup, in order. For v1.1 that's `v1.1_user_settings.sql`.
+**Already set up with an earlier version?** Don't rerun `schema.sql`. Run the files in [`supabase/migrations/`](supabase/migrations/) that are newer than your setup, in order. Coming from v1.0, that's `v1.1_user_settings.sql`, then `v1.2_categories.sql`.
 
 Free projects pause after a week with no database activity. Using the app regularly keeps it awake; a paused project can be resumed from the dashboard with its data intact.
 
@@ -121,7 +124,8 @@ The site goes live at `https://anshpatel4204.github.io/rupee-radar/`.
 
 - **Row Level Security** is on for every table. Policies use `auth.uid()`, so a user can only read and change their own rows.
 - Transaction insert/update policies also check the category: it must be a default or the user's own, and its type must match. A foreign key alone ignores RLS, so without this check a user could attach someone else's category ID.
-- `monthly_totals` is created with `security_invoker = true`. Without it, a view runs as its owner and would expose every user's totals.
+- `monthly_totals` and `category_usage` are created with `security_invoker = true`. Without it, a view runs as its owner and would expose every user's data.
+- `delete_category()` runs with the caller's rights (`security invoker`), so RLS still decides which transactions it can move and which category it can delete. Built-in categories can't be deleted.
 - The `anon` role has no access to the tables. Everything needs a signed-in user.
 - User text (notes, category names) is rendered with `textContent`, never `innerHTML`, so it can't inject HTML or scripts.
 - Each page sets a Content Security Policy that only allows scripts from this site and `cdn.jsdelivr.net`, and network calls only to Supabase.
