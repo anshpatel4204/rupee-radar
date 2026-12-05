@@ -1,6 +1,9 @@
 import { supabase } from '../supabaseClient.js';
 import { guestOnly, friendlyAuthError } from '../auth.js';
+import { initPasswordToggles } from '../utils/password-toggle.js';
 import { $, setBusy, setFormError, isValidEmail } from '../utils/dom.js';
+
+initPasswordToggles();
 
 if (await guestOnly()) init();
 

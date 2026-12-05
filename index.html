@@ -41,9 +41,13 @@
       </div>
 
       <p class="balance" id="balance" aria-describedby="balance-caption">₹0.00</p>
-      <p class="balance-caption" id="balance-caption">Balance this month</p>
+      <p class="balance-caption" id="balance-caption">Balance now</p>
 
       <dl class="flow">
+        <div class="flow-item flow-carry" id="carry-item">
+          <dt id="carry-label">Brought forward</dt>
+          <dd id="carry-amount">₹0.00</dd>
+        </div>
         <div class="flow-item flow-in">
           <dt>Money in</dt>
           <dd id="total-in">₹0.00</dd>
@@ -56,6 +60,11 @@
 
       <div class="meter" aria-hidden="true"><div class="meter-fill" id="meter-fill"></div></div>
       <p class="meter-caption" id="meter-caption"></p>
+
+      <p class="opening-note" id="opening-note">
+        <span id="opening-text"></span>
+        <button type="button" class="btn-text" id="edit-opening">Set starting balance</button>
+      </p>
     </section>
 
     <section class="ledger" id="ledger" aria-labelledby="ledger-title" tabindex="-1">
@@ -151,6 +160,44 @@
         <span class="spacer"></span>
         <button type="button" class="btn btn-ghost" data-close>Cancel</button>
         <button type="submit" class="btn btn-primary" id="save-txn">Add transaction</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="sheet" id="opening-dialog" aria-labelledby="opening-dialog-title">
+    <form id="opening-form" novalidate>
+      <header class="sheet-head">
+        <h2 id="opening-dialog-title">Starting balance</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+
+      <div class="sheet-body stack">
+        <p class="sheet-lede">The money you had when you started tracking, in bank and cash together. Each month's leftover carries into the next month from here.</p>
+
+        <div class="field">
+          <label for="opening-amount">Amount</label>
+          <div class="amount-input">
+            <span aria-hidden="true">₹</span>
+            <input id="opening-amount" name="amount" type="text" autocomplete="off" placeholder="0.00" aria-describedby="opening-amount-hint" required>
+          </div>
+          <p class="field-hint" id="opening-amount-hint">Put a minus sign in front if you started in debt, like -5000.</p>
+        </div>
+
+        <div class="field">
+          <label for="opening-month">Tracking since</label>
+          <input id="opening-month" name="month" type="month" aria-describedby="opening-month-hint" required>
+          <p class="field-hint" id="opening-month-hint">Months before this one aren't carried forward.</p>
+        </div>
+
+        <p class="form-error" id="opening-error" role="alert" hidden></p>
+      </div>
+
+      <footer class="sheet-foot">
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="save-opening">Save starting balance</button>
       </footer>
     </form>
   </dialog>

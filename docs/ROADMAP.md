@@ -15,19 +15,25 @@ Ship each step, use it for real, then move on.
 - [x] Filter by type and category
 - [x] Row Level Security on every table
 
-### v1.1: custom categories
+### v1.1: carry forward ✅
+- [x] Each month opens with what was left at the end of the month before (calculated, not stored, so editing an old transaction corrects every later month)
+- [x] Starting balance + "tracking since" month (`user_settings` table, RLS)
+- [x] Balance = brought forward + money in − money out; months before tracking starts show only their own in − out
+- [x] Show / hide password button on login, register and reset pages
+
+### v1.2: custom categories
 - [ ] Categories page: list defaults and your own
 - [ ] Add a category: name, type, color
 - [ ] Rename / recolor your own categories
 - [ ] Delete your own category; block it while transactions still use it and offer to move them to "Other"
 - [ ] Block duplicate names per type (the database already enforces this)
 
-### v1.2: charts
+### v1.3: charts
 - [ ] Pie chart: money out by category for the selected month
 - [ ] Line chart: money in vs money out, last 12 months (from the `monthly_totals` view)
 - [ ] Chart.js loaded from cdn.jsdelivr.net (already allowed by the CSP)
 
-### v1.3: search + export
+### v1.4: search + export
 - [ ] Search notes, category names and amounts (300 ms debounce, combines with filters)
 - [ ] Export the selected month or everything as CSV / JSON
 
