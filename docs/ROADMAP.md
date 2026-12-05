@@ -19,14 +19,14 @@ Ship each step, use it for real, then move on.
 - [x] Each month opens with what was left at the end of the month before (calculated, not stored, so editing an old transaction corrects every later month)
 - [x] Starting balance + "tracking since" month (`user_settings` table, RLS)
 - [x] Balance = brought forward + money in − money out; months before tracking starts show only their own in − out
-- [x] Show / hide password button on login, register and reset pages
+- [x] Show / hide password button inside every password field, with a Caps Lock warning
 
-### v1.2: custom categories
-- [ ] Categories page: list defaults and your own
-- [ ] Add a category: name, type, color
-- [ ] Rename / recolor your own categories
-- [ ] Delete your own category; block it while transactions still use it and offer to move them to "Other"
-- [ ] Block duplicate names per type (the database already enforces this)
+### v1.2: custom categories ✅
+- [x] Categories page: built-in and your own, grouped by money out / money in, with how many transactions use each
+- [x] Add a category: type, name, colour (12 colours that match the built-ins)
+- [x] Rename / recolour your own categories (type is fixed once created)
+- [x] Delete your own category; if it's in use, pick a category to move its transactions to (`delete_category()`, one database transaction)
+- [x] Duplicate names per type are blocked, including built-in names, ignoring upper/lower case
 
 ### v1.3: charts
 - [ ] Pie chart: money out by category for the selected month

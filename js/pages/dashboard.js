@@ -1,13 +1,13 @@
-import { requireAuth, signOut } from '../auth.js';
-import { listCategories } from '../services/categories.js';
-import { getSettings, saveSettings } from '../services/settings.js';
+import { requireAuth, signOut } from '../auth.js?v=__ASSET_VERSION__';
+import { listCategories } from '../services/categories.js?v=__ASSET_VERSION__';
+import { getSettings, saveSettings } from '../services/settings.js?v=__ASSET_VERSION__';
 import {
   listTransactions,
   listMonthlyTotals,
   createTransaction,
   updateTransaction,
   deleteTransaction,
-} from '../services/transactions.js';
+} from '../services/transactions.js?v=__ASSET_VERSION__';
 import {
   formatPaise,
   formatSigned,
@@ -21,9 +21,14 @@ import {
   monthRange,
   formatMonth,
   formatDay,
-} from '../utils/format.js';
-import { carryForward } from '../utils/balance.js';
-import { el, $, setBusy, setFormError, showToast } from '../utils/dom.js';
+} from '../utils/format.js?v=__ASSET_VERSION__';
+import { carryForward } from '../utils/balance.js?v=__ASSET_VERSION__';
+import { el, $, setBusy, setFormError, showToast } from '../utils/dom.js?v=__ASSET_VERSION__';
+import { friendlyDbError as dbError } from '../utils/errors.js?v=__ASSET_VERSION__';
+
+// On this page a foreign-key error means the chosen category was deleted.
+const friendlyDbError = (error) =>
+  dbError(error, { 23503: 'That category no longer exists. Reload the page and pick another one.' });
 
 const PAYMENT_MODES = { upi: 'UPI', cash: 'Cash', card: 'Card', bank: 'Bank transfer' };
 
@@ -165,18 +170,6 @@ async function loadMonth() {
   } finally {
     if (token === state.loadToken) ui.ledgerBody.setAttribute('aria-busy', 'false');
   }
-}
-
-function friendlyDbError(error) {
-  const code = error?.code || '';
-  if (code === '42501') return 'You don’t have permission to do that. Check the category and try again.';
-  if (code === '23503') return 'That category no longer exists. Pick another one.';
-  if (code === '23514') return 'One of the values is out of range. Check the amount and note.';
-  if (code === 'PGRST301' || code === 'PGRST303') return 'Your session has expired. Sign in again.';
-  if (error?.message?.includes('Failed to fetch')) {
-    return 'Can’t reach the server. Check your internet connection and try again.';
-  }
-  return error?.message || 'Something went wrong. Try again.';
 }
 
 // ---------------------------------------------------------------------------

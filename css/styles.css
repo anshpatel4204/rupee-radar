@@ -564,6 +564,31 @@ body[data-auth="pending"] .account {
   padding: 1.25rem 1.5rem;
 }
 
+.app-nav {
+  display: flex;
+  gap: 0.25rem;
+  margin-right: auto;
+  margin-left: 1.5rem;
+}
+
+.app-nav a {
+  padding: 0.45rem 0.8rem;
+  border-radius: 999px;
+  color: var(--ink-soft);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.app-nav a:hover {
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.app-nav a[aria-current="page"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
 .account {
   display: flex;
   align-items: center;
@@ -998,6 +1023,22 @@ body[data-auth="pending"] .account {
     display: none;
   }
 
+  .app-header {
+    flex-wrap: wrap;
+  }
+
+  .app-nav {
+    order: 3;
+    width: 100%;
+    margin: 0;
+  }
+
+  .app-nav a {
+    flex: 1;
+    text-align: center;
+  }
+
+
   .app-header,
   .app-main {
     padding-inline: 1rem;
@@ -1065,14 +1106,19 @@ body[data-auth="pending"] .account {
   }
 }
 
-/* ---------- Password show / hide ---------- */
+/* ---------- Password fields: show / hide + Caps Lock ---------- */
 
 .password-field {
   position: relative;
 }
 
 .field .password-field input {
-  padding-right: 3.25rem;
+  padding-right: 3.1rem;
+}
+
+/* Spread the dots a little so the hidden password is easier to count. */
+.field .password-field input[type="password"]:not(:placeholder-shown) {
+  letter-spacing: 0.12em;
 }
 
 /* Edge adds its own reveal button to password fields; use ours instead. */
@@ -1084,39 +1130,278 @@ body[data-auth="pending"] .account {
 .password-toggle {
   position: absolute;
   top: 50%;
-  right: 3px;
-  display: inline-grid;
+  right: 5px;
+  display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   padding: 0;
   border: 0;
   border-radius: 8px;
-  background: none;
+  background: transparent;
   color: var(--ink-soft);
   cursor: pointer;
   transform: translateY(-50%);
+  transition: background-color 150ms ease, color 150ms ease, transform 100ms ease;
 }
 
 .password-toggle:hover:not(:disabled) {
   background: var(--lavender-tint);
-  color: var(--ink);
+  color: var(--lavender-dark);
+}
+
+.password-toggle:active:not(:disabled) {
+  transform: translateY(-50%) scale(0.92);
+}
+
+.password-toggle:focus-visible {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--lavender);
 }
 
 .password-toggle:disabled {
   cursor: not-allowed;
-  opacity: 0.5;
+  opacity: 0.45;
 }
 
 .password-toggle[aria-pressed="true"] {
   color: var(--lavender);
 }
 
+/* Both icons sit in the same spot and cross-fade when the state changes. */
+.password-toggle svg {
+  grid-area: 1 / 1;
+  transition: opacity 160ms ease, transform 200ms ease;
+}
+
 .password-toggle .icon-hide,
 .password-toggle[aria-pressed="true"] .icon-show {
-  display: none;
+  opacity: 0;
+  transform: scale(0.6) rotate(-12deg);
 }
 
 .password-toggle[aria-pressed="true"] .icon-hide {
-  display: block;
+  opacity: 1;
+  transform: none;
+}
+
+.caps-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.45rem 0 0;
+  color: #7A4D00;
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.caps-hint svg {
+  flex: none;
+  color: #B7791F;
+}
+
+/* ---------- Browser autofill ---------- */
+
+/* Chrome paints autofilled fields light blue; keep them on our surface. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover {
+  -webkit-text-fill-color: var(--ink);
+  box-shadow: 0 0 0 1000px var(--surface) inset;
+  caret-color: var(--ink);
+}
+
+input:-webkit-autofill:focus-visible {
+  box-shadow: 0 0 0 1000px var(--surface) inset, var(--focus);
+}
+
+/* ==========================================================================
+   Categories page
+   ========================================================================== */
+
+.page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding: 2.5rem 0 2rem;
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.page-title {
+  font-size: clamp(2.2rem, 7vw, 3.4rem);
+  font-weight: 700;
+  font-stretch: 125%;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.page-lede {
+  margin-top: 0.75rem;
+  max-width: 52ch;
+  color: var(--ink-soft);
+}
+
+.category-lists:focus {
+  outline: none;
+}
+
+.cat-group {
+  margin-top: 2.25rem;
+}
+
+.cat-group-title {
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--ink);
+  font-size: var(--step-1);
+  font-weight: 700;
+  font-stretch: 115%;
+}
+
+.cat-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cat-list li + li {
+  border-top: 1px solid var(--rule);
+}
+
+.cat-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.25rem 0.9rem;
+  min-height: 3.5rem;
+  padding: 0.6rem 0.5rem;
+}
+
+.cat-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cat-usage {
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+}
+
+.cat-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  min-width: 9.5rem;
+}
+
+.cat-tag {
+  padding: 0.1rem 0.55rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 999px;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.btn-ghost-danger {
+  color: var(--expense);
+}
+
+.btn-ghost-danger:hover:not(:disabled) {
+  border-color: var(--expense);
+}
+
+/* Colour swatches in the add / edit dialog */
+
+.swatches-field {
+  margin-inline: 0;
+  margin-bottom: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+/* Float the legend so it sits inside the fieldset like a normal label
+   instead of straddling the top edge. */
+.swatches-field legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-weight: 600;
+  font-size: var(--step--1);
+}
+
+.swatches {
+  clear: both;
+  display: grid;
+  grid-template-columns: repeat(6, 44px);
+  gap: 0.5rem;
+}
+
+.swatch {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+}
+
+.swatch input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.swatch-chip {
+  --swatch: var(--ink-soft);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--swatch);
+  transition: transform 120ms ease;
+}
+
+.swatch input:checked + .swatch-chip {
+  box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--ink);
+  transform: scale(1.05);
+}
+
+.swatch input:focus-visible + .swatch-chip {
+  box-shadow: var(--focus);
+}
+
+.segmented-fill:disabled {
+  opacity: 0.6;
+}
+
+.segmented-fill:disabled label,
+.segmented-fill:disabled input {
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .page-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .cat-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .cat-usage {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .cat-actions {
+    grid-row: 1 / span 2;
+    grid-column: 3;
+    min-width: 0;
+  }
 }

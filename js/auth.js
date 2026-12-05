@@ -1,4 +1,4 @@
-import { supabase, isConfigured } from './supabaseClient.js';
+import { supabase, isConfigured } from './supabaseClient.js?v=__ASSET_VERSION__';
 
 // Absolute URL of a page next to the current one. Works on localhost and on
 // GitHub Pages (https://<user>.github.io/rupee-radar/).

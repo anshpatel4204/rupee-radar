@@ -1,4 +1,4 @@
-import { supabase } from '../supabaseClient.js';
+import { supabase } from '../supabaseClient.js?v=__ASSET_VERSION__';
 
 // The signed-in user's settings row, or null if they haven't saved one yet.
 export async function getSettings() {
