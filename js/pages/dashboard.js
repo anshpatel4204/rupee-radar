@@ -23,6 +23,8 @@ import {
   formatDay,
 } from '../utils/format.js?v=__ASSET_VERSION__';
 import { carryForward } from '../utils/balance.js?v=__ASSET_VERSION__';
+import { expenseByCategory, renderBreakdown } from '../charts/breakdown.js?v=__ASSET_VERSION__';
+import { renderTrend, renderTrendTable, rupeesCompact } from '../charts/trend.js?v=__ASSET_VERSION__';
 import { el, $, setBusy, setFormError, showToast } from '../utils/dom.js?v=__ASSET_VERSION__';
 import { friendlyDbError as dbError } from '../utils/errors.js?v=__ASSET_VERSION__';
 
@@ -67,6 +69,14 @@ const ui = {
   openingForm: $('#opening-form'),
   openingError: $('#opening-error'),
   saveOpening: $('#save-opening'),
+  insights: $('#insights'),
+  breakdown: $('#breakdown'),
+  breakdownSub: $('#breakdown-sub'),
+  trend: $('#trend'),
+  trendSummary: $('#trend-summary'),
+  trendRange: $('#trend-range'),
+  trendTableToggle: $('#trend-table-toggle'),
+  trendTable: $('#trend-table'),
   addButton: $('#add-txn'),
   typeFilter: $('#type-filter'),
   categoryFilter: $('#category-filter'),
@@ -118,6 +128,7 @@ async function start(session) {
   ui.addButton.addEventListener('click', () => openDialog(null));
   wireDialog();
   wireOpeningDialog();
+  wireInsights();
 
   try {
     [state.categories, state.settings] = await Promise.all([listCategories(), getSettings()]);
@@ -152,6 +163,7 @@ async function loadMonth() {
   const token = ++state.loadToken;
   renderMonthNav();
   ui.ledgerBody.setAttribute('aria-busy', 'true');
+  ui.insights.classList.add('is-loading'); // keep the old charts, dimmed, until new data arrives
 
   try {
     const [transactions, monthlyTotals] = await Promise.all([
@@ -162,13 +174,17 @@ async function loadMonth() {
     state.transactions = transactions;
     state.monthlyTotals = monthlyTotals;
     renderSummary();
+    renderInsights();
     renderLedger();
   } catch (error) {
     if (token !== state.loadToken) return;
     console.error(error);
     showLoadError('Couldn’t load transactions.', friendlyDbError(error));
   } finally {
-    if (token === state.loadToken) ui.ledgerBody.setAttribute('aria-busy', 'false');
+    if (token === state.loadToken) {
+      ui.ledgerBody.setAttribute('aria-busy', 'false');
+      ui.insights.classList.remove('is-loading');
+    }
   }
 }
 
@@ -253,6 +269,89 @@ function renderOpeningNote() {
     ui.openingText.textContent = 'Add the money you had before you started tracking so your balance matches your bank and cash.';
     ui.editOpening.textContent = 'Set starting balance';
   }
+}
+
+// ---------------------------------------------------------------------------
+// Insights: where the money went + last 12 months
+// ---------------------------------------------------------------------------
+
+function trendMonths() {
+  const byMonth = new Map(state.monthlyTotals.map((r) => [String(r.month).slice(0, 7), r]));
+  const months = [];
+  for (let i = 11; i >= 0; i--) {
+    const key = shiftMonth(state.month, -i);
+    const row = byMonth.get(key);
+    months.push({ key, income: Number(row?.income_paise || 0), expense: Number(row?.expense_paise || 0) });
+  }
+  return months;
+}
+
+function renderInsights() {
+  const monthName = formatMonth(state.month);
+  const rows = expenseByCategory(state.transactions);
+  const spent = rows.reduce((sum, r) => sum + r.amount, 0);
+  ui.breakdownSub.textContent = spent ? `${formatPaise(spent)} out in ${monthName}` : monthName;
+  renderBreakdown(ui.breakdown, {
+    rows,
+    emptyText: `No money out in ${monthName} yet. Once you add some, you'll see which categories it went to.`,
+    onPick: showCategoryTransactions,
+  });
+
+  const months = trendMonths();
+  state.trendMonths = months;
+  ui.trendRange.textContent = `${formatMonth(months[0].key)} to ${formatMonth(months[11].key)}`;
+  const top = months.reduce((a, b) => (b.expense > a.expense ? b : a), months[0]);
+  ui.trendSummary.textContent =
+    `Money in and money out for each month from ${formatMonth(months[0].key)} to ${formatMonth(months[11].key)}.` +
+    (top.expense > 0 ? ` Highest money out: ${formatMonth(top.key)}, ${rupeesCompact(top.expense)}.` : '');
+  drawTrend();
+  if (!ui.trendTable.hidden) renderTrendTable(ui.trendTable, months);
+}
+
+function drawTrend() {
+  if (!state.trendMonths) return;
+  const months = state.trendMonths;
+  renderTrend(ui.trend, {
+    months,
+    selectedKey: state.month,
+    onSelect: goToMonth,
+    emptyText: `No transactions in the 12 months up to ${formatMonth(months[months.length - 1].key)}.`,
+  });
+}
+
+function wireInsights() {
+  ui.trendTableToggle.addEventListener('click', () => {
+    const open = ui.trendTable.hidden;
+    ui.trendTable.hidden = !open;
+    ui.trendTableToggle.setAttribute('aria-expanded', String(open));
+    ui.trendTableToggle.textContent = open ? 'Hide table' : 'Show as table';
+    if (open && state.trendMonths) renderTrendTable(ui.trendTable, state.trendMonths);
+  });
+
+  // Redraw the trend when its box changes size (window resize, rotation, or
+  // the category card beside it growing). The chart is absolutely positioned
+  // inside the box, so drawing it never changes the box: no resize loop.
+  let last = '';
+  let frame = 0;
+  new ResizeObserver(([entry]) => {
+    const size = `${Math.round(entry.contentRect.width)}x${Math.round(entry.contentRect.height)}`;
+    if (size === last) return;
+    last = size;
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(drawTrend);
+  }).observe(ui.trend);
+}
+
+// Clicking a category in "Where your money went" filters the list below to it.
+function showCategoryTransactions(categoryId) {
+  state.typeFilter = 'expense';
+  state.categoryFilter = categoryId;
+  ui.typeFilter.querySelector('input[value="expense"]').checked = true;
+  renderCategoryFilter();
+  renderLedger();
+  const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  $('#ledger').scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+  $('#ledger').focus({ preventScroll: true });
 }
 
 function renderCategoryFilter() {
