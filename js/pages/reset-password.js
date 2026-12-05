@@ -1,6 +1,9 @@
 import { supabase } from '../supabaseClient.js';
 import { ensureConfigured, friendlyAuthError } from '../auth.js';
+import { initPasswordToggles } from '../utils/password-toggle.js';
 import { $, setBusy, setFormError } from '../utils/dom.js';
+
+initPasswordToggles();
 
 if (ensureConfigured()) init();
 

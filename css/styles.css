@@ -1031,3 +1031,59 @@ body[data-auth="pending"] .account {
     transition: none !important;
   }
 }
+
+/* ---------- Password show / hide ---------- */
+
+.password-field {
+  position: relative;
+}
+
+.field .password-field input {
+  padding-right: 3.25rem;
+}
+
+/* Edge adds its own reveal button to password fields; use ours instead. */
+.password-field input::-ms-reveal,
+.password-field input::-ms-clear {
+  display: none;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 3px;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.password-toggle:hover:not(:disabled) {
+  background: var(--lavender-tint);
+  color: var(--ink);
+}
+
+.password-toggle:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.password-toggle[aria-pressed="true"] {
+  color: var(--lavender);
+}
+
+.password-toggle .icon-hide,
+.password-toggle[aria-pressed="true"] .icon-show {
+  display: none;
+}
+
+.password-toggle[aria-pressed="true"] .icon-hide {
+  display: block;
+}
