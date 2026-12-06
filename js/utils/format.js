@@ -93,10 +93,13 @@ export function formatMonth(key) {
 }
 
 const dayFormat = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+const dayYearFormat = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 export function formatDay(iso) {
   if (iso === todayISO()) return 'Today';
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
   if (iso === toISODate(yesterday)) return 'Yesterday';
-  return dayFormat.format(parseISODate(iso));
+  const date = parseISODate(iso);
+  // Show the year only when it isn't this year (search results can span years).
+  return (date.getFullYear() === new Date().getFullYear() ? dayFormat : dayYearFormat).format(date);
 }

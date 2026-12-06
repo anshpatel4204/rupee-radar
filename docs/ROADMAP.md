@@ -1,6 +1,6 @@
 # Rupee Radar roadmap
 
-## v1: core tracker
+## v1: core tracker ✅
 
 Ship each step, use it for real, then move on.
 
@@ -35,9 +35,13 @@ Ship each step, use it for real, then move on.
 - [x] Lines start at the first tracked month; untracked months aren't drawn as ₹0
 - [x] Hand-built SVG, no chart library; series colours checked for colour-blind separation
 
-### v1.4: search + export
-- [ ] Search notes, category names and amounts (300 ms debounce, combines with filters)
-- [ ] Export the selected month or everything as CSV / JSON
+### v1.4: search + export ✅
+- [x] Search notes, category names and amounts across all months (`search_transactions()`, 300 ms debounce, `/` shortcut, Esc clears)
+- [x] Matches highlighted; type and category filters still apply to results; editing a result refreshes the search
+- [x] Export this month or everything as CSV (Excel-ready: UTF-8 BOM, CRLF, formula injection neutralised) or JSON (exact paise, starting balance)
+- [x] Everything export fetches page by page, so it isn't capped at Supabase's 1,000-row limit
+
+**v1 is complete.** Before calling it done in daily use: log a full real month, check the totals against your own count, and export once.
 
 ## v2
 - Monthly budget limit per category, with an alert when you overspend

@@ -105,10 +105,22 @@
     <section class="ledger" id="ledger" aria-labelledby="ledger-title" tabindex="-1">
       <div class="ledger-head">
         <h2 id="ledger-title">Transactions</h2>
-        <button type="button" class="btn btn-primary" id="add-txn">Add transaction</button>
+        <div class="ledger-actions">
+          <button type="button" class="btn btn-ghost" id="export-open">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+            Export
+          </button>
+          <button type="button" class="btn btn-primary" id="add-txn">Add transaction</button>
+        </div>
       </div>
 
       <div class="toolbar">
+        <div class="search-field" role="search">
+          <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+          <label class="visually-hidden" for="search">Search all transactions</label>
+          <input id="search" type="search" placeholder="Search notes, categories or amounts" autocomplete="off" spellcheck="false" maxlength="100" enterkeyhint="search" aria-describedby="search-status">
+          <kbd class="search-kbd" aria-hidden="true" title="Press / to search">/</kbd>
+        </div>
         <fieldset class="segmented" id="type-filter">
           <legend class="visually-hidden">Show</legend>
           <label><input type="radio" name="type-filter" value="all" checked><span>All</span></label>
@@ -121,6 +133,11 @@
             <option value="all">All categories</option>
           </select>
         </label>
+      </div>
+
+      <div class="search-status" id="search-status" role="status" aria-live="polite" hidden>
+        <span id="search-status-text"></span>
+        <button type="button" class="btn-text" id="search-clear">Clear search</button>
       </div>
 
       <div class="ledger-body" id="ledger-body" aria-live="polite" aria-busy="true">
@@ -233,6 +250,72 @@
         <span class="spacer"></span>
         <button type="button" class="btn btn-ghost" data-close>Cancel</button>
         <button type="submit" class="btn btn-primary" id="save-opening">Save starting balance</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="sheet" id="export-dialog" aria-labelledby="export-dialog-title">
+    <form id="export-form" novalidate>
+      <header class="sheet-head">
+        <h2 id="export-dialog-title">Export transactions</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+
+      <div class="sheet-body stack">
+        <fieldset class="choice-group">
+          <legend>What to export</legend>
+          <div class="choices">
+            <label class="choice">
+              <input type="radio" name="range" value="month" checked>
+              <span class="choice-body">
+                <span class="choice-title" id="export-month-title">This month</span>
+                <span class="choice-text" id="export-month-text"></span>
+              </span>
+            </label>
+            <label class="choice">
+              <input type="radio" name="range" value="all">
+              <span class="choice-body">
+                <span class="choice-title">Everything</span>
+                <span class="choice-text">Every transaction from every month.</span>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="choice-group">
+          <legend>Format</legend>
+          <div class="choices">
+            <label class="choice">
+              <input type="radio" name="format" value="csv" checked>
+              <span class="choice-body">
+                <span class="choice-title">CSV</span>
+                <span class="choice-text">Opens in Excel or Google Sheets.</span>
+              </span>
+            </label>
+            <label class="choice">
+              <input type="radio" name="format" value="json">
+              <span class="choice-body">
+                <span class="choice-title">JSON</span>
+                <span class="choice-text">A complete backup, including your starting balance.</span>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+
+        <p class="export-note">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg>
+          The file is made on this device and saved to your downloads. Keep it private: it holds your financial data.
+        </p>
+
+        <p class="form-error" id="export-error" role="alert" hidden></p>
+      </div>
+
+      <footer class="sheet-foot">
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="export-download">Download CSV</button>
       </footer>
     </form>
   </dialog>

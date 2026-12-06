@@ -9,6 +9,7 @@ export function friendlyDbError(error, overrides = {}) {
     23514: 'One of the values is out of range. Check the amount, name or note.',
     P0002: 'That category can’t be deleted. Built-in categories are shared by everyone.',
     22023: 'Pick a different category to move the transactions to.',
+    PGRST202: 'This feature isn’t set up on the server yet. Run the latest file in supabase/migrations/ in Supabase.',
     PGRST301: 'Your session has expired. Sign in again.',
     PGRST303: 'Your session has expired. Sign in again.',
   };
