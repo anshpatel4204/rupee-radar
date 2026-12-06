@@ -4,7 +4,7 @@ Track every rupee: where it comes from and where it goes.
 
 A personal budget tracker built with plain HTML, CSS and JavaScript (ES modules), [Supabase](https://supabase.com) for auth and the database, and GitHub Pages for hosting. No build step.
 
-## Status: v1 complete (v1.4)
+## Status: v2.0 complete (profile)
 
 | Step | Scope | Status |
 |---|---|---|
@@ -15,6 +15,7 @@ A personal budget tracker built with plain HTML, CSS and JavaScript (ES modules)
 | v1.4 | Search across all months, export to CSV / JSON | ✅ Built |
 | v1.5 | 22 built-in money-out categories | ✅ Built |
 | v1.6 | 15 built-in money-in categories | ✅ Built |
+| v2.0 | Profile: name, security, defaults, display & region (language, theme, number and date format, time zone), your data | ✅ Built |
 
 Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 
@@ -36,6 +37,8 @@ Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 - **Last 12 months:** money in and money out as two lines. Hover or use the arrow keys to read any month, click to open it, or show the same numbers as a table
 - **Search** notes, category names and amounts across every month (press `/` to jump to it). Matches are highlighted, and the type / category filters still apply
 - **Export** a month or everything as CSV (opens in Excel / Google Sheets) or JSON (full backup with your starting balance). Files are made in the browser; nothing is uploaded
+- **Profile** (avatar menu, top right): your name and initials avatar, member since and stats; change email or password (asks for your current password; a new password signs out your other devices); sign out everywhere; starting balance; defaults for new transactions (payment mode, money-out and money-in category); display & region (English, Hindi or Gujarati; light, dark or match-device theme; Indian or international number grouping; date format; time zone); export everything; start fresh (delete all transactions, keep the account); delete account permanently
+- **Languages:** English, हिन्दी and ગુજરાતી for every page, message and built-in category (pick one on the sign-in pages or the profile). Your notes and your own category names stay as typed; amounts keep ₹ and Latin digits; exports stay in English
 - Each user sees only their own data (Postgres Row Level Security)
 
 ## Project structure
@@ -44,6 +47,7 @@ Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 rupee-radar/
 ├── index.html               Dashboard (signed-in only)
 ├── categories.html          Manage categories (signed-in only)
+├── profile.html             Profile, security, defaults, display, your data (signed-in only)
 ├── login.html
 ├── register.html
 ├── forgot-password.html
@@ -54,7 +58,12 @@ rupee-radar/
 │   ├── config.js            Supabase URL + publishable key
 │   ├── supabaseClient.js
 │   ├── auth.js              Route guards, sign out, auth error messages
-│   ├── services/            Database calls (categories, transactions, settings)
+│   ├── theme-init.js        Puts the saved theme on the page before it paints (plain script)
+│   ├── prefs.js             Display preferences: theme, number / date format, time zone, language
+│   ├── i18n.js              t() and friends: translations, plurals, built-in category names
+│   ├── i18n/                hi.js and gu.js dictionaries (English is the key)
+│   ├── services/            Database calls (categories, transactions, settings, profile)
+│   ├── ui/                  Shared pieces of the page (account menu, language switch)
 │   ├── charts/              Category breakdown and 12-month trend (SVG, no chart library)
 │   ├── utils/               Formatting, carry forward, export, error messages, DOM helpers
 │   └── pages/               One script per page
@@ -63,6 +72,7 @@ rupee-radar/
 │   ├── seed.sql             Default categories
 │   └── migrations/          Changes to run on an existing project, one file per version
 ├── docs/ROADMAP.md
+├── scripts/check-i18n.mjs  Checks every interface string has a Hindi and Gujarati translation
 └── .github/workflows/deploy.yml   Publishes to GitHub Pages, stamps the asset version
 ```
 
@@ -79,7 +89,7 @@ rupee-radar/
 4. Open **SQL Editor → New query**, paste [`supabase/schema.sql`](supabase/schema.sql) and click **Run**.
 5. Run [`supabase/seed.sql`](supabase/seed.sql) the same way to add the default categories.
 
-**Already set up with an earlier version?** Don't rerun `schema.sql`. Run the files in [`supabase/migrations/`](supabase/migrations/) that are newer than your setup, in order. Coming from v1.0, that's `v1.1_user_settings.sql`, `v1.2_categories.sql`, `v1.4_search.sql`, `v1.5_more_categories.sql`, then `v1.6_more_income_categories.sql`.
+**Already set up with an earlier version?** Don't rerun `schema.sql`. Run the files in [`supabase/migrations/`](supabase/migrations/) that are newer than your setup, in order. Coming from v1.0, that's `v1.1_user_settings.sql`, `v1.2_categories.sql`, `v1.4_search.sql`, `v1.5_more_categories.sql`, `v1.6_more_income_categories.sql`, then `v2.0_profile.sql`.
 
 Free projects pause after a week with no database activity. Using the app regularly keeps it awake; a paused project can be resumed from the dashboard with its data intact.
 
@@ -126,6 +136,18 @@ The repo is at [github.com/anshpatel4204/rupee-radar](https://github.com/anshpat
 
 The site goes live at `https://anshpatel4204.github.io/rupee-radar/`.
 
+## Translations
+
+The English text is the key. In JS, wrap interface text in `t('…')` (with `{placeholders}` for values) or `tp(count, 'one', 'other')` for plurals; in HTML, add `data-i18n` to an element with plain text, or `data-i18n-attr="placeholder aria-label"` for attributes. Built-in category names are translated with `categoryName(category)`.
+
+After adding or changing text, add its Hindi and Gujarati in [`js/i18n/hi.js`](js/i18n/hi.js) and [`js/i18n/gu.js`](js/i18n/gu.js), then run:
+
+```
+node scripts/check-i18n.mjs
+```
+
+It lists missing translations, mismatched `{placeholders}`, unused entries and JS strings that look like interface text but aren't wrapped, and exits with an error if anything is missing.
+
 ## Security notes
 
 - **Row Level Security** is on for every table. Policies use `auth.uid()`, so a user can only read and change their own rows.
@@ -133,6 +155,8 @@ The site goes live at `https://anshpatel4204.github.io/rupee-radar/`.
 - `monthly_totals` and `category_usage` are created with `security_invoker = true`. Without it, a view runs as its owner and would expose every user's data.
 - `delete_category()` runs with the caller's rights (`security invoker`), so RLS still decides which transactions it can move and which category it can delete. Built-in categories can't be deleted.
 - `search_transactions()` is also `security invoker`, so it only ever sees your own rows. `%` and `_` in a search are escaped and match literally, and results are capped at 500.
+- `profiles` has the same per-user RLS, and its default categories must be ones you can see, of the right type. `start_fresh()` is `security invoker`. `delete_my_account()` has to be `security definer` (only the database owner may delete from `auth.users`), so it takes no arguments and only ever deletes the caller's own rows. The page also asks for your password before either one runs, and before an email or password change.
+- Name and preferences live in `profiles`, not `user_settings`: a `user_settings` row means the starting balance was set, so saving a name must not create one.
 - CSV exports neutralise spreadsheet formulas: a note starting with `=`, `+`, `-` or `@` gets a leading `'`, so opening the file can't run it (CSV injection).
 - The `anon` role has no access to the tables. Everything needs a signed-in user.
 - User text (notes, category names) is rendered with `textContent`, never `innerHTML`, so it can't inject HTML or scripts.

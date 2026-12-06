@@ -26,7 +26,9 @@
   --chart-in: #008C7A;
   --chart-out: #D9483B;
 
-  --font: 'Anek Latin', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  /* Latin first, so digits and ₹ look the same in every language. The
+     Devanagari and Gujarati files only download when that script is shown. */
+  --font: 'Anek Latin', 'Anek Devanagari', 'Anek Gujarati', 'Segoe UI', 'Nirmala UI', system-ui, -apple-system, sans-serif;
 
   --step--1: 0.875rem;
   --step-0: 1rem;
@@ -38,6 +40,68 @@
   --radius-control: 10px;
   --radius-sheet: 18px;
   --focus: 0 0 0 3px var(--paper), 0 0 0 5px var(--lavender);
+
+  /* Colours that used to be hard-coded, so the dark theme can swap them */
+  --on-accent: #FFFFFF;          /* text on lavender / red / green fills */
+  --danger-hover: #861F33;
+  --error-ink: #7A1B2E;
+  --notice-ink: #0F4A37;
+  --caps-ink: #7A4D00;
+  --caps-icon: #B7791F;
+  --shadow-rgb: 29, 26, 46;
+  --backdrop: rgba(29, 26, 46, 0.55);
+  --radar-bg: #1D1A2E;
+  --tip-bg: var(--ink);
+  --tip-ink: var(--paper);
+  --tip-soft: #BDB8CE;
+  --tip-rule: rgba(241, 240, 246, 0.18);
+  --mark-bg: rgba(232, 197, 71, 0.5);
+  --choice-bg: #FBFAFE;
+  --cat-lift: 0%;                /* how much white to mix into category colours */
+
+  color-scheme: light;
+}
+
+/* ---------- Dark theme ----------
+   Same banknote palette, lit from inside: deep ink surfaces, lavender
+   and the signal yellow as the accents. Every text pair is 4.5:1 or
+   more; the chart line colours were re-validated on the dark surface. */
+
+:root[data-theme="dark"] {
+  --paper: #13111C;
+  --surface: #1C1928;
+  --ink: #ECEAF4;
+  --ink-soft: #A7A2BC;
+  --rule: #2D293F;
+  --rule-strong: #6E6889;
+  --lavender: #A99BF0;
+  --lavender-dark: #C0B5F6;
+  --lavender-tint: #2A2547;
+  --income: #5CCB9F;
+  --income-tint: #15302A;
+  --expense: #F27F93;
+  --expense-tint: #3A1B24;
+  --chart-in: #1FA894;
+  --chart-out: #E8665A;
+
+  --on-accent: #15131F;
+  --danger-hover: #F59AAA;
+  --error-ink: #FFB8C4;
+  --notice-ink: #9EE6C8;
+  --caps-ink: #F2C46D;
+  --caps-icon: #F2C46D;
+  --shadow-rgb: 0, 0, 0;
+  --backdrop: rgba(5, 4, 10, 0.7);
+  --radar-bg: #0B0A12;
+  --tip-bg: #2A2640;
+  --tip-ink: var(--ink);
+  --tip-soft: #B9B3CF;
+  --tip-rule: rgba(236, 234, 244, 0.16);
+  --mark-bg: #5A4A14;
+  --choice-bg: #221F33;
+  --cat-lift: 28%;
+
+  color-scheme: dark;
 }
 
 /* ---------- Base ---------- */
@@ -175,7 +239,7 @@ button, input, select {
 
 .btn-primary {
   background: var(--lavender);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -193,11 +257,11 @@ button, input, select {
 
 .btn-danger {
   background: var(--expense);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .btn-danger:hover:not(:disabled) {
-  background: #861F33;
+  background: var(--danger-hover);
 }
 
 .btn-link-danger {
@@ -214,6 +278,7 @@ button, input, select {
   min-height: 36px;
   padding: 0.35rem 0.8rem;
   font-size: var(--step--1);
+  white-space: nowrap; /* short labels like "सेव करें" stay on one line */
 }
 
 .btn-block {
@@ -291,7 +356,7 @@ button, input, select {
   padding: 0.65rem 0.85rem;
   border-left: 3px solid var(--expense);
   background: var(--expense-tint);
-  color: #7A1B2E;
+  color: var(--error-ink);
   font-size: var(--step--1);
 }
 
@@ -299,7 +364,7 @@ button, input, select {
   padding: 0.65rem 0.85rem;
   border-left: 3px solid var(--income);
   background: var(--income-tint);
-  color: #0F4A37;
+  color: var(--notice-ink);
   font-size: var(--step--1);
 }
 
@@ -387,12 +452,12 @@ button, input, select {
 
 .segmented-fill .seg-out input:checked + span {
   background: var(--expense);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .segmented-fill .seg-in input:checked + span {
   background: var(--income);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 /* ==========================================================================
@@ -492,9 +557,9 @@ button, input, select {
     linear-gradient(transparent calc(50% - 0.5px), rgba(231, 226, 246, 0.14) calc(50% - 0.5px), rgba(231, 226, 246, 0.14) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
     linear-gradient(90deg, transparent calc(50% - 0.5px), rgba(231, 226, 246, 0.14) calc(50% - 0.5px), rgba(231, 226, 246, 0.14) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
     repeating-radial-gradient(circle at center, transparent 0, transparent calc(12.5% - 1px), rgba(231, 226, 246, 0.2) calc(12.5% - 1px), rgba(231, 226, 246, 0.2) 12.5%),
-    var(--ink);
+    var(--radar-bg);
   overflow: hidden;
-  box-shadow: 0 0 0 10px rgba(29, 26, 46, 0.08);
+  box-shadow: 0 0 0 10px rgba(var(--shadow-rgb), 0.08);
 }
 
 .radar-disc::before {
@@ -529,7 +594,7 @@ button, input, select {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  color: var(--paper);
+  color: #F1F0F6; /* the disc is dark in both themes */
   font-size: var(--step--1);
   font-weight: 600;
   font-stretch: 110%;
@@ -594,18 +659,150 @@ body[data-auth="pending"] .account {
 }
 
 .account {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 0.85rem;
   min-width: 0;
 }
 
-.account-email {
-  color: var(--ink-soft);
-  font-size: var(--step--1);
+/* ---------- Avatar + account menu ---------- */
+
+.avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--avatar, var(--lavender));
+  color: #fff;
+  font-weight: 700;
+  font-stretch: 110%;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  user-select: none;
+}
+
+.avatar-sm { width: 32px; height: 32px; font-size: 0.8125rem; }
+.avatar-md { width: 40px; height: 40px; font-size: 0.9375rem; }
+.avatar-xl { width: 88px; height: 88px; font-size: 2rem; }
+
+.account-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  max-width: 100%;
+  min-height: 42px;
+  padding: 0.2rem 0.6rem 0.2rem 0.2rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 120ms ease;
+}
+
+.account-btn:hover,
+.account-btn[aria-expanded="true"] {
+  border-color: var(--ink-soft);
+}
+
+.account-name {
+  max-width: 16ch;
   overflow: hidden;
+  font-size: var(--step--1);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.account-chevron {
+  flex: none;
+  color: var(--ink-soft);
+  transition: transform 150ms ease;
+}
+
+.account-btn[aria-expanded="true"] .account-chevron {
+  transform: rotate(180deg);
+}
+
+.account-menu {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 40;
+  width: max-content;
+  min-width: 15rem;
+  max-width: min(20rem, calc(100vw - 2rem));
+  padding: 0.35rem;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 14px 34px -14px rgba(var(--shadow-rgb), 0.35);
+  animation: menu-in 140ms ease-out;
+}
+
+@keyframes menu-in {
+  from { opacity: 0; transform: translateY(-4px); }
+}
+
+.account-menu-head {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-bottom: 0.3rem;
+  padding: 0.55rem 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.account-menu-head > div {
+  min-width: 0;
+}
+
+.account-menu-name {
+  display: block;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.account-menu-name.is-placeholder {
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.account-menu-email {
+  display: block;
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-menu [role="menuitem"] {
+  display: flex;
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--ink);
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.account-menu [role="menuitem"]:hover,
+.account-menu [role="menuitem"]:focus-visible {
+  background: var(--paper);
+  outline: none;
+}
+
+.account-menu [role="menuitem"]:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--lavender);
+}
+
+.account-menu [aria-current="page"] {
+  color: var(--lavender);
 }
 
 .app-main {
@@ -918,11 +1115,11 @@ body[data-auth="pending"] .account {
   border-radius: var(--radius-sheet);
   background: var(--paper);
   color: var(--ink);
-  box-shadow: 0 24px 60px rgba(29, 26, 46, 0.28);
+  box-shadow: 0 24px 60px rgba(var(--shadow-rgb), 0.28);
 }
 
 .sheet::backdrop {
-  background: rgba(29, 26, 46, 0.55);
+  background: var(--backdrop);
 }
 
 .sheet-head {
@@ -1023,7 +1220,7 @@ body[data-auth="pending"] .account {
 /* ---------- Small screens ---------- */
 
 @media (max-width: 640px) {
-  .account-email {
+  .account-name {
     display: none;
   }
 
@@ -1193,14 +1390,14 @@ body[data-auth="pending"] .account {
   align-items: center;
   gap: 0.4rem;
   margin: 0.45rem 0 0;
-  color: #7A4D00;
+  color: var(--caps-ink);
   font-size: var(--step--1);
   font-weight: 600;
 }
 
 .caps-hint svg {
   flex: none;
-  color: #B7791F;
+  color: var(--caps-icon);
 }
 
 /* ---------- Browser autofill ---------- */
@@ -1537,10 +1734,10 @@ input:-webkit-autofill:focus-visible {
   min-width: 11.5rem;
   padding: 0.7rem 0.85rem;
   border-radius: 10px;
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--tip-bg);
+  color: var(--tip-ink);
   font-size: var(--step--1);
-  box-shadow: 0 12px 32px rgba(29, 26, 46, 0.25);
+  box-shadow: 0 12px 32px rgba(var(--shadow-rgb), 0.25);
   pointer-events: none;
 }
 
@@ -1570,7 +1767,7 @@ input:-webkit-autofill:focus-visible {
 
 .tip-label,
 .tip-hint {
-  color: #BDB8CE;
+  color: var(--tip-soft);
 }
 
 .tip-net {
@@ -1579,7 +1776,7 @@ input:-webkit-autofill:focus-visible {
   gap: 1rem;
   margin-top: 0.4rem;
   padding-top: 0.45rem;
-  border-top: 1px solid rgba(241, 240, 246, 0.18);
+  border-top: 1px solid var(--tip-rule);
 }
 
 .tip-hint {
@@ -1753,7 +1950,7 @@ input:-webkit-autofill:focus-visible {
 mark {
   padding: 0 1px;
   border-radius: 3px;
-  background: rgba(232, 197, 71, 0.5);
+  background: var(--mark-bg);
   color: inherit;
 }
 
@@ -1798,7 +1995,7 @@ mark {
 
 .choice:has(input:checked) {
   border-color: var(--lavender);
-  background: #FBFAFE;
+  background: var(--choice-bg);
   box-shadow: 0 0 0 1px var(--lavender);
 }
 
@@ -2064,4 +2261,509 @@ mark {
     grid-column: 3;
     min-width: 0;
   }
+}
+
+/* ==========================================================================
+   Profile page
+   ========================================================================== */
+
+.profile-hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1.25rem 1.5rem;
+  padding: 2.5rem 0 2.25rem;
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.profile-name {
+  font-size: clamp(2rem, 6vw, 3rem);
+  font-weight: 700;
+  font-stretch: 125%;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.profile-name.is-placeholder {
+  color: var(--ink-soft);
+}
+
+.profile-email {
+  margin-top: 0.45rem;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.profile-stats {
+  grid-column: 1 / -1;
+  margin-top: 0.75rem;
+}
+
+#profile-main:focus {
+  outline: none;
+}
+
+.settings-group {
+  margin-top: 2.25rem;
+}
+
+.settings-title {
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--ink);
+  font-size: var(--step-1);
+  font-weight: 700;
+  font-stretch: 115%;
+}
+
+.settings-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  padding: 1.05rem 0.5rem;
+}
+
+.settings-row + .settings-row {
+  border-top: 1px solid var(--rule);
+}
+
+.settings-row-wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.settings-name {
+  display: block;
+  font-size: var(--step-0);
+  font-weight: 700;
+}
+
+.settings-value {
+  margin-top: 0.2rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.settings-hint {
+  max-width: 58ch;
+  margin-top: 0.2rem;
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+}
+
+.settings-pending {
+  color: var(--lavender-dark);
+  font-weight: 600;
+}
+
+.settings-control {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.settings-inline {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.settings-inline input {
+  flex: 1 1 auto; /* shrinks beside its button on small screens */
+  min-width: 0;
+  width: min(20rem, 100%);
+  min-height: 42px;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.settings-inline input:hover {
+  border-color: var(--ink-soft);
+}
+
+.settings-inline input:focus-visible {
+  border-color: var(--lavender);
+}
+
+.settings-error {
+  grid-column: 1 / -1;
+}
+
+.defaults-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+}
+
+.defaults-grid select:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* ---------- Display & region ---------- */
+
+.settings-select {
+  width: 19rem;
+  max-width: 100%;
+  min-height: 42px;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  font-weight: 600;
+}
+
+.settings-select:hover {
+  border-color: var(--ink-soft);
+}
+
+.settings-select:focus-visible {
+  border-color: var(--lavender);
+}
+
+.settings-select:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.tz-suggest {
+  color: var(--ink);
+}
+
+.tz-suggest .btn-text {
+  margin-inline-start: 0.35rem;
+  padding: 0;
+  font-size: inherit;
+}
+
+.theme-picker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 11.5rem));
+  gap: 1rem;
+}
+
+.theme-option {
+  position: relative;
+  display: grid;
+  gap: 0.55rem;
+  cursor: pointer;
+}
+
+.theme-option input {
+  position: absolute;
+  inset: 0;
+  z-index: 1; /* the whole card is the radio button */
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* The little picture of the app in each theme. Colours are the real
+   light and dark tokens, fixed here so each preview shows its own theme. */
+.theme-preview,
+.theme-preview-split {
+  display: block;
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border: 1px solid var(--rule-strong);
+  border-radius: 12px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.theme-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 9%;
+  padding: 8% 9%;
+  background: var(--tp-paper);
+}
+
+.tp-light {
+  --tp-paper: #F1F0F6;
+  --tp-surface: #FFFFFF;
+  --tp-ink: #1D1A2E;
+  --tp-soft: #BDB8CE;
+  --tp-rule: #DCD9E6;
+  --tp-accent: #5B4B9A;
+  --tp-in: #17694F;
+  --tp-out: #A4283F;
+}
+
+.tp-dark {
+  --tp-paper: #13111C;
+  --tp-surface: #1C1928;
+  --tp-ink: #ECEAF4;
+  --tp-soft: #6E6889;
+  --tp-rule: #2D293F;
+  --tp-accent: #A99BF0;
+  --tp-in: #5CCB9F;
+  --tp-out: #F27F93;
+}
+
+.tp-bar {
+  display: flex;
+  align-items: center;
+  gap: 6%;
+  height: 12%;
+}
+
+.tp-dot {
+  aspect-ratio: 1;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--tp-accent);
+}
+
+.tp-nav {
+  width: 34%;
+  height: 55%;
+  border-radius: 99px;
+  background: var(--tp-soft);
+}
+
+.tp-card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 11%;
+  padding: 8% 9%;
+  border: 1px solid var(--tp-rule);
+  border-radius: 7px;
+  background: var(--tp-surface);
+}
+
+.tp-line {
+  width: 58%;
+  height: 0.32rem;
+  border-radius: 99px;
+  background: var(--tp-ink);
+}
+
+.tp-short {
+  width: 36%;
+  background: var(--tp-soft);
+}
+
+.tp-amounts {
+  display: flex;
+  gap: 7%;
+  margin-top: auto;
+}
+
+.tp-in,
+.tp-out {
+  height: 0.42rem;
+  border-radius: 99px;
+}
+
+.tp-in {
+  flex: 3;
+  background: var(--tp-in);
+}
+
+.tp-out {
+  flex: 2;
+  background: var(--tp-out);
+}
+
+/* "Match device": light and dark side by side, split on a slant */
+.theme-preview-split .theme-preview {
+  position: absolute;
+  inset: 0;
+}
+
+.theme-preview-split .tp-dark {
+  clip-path: polygon(64% 0, 100% 0, 100% 100%, 36% 100%);
+}
+
+.theme-option:hover .theme-preview,
+.theme-option:hover .theme-preview-split {
+  border-color: var(--ink-soft);
+}
+
+.theme-option input:checked ~ .theme-preview,
+.theme-option input:checked ~ .theme-preview-split {
+  border-color: var(--lavender);
+  box-shadow: 0 0 0 1px var(--lavender);
+}
+
+.theme-option input:focus-visible ~ .theme-preview,
+.theme-option input:focus-visible ~ .theme-preview-split {
+  box-shadow: var(--focus);
+}
+
+/* A radio dot beside the name, so the choice isn't shown by colour alone */
+.theme-option-name {
+  display: flex;
+  align-items: flex-start; /* the dot stays on the first line if the name wraps */
+  gap: 0.45rem;
+  line-height: 1.3;
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.theme-option-name::before {
+  content: "";
+  flex: none;
+  margin-top: 0.05rem;
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--rule-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.theme-option input:checked ~ .theme-option-name::before {
+  border-color: var(--lavender);
+  box-shadow: inset 0 0 0 3px var(--surface), inset 0 0 0 8px var(--lavender);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-preview,
+  .theme-preview-split,
+  .theme-option-name::before {
+    transition: none;
+  }
+}
+
+/* Theme switch cross-fade (only where the browser supports it) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.28s;
+}
+
+@media (max-width: 640px) {
+  .profile-hero {
+    gap: 1rem;
+    padding-top: 1.75rem;
+  }
+
+  .avatar-xl {
+    width: 64px;
+    height: 64px;
+    font-size: 1.5rem;
+  }
+
+  .settings-row {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .settings-control {
+    justify-content: flex-start;
+  }
+
+  .theme-picker {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+
+  .settings-select {
+    width: 100%;
+  }
+
+  .settings-inline input {
+    flex: 1;
+    width: auto;
+  }
+
+  .defaults-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-menu {
+    animation: none;
+  }
+
+  .account-chevron {
+    transition: none;
+  }
+}
+
+/* Category colours are chosen for light surfaces; on the dark theme they
+   are mixed with white so the darker ones (Insurance, Loans & EMI…) stay
+   visible. --cat-lift is 0% on the light theme, so nothing changes there. */
+:root[data-theme="dark"] .breakdown-dot,
+:root[data-theme="dark"] .txn-dot,
+:root[data-theme="dark"] .cat-dot {
+  background: color-mix(in oklab, var(--dot), #fff var(--cat-lift));
+}
+
+:root[data-theme="dark"] .breakdown-seg {
+  background: color-mix(in oklab, var(--seg), #fff var(--cat-lift));
+}
+
+:root[data-theme="dark"] .swatch-chip {
+  background: color-mix(in oklab, var(--swatch), #fff var(--cat-lift));
+}
+
+/* The logo is a dark disc; give it an edge on the dark theme. */
+:root[data-theme="dark"] .wordmark img {
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--rule-strong);
+}
+
+/* ==========================================================================
+   Languages
+   ========================================================================== */
+
+/* theme-init.js hides the page until a saved Hindi or Gujarati page has
+   been translated, so English never flashes first. */
+html[data-lang-loading] body {
+  visibility: hidden;
+}
+
+/* Devanagari and Gujarati carry marks above and below the letters: give
+   tight display headings room so they don't touch or get clipped. */
+:lang(hi) .auth-title,
+:lang(gu) .auth-title,
+:lang(hi) .page-title,
+:lang(gu) .page-title,
+:lang(hi) .profile-name,
+:lang(gu) .profile-name {
+  line-height: 1.25;
+}
+
+/* Language buttons on the sign-in pages */
+.lang-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 2rem;
+}
+
+.lang-switch button {
+  min-height: 36px;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: var(--step--1);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lang-switch button:hover {
+  color: var(--ink);
+  border-color: var(--rule-strong);
+}
+
+.lang-switch button[aria-pressed="true"] {
+  border-color: var(--ink);
+  color: var(--ink);
+  cursor: default;
+}
+
+.lang-switch button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
 }

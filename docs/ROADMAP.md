@@ -53,7 +53,22 @@ Ship each step, use it for real, then move on.
 **v1 is complete.** Before calling it done in daily use: log a full real month, check the totals against your own count, and export once.
 
 ## v2
+
+### v2.0: profile
+Opened from an avatar menu in the header (Profile, Sign out). Scope chosen after comparing the profile and settings pages of Monarch, YNAB, Money Lover, Money Manager, Wallet, Finly, Fold, Monize, Lunch Money and Expensify.
+- [x] **You:** name (shown in the header; asked at sign-up too), initials avatar in a colour circle, member since, small stats (transactions logged, months tracked)
+- [x] **Sign-in & security:** change email (confirmation link), change password (asks for the current one; signs out other devices), sign out everywhere. Plain "Sign out" now signs out only this device
+- [x] **Money:** starting balance + tracking since (the dashboard keeps its shortcut), default payment mode and money-out / money-in category for new transactions
+- [x] **Display & region:** light / dark / match-device theme (with live previews, no flash on load), number format (Indian ₹12,34,567 / international ₹1,234,567, also on chart axes), date format (4 Dec 2026 / 04/12/2026 / 2026-12-04), time zone (decides "today" and the current month; offers the device's zone when it differs). Saved to the profile so they follow you to every device; exports stay ISO
+- [x] **Languages:** English, हिन्दी, ગુજરાતી for every page, message, chart and built-in category; switch on the profile (live, no reload) or on the sign-in pages; picked at sign-up it becomes the account's language. Search finds built-in categories by their translated name. Fonts: Anek Devanagari and Anek Gujarati, loaded only when needed. `scripts/check-i18n.mjs` checks every string has a translation
+- [x] **Your data:** export everything, start fresh (delete transactions, keep the account), delete account permanently (both ask for your password)
+
+**v2.0 is complete.** The Hindi and Gujarati text was written for the app and should be read once by a native speaker before it goes live; wording changes only touch `js/i18n/hi.js` and `js/i18n/gu.js`.
+
+### v2.1: budgets
 - Monthly budget limit per category, with an alert when you overspend
+
+### v2.2: accounts
 - Multiple accounts / wallets (cash, bank, UPI wallet) and transfers between them
 - Once accounts exist, decide whether Cash withdrawal, Savings & investments and Transfer in become transfers (money moving between your own accounts), and whether Loan received becomes a debt, instead of counting as spending or income
 
@@ -68,3 +83,17 @@ Ship each step, use it for real, then move on.
 ## v5
 - Import bank statement CSV
 - Auto-categorise transactions from their description
+
+## Later versions (backlog)
+Deferred on purpose. Review this list at the start of every main version and pick what goes in.
+- Two-step verification (authenticator app + backup codes); v4 already lists it, could come sooner
+- App lock / passcode
+- Privacy mode (hide or blur amounts)
+- Month start day (e.g. a month that runs from payday)
+- First day of week
+- Weekly summary email
+- Restore from a Rupee Radar backup (bank statement import is v5)
+- More currencies
+- List of signed-in devices
+- Daily "log your spending" reminder
+- Avatar photo upload
