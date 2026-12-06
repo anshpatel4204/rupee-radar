@@ -96,6 +96,9 @@ const ui = {
   save: $('#save-account'),
   deleteButton: $('#account-delete'),
   archiveButton: $('#account-archive'),
+  entriesWrap: $('#account-entries-wrap'),
+  entriesLink: $('#account-entries'),
+  moveMoney: $('#move-money'),
   removeDialog: $('#remove-dialog'),
   removeForm: $('#remove-form'),
   removeMessage: $('#remove-message'),
@@ -194,6 +197,8 @@ function render() {
   if (!state.loaded) return;
   const current = balances();
   renderTotals(current);
+  // A transfer needs two open accounts.
+  ui.moveMoney.hidden = state.accounts.filter((a) => !a.archived).length < 2;
   const counts = entryCounts(state.monthly);
   const groups = GROUPS
     .map((group) => ({ ...group, items: state.accounts.filter(group.test) }))
@@ -213,6 +218,7 @@ function renderTotals(current) {
   ui.savings.textContent = formatPaise(totals.savings);
   ui.duesItem.hidden = !hasCards;
   ui.dues.textContent = formatPaise(Math.max(totals.cardDues, 0));
+  ui.dues.classList.toggle('is-zero', totals.cardDues <= 0);
 
   const start = startMonth();
   if (start) {
@@ -370,6 +376,8 @@ function openAccountDialog(account) {
   ui.deleteButton.hidden = !account;
   ui.archiveButton.hidden = !account;
   if (account) ui.archiveButton.textContent = account.archived ? t('Unarchive') : t('Archive');
+  ui.entriesWrap.hidden = !account;
+  if (account) ui.entriesLink.href = `index.html?account=${encodeURIComponent(account.id)}`;
 
   onTypeChange(type, { keepColor: Boolean(account) });
   if (account) {

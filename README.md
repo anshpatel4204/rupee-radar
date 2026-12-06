@@ -25,10 +25,10 @@ Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 - Register with email confirmation, sign in, sign out, forgot / reset password
 - Show / hide button on every password field
 - Pages behind sign-in redirect to `login.html`
-- Add, edit and delete transactions: type, amount, category, date, payment mode, note
+- Add, edit and delete transactions: money out, money in or a transfer; amount, category, date, account, payment mode, note
 - Monthly view with previous / next month and a shareable `?month=2026-12` URL
 - Carry forward: each month opens with what was left at the end of the month before
-- **Accounts:** cash, bank accounts, wallets, savings & investments and credit cards, each with its own balance. Moving money between your own accounts (an ATM withdrawal, paying a card bill) is a transfer: it isn't counted as money in or out
+- **Accounts:** cash, bank accounts, wallets, savings & investments and credit cards, each with its own balance. Every entry belongs to an account, picked in the form (it follows the payment mode: cash → Cash, a card account → card). Moving money between your own accounts (an ATM withdrawal, paying a card bill) is a transfer: it isn't counted as money in or out. Filter the list by account or show only transfers
 - Starting balances: what each account held when you started tracking (can be negative; for a card, what you owed)
 - Balance (brought forward + money in − money out), and how much of the month's income is spent
 - Filter by type and category
@@ -39,7 +39,7 @@ Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 - **Last 12 months:** money in and money out as two lines. Hover or use the arrow keys to read any month, click to open it, or show the same numbers as a table
 - **Search** notes, category names and amounts across every month (press `/` to jump to it). Matches are highlighted, and the type / category filters still apply
 - **Export** a month or everything as CSV (opens in Excel / Google Sheets) or JSON (full backup with your accounts and starting balances). Files are made in the browser; nothing is uploaded
-- **Profile** (avatar menu, top right): your name and initials avatar, member since and stats; change email or password (asks for your current password; a new password signs out your other devices); sign out everywhere; accounts and starting balances; defaults for new transactions (payment mode, money-out and money-in category); display & region (English, Hindi or Gujarati; light, dark or match-device theme; Indian or international number grouping; date format; time zone); export everything; start fresh (delete all transactions, keep the account); delete account permanently
+- **Profile** (avatar menu, top right): your name and initials avatar, member since and stats; change email or password (asks for your current password; a new password signs out your other devices); sign out everywhere; accounts and starting balances; defaults for new transactions (account, payment mode, money-out and money-in category); display & region (English, Hindi or Gujarati; light, dark or match-device theme; Indian or international number grouping; date format; time zone); export everything; start fresh (delete all transactions, keep the account); delete account permanently
 - **Languages:** English, हिन्दी and ગુજરાતી for every page, message and built-in category (pick one on the sign-in pages or the profile). Your notes and your own category names stay as typed; amounts keep ₹ and Latin digits; exports stay in English
 - Each user sees only their own data (Postgres Row Level Security)
 

@@ -9,7 +9,7 @@ import {
 } from '../auth.js?v=__ASSET_VERSION__';
 import { getProfile, saveProfile, getProfileStats, startFresh, deleteMyAccount } from '../services/profile.js?v=__ASSET_VERSION__';
 import { getSettings } from '../services/settings.js?v=__ASSET_VERSION__';
-import { listAccounts, openingTotal } from '../services/accounts.js?v=__ASSET_VERSION__';
+import { listAccounts, openingTotal, accountName } from '../services/accounts.js?v=__ASSET_VERSION__';
 import { openStartingBalances } from '../ui/starting-balances.js?v=__ASSET_VERSION__';
 import { listCategories, sortCategories } from '../services/categories.js?v=__ASSET_VERSION__';
 import { listAllTransactions } from '../services/transactions.js?v=__ASSET_VERSION__';
@@ -68,6 +68,7 @@ const ui = {
   emailPending: $('#email-pending'),
   openingValue: $('#opening-value'),
   accountsValue: $('#accounts-value'),
+  defaultAccount: $('#default-account'),
   defaultMode: $('#default-mode'),
   defaultExpense: $('#default-expense'),
   defaultIncome: $('#default-income'),
@@ -469,15 +470,26 @@ function fillCategoryDefault(select, type, selectedId) {
   select.value = state.categories.some((c) => c.id === selectedId && c.type === type) ? selectedId : '';
 }
 
+// No default: new entries go to the account that fits how you paid.
+function fillAccountDefault(selectedId) {
+  const open = state.accounts.filter((a) => !a.archived);
+  ui.defaultAccount.replaceChildren(
+    el('option', { value: '', text: t('No default') }),
+    ...open.map((a) => el('option', { value: a.id, text: accountName(a) })),
+  );
+  ui.defaultAccount.value = open.some((a) => a.id === selectedId) ? selectedId : '';
+}
+
 function renderDefaults() {
   const p = state.profile;
+  fillAccountDefault(p?.default_account_id);
   ui.defaultMode.value = p?.default_payment_mode || '';
   fillCategoryDefault(ui.defaultExpense, 'expense', p?.default_expense_category_id);
   fillCategoryDefault(ui.defaultIncome, 'income', p?.default_income_category_id);
 }
 
 function wireDefaults() {
-  for (const select of [ui.defaultMode, ui.defaultExpense, ui.defaultIncome]) {
+  for (const select of [ui.defaultAccount, ui.defaultMode, ui.defaultExpense, ui.defaultIncome]) {
     select.addEventListener('change', async () => {
       select.disabled = true;
       try {

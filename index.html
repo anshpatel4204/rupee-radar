@@ -125,11 +125,18 @@
           <label><input type="radio" name="type-filter" value="all" checked><span data-i18n>All</span></label>
           <label><input type="radio" name="type-filter" value="income"><span data-i18n>Money in</span></label>
           <label><input type="radio" name="type-filter" value="expense"><span data-i18n>Money out</span></label>
+          <label><input type="radio" name="type-filter" value="transfer"><span data-i18n>Transfers</span></label>
         </fieldset>
         <label class="select-inline">
           <span class="visually-hidden" data-i18n>Category</span>
           <select id="category-filter">
             <option value="all" data-i18n>All categories</option>
+          </select>
+        </label>
+        <label class="select-inline">
+          <span class="visually-hidden" data-i18n>Account</span>
+          <select id="account-filter">
+            <option value="all" data-i18n>All accounts</option>
           </select>
         </label>
       </div>
@@ -159,7 +166,9 @@
           <legend class="visually-hidden" data-i18n>Type</legend>
           <label class="seg-out"><input type="radio" name="type" value="expense" checked><span data-i18n>Money out</span></label>
           <label class="seg-in"><input type="radio" name="type" value="income"><span data-i18n>Money in</span></label>
+          <label class="seg-move"><input type="radio" name="type" value="transfer"><span data-i18n>Transfer</span></label>
         </fieldset>
+        <p class="field-hint txn-transfer-hint" id="txn-transfer-hint" hidden data-i18n>Moving money between your own accounts, like an ATM withdrawal or paying a card bill. It isn’t counted as money in or money out.</p>
 
         <div class="field">
           <label for="txn-amount" data-i18n>Amount</label>
@@ -169,25 +178,34 @@
           </div>
         </div>
 
-        <div class="field-row">
-          <div class="field">
+        <!-- Money in / out: category, date, account, payment mode.
+             Transfer: from (the account field), to, date. -->
+        <div class="txn-fields" id="txn-fields" data-kind="money">
+          <div class="field txn-f-category">
             <label for="txn-category" data-i18n>Category</label>
             <select id="txn-category" name="category" required></select>
           </div>
-          <div class="field">
+          <div class="field txn-f-date">
             <label for="txn-date" data-i18n>Date</label>
             <input id="txn-date" name="date" type="date" required>
           </div>
-        </div>
-
-        <div class="field">
-          <label for="txn-mode" id="txn-mode-label" data-i18n>Paid with</label>
-          <select id="txn-mode" name="payment_mode">
-            <option value="upi">UPI</option>
-            <option value="cash" data-i18n>Cash</option>
-            <option value="card" data-i18n>Card</option>
-            <option value="bank" data-i18n>Bank transfer</option>
-          </select>
+          <div class="field txn-f-account">
+            <label for="txn-account" id="txn-account-label" data-i18n>Paid from</label>
+            <select id="txn-account" name="account" required></select>
+          </div>
+          <div class="field txn-f-to">
+            <label for="txn-to-account" data-i18n>To</label>
+            <select id="txn-to-account" name="to_account"></select>
+          </div>
+          <div class="field txn-f-mode">
+            <label for="txn-mode" id="txn-mode-label" data-i18n>Paid with</label>
+            <select id="txn-mode" name="payment_mode">
+              <option value="upi">UPI</option>
+              <option value="cash" data-i18n>Cash</option>
+              <option value="card" data-i18n>Card</option>
+              <option value="bank" data-i18n>Bank transfer</option>
+            </select>
+          </div>
         </div>
 
         <div class="field">
@@ -198,7 +216,7 @@
         <p class="form-error" id="txn-error" role="alert" hidden></p>
 
         <div class="confirm-delete" id="confirm-delete" hidden>
-          <p data-i18n>Delete this transaction? This can’t be undone.</p>
+          <p id="confirm-delete-text" data-i18n>Delete this transaction? This can’t be undone.</p>
           <div class="confirm-actions">
             <button type="button" class="btn btn-ghost" id="cancel-delete" data-i18n>Keep it</button>
             <button type="button" class="btn btn-danger" id="confirm-delete-btn" data-i18n>Delete transaction</button>
