@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co; img-src 'self' data:; base-uri 'self'; form-action 'self'; object-src 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <title>Create account · Rupee Radar</title>
+  <title data-i18n>Create account · Rupee Radar</title>
   <link rel="icon" href="assets/logo.svg?v=__ASSET_VERSION__" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&family=Anek+Devanagari:wdth,wght@75..125,100..800&family=Anek+Gujarati:wdth,wght@75..125,100..800&display=swap">
   <script src="js/theme-init.js?v=__ASSET_VERSION__"></script>
   <link rel="stylesheet" href="css/styles.css?v=__ASSET_VERSION__">
   <script type="module" src="js/pages/register.js?v=__ASSET_VERSION__"></script>
@@ -22,47 +22,48 @@
         <span>Rupee Radar</span>
       </a>
 
-      <h1 class="auth-title">Create account</h1>
-      <p class="auth-lede">See where your money comes from and where it goes.</p>
+      <h1 class="auth-title" data-i18n>Create account</h1>
+      <p class="auth-lede" data-i18n>See where your money comes from and where it goes.</p>
 
       <form id="register-form" class="stack" novalidate>
         <div class="field">
-          <label for="name">Your name</label>
+          <label for="name" data-i18n>Your name</label>
           <input id="name" name="name" type="text" autocomplete="name" maxlength="60" required>
         </div>
         <div class="field">
-          <label for="email">Email</label>
+          <label for="email" data-i18n>Email</label>
           <input id="email" name="email" type="email" autocomplete="email" required>
         </div>
         <div class="field">
-          <label for="password">Password</label>
+          <label for="password" data-i18n>Password</label>
           <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required aria-describedby="password-hint" data-password-toggle="Show password">
-          <p class="field-hint" id="password-hint">At least 8 characters, with letters and numbers.</p>
+          <p class="field-hint" id="password-hint" data-i18n>At least 8 characters, with letters and numbers.</p>
         </div>
         <div class="field">
-          <label for="confirm">Confirm password</label>
+          <label for="confirm" data-i18n>Confirm password</label>
           <input id="confirm" name="confirm" type="password" autocomplete="new-password" required data-password-toggle="Show password confirmation">
         </div>
         <p class="form-error" id="form-error" role="alert" hidden></p>
-        <button class="btn btn-primary btn-block" type="submit">Create account</button>
+        <button class="btn btn-primary btn-block" type="submit" data-i18n>Create account</button>
       </form>
 
       <div class="form-notice notice-block" id="check-inbox" role="status" hidden>
-        <h2>Check your inbox</h2>
-        <p>We sent a confirmation link to <strong id="sent-email"></strong>. Open it to activate your account, then sign in.</p>
-        <p><a href="login.html">Go to sign in</a></p>
+        <h2 data-i18n>Check your inbox</h2>
+        <p id="sent-message">We sent a confirmation link to <strong id="sent-email"></strong>. Open it to activate your account, then sign in.</p>
+        <p><a href="login.html" data-i18n>Go to sign in</a></p>
       </div>
 
       <div class="auth-alt" id="register-alt">
-        <p>Already have an account? <a href="login.html">Sign in</a></p>
+        <p><span data-i18n>Already have an account?</span> <a href="login.html" data-i18n>Sign in</a></p>
       </div>
+      <nav class="lang-switch" id="lang-switch" aria-label="Language" data-i18n-attr="aria-label"></nav>
     </div>
 
     <div class="radar" aria-hidden="true">
       <div class="radar-disc">
-        <span class="blip blip-1"><i></i>+₹12,000 Freelance</span>
-        <span class="blip blip-2"><i></i>−₹60 Transport</span>
-        <span class="blip blip-3"><i></i>−₹649 Subscriptions</span>
+        <span class="blip blip-1"><i></i>+₹12,000 <span data-i18n>Freelance</span></span>
+        <span class="blip blip-2"><i></i>−₹60 <span data-i18n>Transport</span></span>
+        <span class="blip blip-3"><i></i>−₹649 <span data-i18n>Subscriptions</span></span>
       </div>
     </div>
   </main>

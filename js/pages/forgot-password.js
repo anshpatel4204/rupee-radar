@@ -1,6 +1,10 @@
 import { supabase } from '../supabaseClient.js?v=__ASSET_VERSION__';
 import { guestOnly, friendlyAuthError, pageUrl } from '../auth.js?v=__ASSET_VERSION__';
-import { $, setBusy, setFormError, isValidEmail } from '../utils/dom.js?v=__ASSET_VERSION__';
+import { el, $, setBusy, setFormError, isValidEmail } from '../utils/dom.js?v=__ASSET_VERSION__';
+import { t, tParts } from '../i18n.js?v=__ASSET_VERSION__';
+import { mountLanguageSwitch } from '../ui/language-switch.js?v=__ASSET_VERSION__';
+
+mountLanguageSwitch($('#lang-switch'));
 
 if (await guestOnly()) init();
 
@@ -14,9 +18,9 @@ function init() {
     setFormError(errorBox, '');
 
     const email = form.email.value.trim();
-    if (!isValidEmail(email)) return setFormError(errorBox, 'Enter a valid email address.');
+    if (!isValidEmail(email)) return setFormError(errorBox, t('Enter a valid email address.'));
 
-    setBusy(submit, true, 'Sending link…');
+    setBusy(submit, true, t('Sending link…'));
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: pageUrl('reset-password.html'),
     });
@@ -31,7 +35,11 @@ function init() {
     }
 
     form.hidden = true;
-    $('#sent-email').textContent = email;
+    $('#sent-message').replaceChildren(
+      ...tParts('If an account exists for {email}, a reset link is on its way. Open it in this browser to set your new password.', {
+        email: el('strong', { id: 'sent-email', text: email }),
+      }),
+    );
     $('#link-sent').hidden = false;
   });
 }

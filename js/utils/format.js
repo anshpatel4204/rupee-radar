@@ -5,6 +5,7 @@
 // format, and their time zone for "today". Exports always stay ISO.
 
 import { getPrefs } from '../prefs.js?v=__ASSET_VERSION__';
+import { t } from '../i18n.js?v=__ASSET_VERSION__';
 
 const MAX_PAISE = 100_000_000_000; // ₹100 crore, matches the database check
 
@@ -158,6 +159,12 @@ export function formatMonth(key) {
   return memo('date', dateLocale(), { month: 'long', year: 'numeric' }).format(new Date(y, m - 1, 1));
 }
 
+// "December" (no year)
+export function formatMonthName(key) {
+  const [y, m] = key.split('-').map(Number);
+  return memo('date', dateLocale(), { month: 'long' }).format(new Date(y, m - 1, 1));
+}
+
 // "Dec" (chart axis)
 export function formatMonthShort(key) {
   const [y, m] = key.split('-').map(Number);
@@ -186,8 +193,8 @@ export function formatDate(iso, { format = getPrefs().date_format, weekday = tru
 // Ledger day headings: "Today", "Yesterday", then the chosen format.
 export function formatDay(iso) {
   const today = todayISO();
-  if (iso === today) return 'Today';
-  if (iso === shiftDay(today, -1)) return 'Yesterday';
+  if (iso === today) return t('Today');
+  if (iso === shiftDay(today, -1)) return t('Yesterday');
   // Search results can span years, so the year shows when it isn't this one.
   return formatDate(iso, { sameYearShort: true });
 }

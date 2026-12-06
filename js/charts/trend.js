@@ -9,8 +9,10 @@
 
 import { el } from '../utils/dom.js?v=__ASSET_VERSION__';
 import { formatPaise, formatMonth, formatMonthShort, formatCompactPaise } from '../utils/format.js?v=__ASSET_VERSION__';
+import { t } from '../i18n.js?v=__ASSET_VERSION__';
 
 const SVG = 'http://www.w3.org/2000/svg';
+// i18n: English keys, translated where shown
 const SERIES = [
   { key: 'income', label: 'Money in', className: 'line-in' },
   { key: 'expense', label: 'Money out', className: 'line-out' },
@@ -95,9 +97,9 @@ export function renderTrend(container, { months, selectedKey, onSelect, emptyTex
   for (let v = 0; v <= max + step / 2; v += step) {
     const yy = Math.round(y(v)) + 0.5;
     grid.append(svg('line', { x1: m.left, x2: width - m.right, y1: yy, y2: yy, class: v === 0 ? 'baseline' : '' }));
-    const t = svg('text', { x: m.left - 10, y: yy, 'text-anchor': 'end', 'dominant-baseline': 'middle' });
-    t.textContent = v === 0 ? '₹0' : rupeesCompact(v);
-    grid.append(t);
+    const label = svg('text', { x: m.left - 10, y: yy, 'text-anchor': 'end', 'dominant-baseline': 'middle' });
+    label.textContent = v === 0 ? '₹0' : rupeesCompact(v);
+    grid.append(label);
   }
   root.append(grid);
 
@@ -111,10 +113,10 @@ export function renderTrend(container, { months, selectedKey, onSelect, emptyTex
     if (sparse && (i - anchorIndex) % 2 !== 0) return;
     // Years only when there's room: on the first month and on each January.
     const showYear = withYears && (i === 0 || d.key.endsWith('-01'));
-    const t = svg('text', { x: x(i), y: height - 8, 'text-anchor': 'middle' });
-    t.textContent = showYear ? `${monthName(d.key)} ${yearOf(d.key)}` : monthName(d.key);
-    if (i === selIndex) t.setAttribute('class', 'is-selected');
-    xAxis.append(t);
+    const label = svg('text', { x: x(i), y: height - 8, 'text-anchor': 'middle' });
+    label.textContent = showYear ? `${monthName(d.key)} ${yearOf(d.key)}` : monthName(d.key);
+    if (i === selIndex) label.setAttribute('class', 'is-selected');
+    xAxis.append(label);
   });
   root.append(xAxis);
 
@@ -158,9 +160,9 @@ export function renderTrend(container, { months, selectedKey, onSelect, emptyTex
   SERIES.forEach((s, k) => {
     root.append(svg('circle', { cx: x(n - 1), cy: endY[k], r: 4, class: `trend-dot ${s.className}`, 'aria-hidden': 'true' }));
     if (labelsFit) {
-      const t = svg('text', { x: x(n - 1) + 10, y: endY[k], 'dominant-baseline': 'middle', class: 'trend-end', 'aria-hidden': 'true' });
-      t.textContent = rupeesCompact(last[s.key]);
-      root.append(t);
+      const label = svg('text', { x: x(n - 1) + 10, y: endY[k], 'dominant-baseline': 'middle', class: 'trend-end', 'aria-hidden': 'true' });
+      label.textContent = rupeesCompact(last[s.key]);
+      root.append(label);
     }
   });
 
@@ -174,7 +176,7 @@ export function renderTrend(container, { months, selectedKey, onSelect, emptyTex
   const hit = svg('rect', {
     x: m.left, y: m.top - 6, width: plotW, height: plotH + 6,
     class: 'trend-hit', tabindex: 0, focusable: 'true', role: 'slider',
-    'aria-label': 'Months. Use the left and right arrow keys to read each month, Enter to open it.',
+    'aria-label': t('Months. Use the left and right arrow keys to read each month, Enter to open it.'),
     'aria-valuemin': 1, 'aria-valuemax': n,
   });
   root.append(hit);
@@ -201,12 +203,12 @@ export function renderTrend(container, { months, selectedKey, onSelect, emptyTex
       hoverDots.forEach((dot) => dot.setAttribute('cy', -20));
       tip.replaceChildren(
         el('p', { className: 'tip-title', text: formatMonth(d.key) }),
-        el('p', { className: 'tip-label', text: 'Nothing logged this month' }),
-        el('p', { className: 'tip-hint', text: 'Click to open this month' }),
+        el('p', { className: 'tip-label', text: t('Nothing logged this month') }),
+        el('p', { className: 'tip-hint', text: t('Click to open this month') }),
       );
       placeTip(cx);
       hit.setAttribute('aria-valuenow', current + 1);
-      hit.setAttribute('aria-valuetext', `${formatMonth(d.key)}: nothing logged`);
+      hit.setAttribute('aria-valuetext', t('{month}: nothing logged', { month: formatMonth(d.key) }));
       return;
     }
 
@@ -217,20 +219,24 @@ export function renderTrend(container, { months, selectedKey, onSelect, emptyTex
         el('p', { className: 'tip-row' },
           el('span', { className: `tip-key ${s.className}`, 'aria-hidden': 'true' }),
           el('strong', { text: formatPaise(d[s.key]) }),
-          el('span', { className: 'tip-label', text: s.label }),
+          el('span', { className: 'tip-label', text: t(s.label) }),
         ),
       ),
       el('p', { className: 'tip-net' },
-        el('span', { text: net >= 0 ? 'Left over' : 'Overspent' }),
+        el('span', { text: net >= 0 ? t('Left over') : t('Overspent') }),
         el('strong', { text: formatPaise(Math.abs(net)) }),
       ),
-      el('p', { className: 'tip-hint', text: d.key === selectedKey ? 'Showing this month' : 'Click to open this month' }),
+      el('p', { className: 'tip-hint', text: d.key === selectedKey ? t('Showing this month') : t('Click to open this month') }),
     );
     placeTip(cx);
 
     hit.setAttribute('aria-valuenow', current + 1);
     hit.setAttribute('aria-valuetext',
-      `${formatMonth(d.key)}: money in ${formatPaise(d.income)}, money out ${formatPaise(d.expense)}`);
+      t('{month}: money in {income}, money out {expense}', {
+        month: formatMonth(d.key),
+        income: formatPaise(d.income),
+        expense: formatPaise(d.expense),
+      }));
   };
 
   function placeTip(cx) {
@@ -283,12 +289,12 @@ export function renderTrendTable(container, months) {
   });
   container.replaceChildren(
     el('table', { className: 'data-table' },
-      el('caption', { className: 'visually-hidden', text: 'Money in and money out for the last 12 months' }),
+      el('caption', { className: 'visually-hidden', text: t('Money in and money out for the last 12 months') }),
       el('thead', {}, el('tr', {},
-        el('th', { scope: 'col', text: 'Month' }),
-        el('th', { scope: 'col', text: 'Money in' }),
-        el('th', { scope: 'col', text: 'Money out' }),
-        el('th', { scope: 'col', text: 'Left over' }),
+        el('th', { scope: 'col', text: t('Month') }),
+        el('th', { scope: 'col', text: t('Money in') }),
+        el('th', { scope: 'col', text: t('Money out') }),
+        el('th', { scope: 'col', text: t('Left over') }),
       )),
       el('tbody', {}, rows),
     ),

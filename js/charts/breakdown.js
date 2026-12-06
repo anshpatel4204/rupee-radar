@@ -11,7 +11,8 @@
 // strip segment highlights both. Clicking a row calls onPick(categoryId).
 
 import { el } from '../utils/dom.js?v=__ASSET_VERSION__';
-import { formatPaise } from '../utils/format.js?v=__ASSET_VERSION__';
+import { formatPaise, formatCount } from '../utils/format.js?v=__ASSET_VERSION__';
+import { t, tp, categoryName, compareText } from '../i18n.js?v=__ASSET_VERSION__';
 
 const VISIBLE_ROWS = 6;
 const isHex = (c) => /^#[0-9a-f]{6}$/i.test(c || '');
@@ -19,22 +20,24 @@ const isHex = (c) => /^#[0-9a-f]{6}$/i.test(c || '');
 // transactions → [{ id, name, color, amount, count }] for money out, largest first
 export function expenseByCategory(transactions) {
   const map = new Map();
-  for (const t of transactions) {
-    if (t.type !== 'expense') continue;
-    const key = t.category_id;
+  for (const txn of transactions) {
+    if (txn.type !== 'expense') continue;
+    const key = txn.category_id;
     const row = map.get(key) || {
       id: key,
-      name: t.category?.name || 'Uncategorised',
-      color: isHex(t.category?.color) ? t.category.color : '#7A7486',
+      name: txn.category ? categoryName(txn.category) : t('Uncategorised'),
+      color: isHex(txn.category?.color) ? txn.category.color : '#7A7486',
       amount: 0,
       count: 0,
     };
-    row.amount += t.amount_paise;
+    row.amount += txn.amount_paise;
     row.count += 1;
     map.set(key, row);
   }
-  return [...map.values()].sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name));
+  return [...map.values()].sort((a, b) => b.amount - a.amount || compareText(a.name, b.name));
 }
+
+const moreText = (n) => tp(n, 'Show {count} more category', 'Show {count} more categories');
 
 function shareText(amount, total) {
   const pct = (amount / total) * 100;
@@ -83,11 +86,16 @@ export function renderBreakdown(container, { rows, emptyText, onPick, onToggle }
     const fill = el('span', { className: 'breakdown-fill' });
     fill.style.setProperty('--w', `${Math.max((r.amount / max) * 100, 1.5).toFixed(2)}%`);
 
-    const count = r.count === 1 ? '1 transaction' : `${r.count} transactions`;
+    const count = tp(r.count, '{count} transaction', '{count} transactions', { count: formatCount(r.count) });
     const button = el('button', {
       type: 'button',
       className: 'breakdown-row',
-      'aria-label': `${r.name}: ${formatPaise(r.amount)}, ${shareText(r.amount, total)} of money out, ${count}. Show these transactions`,
+      'aria-label': t('{name}: {amount}, {share} of money out, {count}. Show these transactions', {
+        name: r.name,
+        amount: formatPaise(r.amount),
+        share: shareText(r.amount, total),
+        count,
+      }),
       onclick: () => onPick?.(r.id),
     },
       dot,
@@ -114,16 +122,14 @@ export function renderBreakdown(container, { rows, emptyText, onPick, onToggle }
       type: 'button',
       className: 'btn-text breakdown-more',
       'aria-expanded': 'false',
-      text: `Show ${hiddenCount} more ${hiddenCount === 1 ? 'category' : 'categories'}`,
+      text: moreText(hiddenCount),
     });
     toggle.addEventListener('click', () => {
       const expand = toggle.getAttribute('aria-expanded') === 'false';
       onToggle?.(expand); // before the list changes, so the page can measure the layout first
       [...list.children].slice(VISIBLE_ROWS).forEach((li) => { li.hidden = !expand; });
       toggle.setAttribute('aria-expanded', String(expand));
-      toggle.textContent = expand
-        ? 'Show fewer'
-        : `Show ${hiddenCount} more ${hiddenCount === 1 ? 'category' : 'categories'}`;
+      toggle.textContent = expand ? t('Show fewer') : moreText(hiddenCount);
     });
     parts.push(toggle);
   }

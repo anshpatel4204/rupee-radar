@@ -12,6 +12,7 @@ import {
   cachedName,
   cacheName,
 } from '../utils/person.js?v=__ASSET_VERSION__';
+import { t, onLanguageChange } from '../i18n.js?v=__ASSET_VERSION__';
 
 function chevron() {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -60,9 +61,9 @@ export function mountAccountMenu(container, user, { profile, current } = {}) {
     role: 'menuitem',
     tabindex: '-1',
     'aria-current': current === 'profile' ? 'page' : null,
-    text: 'Profile',
+    text: t('Profile'),
   });
-  const signOutItem = el('button', { type: 'button', role: 'menuitem', tabindex: '-1', text: 'Sign out' });
+  const signOutItem = el('button', { type: 'button', role: 'menuitem', tabindex: '-1', text: t('Sign out') });
   const menu = el('div', { className: 'account-menu', id: 'account-menu', role: 'menu', 'aria-labelledby': 'account-btn', hidden: true },
     el('div', { className: 'account-menu-head', role: 'presentation' }, menuAvatar, el('div', {}, menuName, menuEmail)),
     profileLink,
@@ -77,9 +78,9 @@ export function mountAccountMenu(container, user, { profile, current } = {}) {
       el('span', { className: 'account-name', text: name || email }),
       chevron(),
     );
-    button.setAttribute('aria-label', `Account menu for ${label}`);
+    button.setAttribute('aria-label', t('Account menu for {name}', { name: label }));
     menuAvatar.replaceChildren(avatar(name, email, user.id, 'md'));
-    menuName.textContent = name || 'Add your name';
+    menuName.textContent = name || t('Add your name');
     menuName.classList.toggle('is-placeholder', !name);
   }
 
@@ -118,18 +119,24 @@ export function mountAccountMenu(container, user, { profile, current } = {}) {
 
   signOutItem.addEventListener('click', async () => {
     signOutItem.disabled = true;
-    signOutItem.textContent = 'Signing out…';
+    signOutItem.textContent = t('Signing out…');
     await signOut();
   });
 
   render();
+  onLanguageChange(() => {
+    profileLink.textContent = t('Profile');
+    signOutItem.textContent = t('Sign out');
+    render();
+  });
 
   // Refresh the name and display preferences from the database (they may
   // have changed on another device). Every signed-in page mounts this menu,
   // so this is where saved preferences reach each page.
   Promise.resolve(profile ?? getProfile())
     .then((p) => {
-      if (p) applyPrefs(p);
+      // No profile row yet (a new account): use the language picked at sign-up.
+      applyPrefs(p ?? { language: user.user_metadata?.language });
       const fresh = displayNameOf(p, user);
       cacheName(user.id, fresh);
       if (fresh !== name) {

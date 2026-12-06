@@ -1,7 +1,9 @@
 import { supabase } from '../supabaseClient.js?v=__ASSET_VERSION__';
+import { categoryName, compareText } from '../i18n.js?v=__ASSET_VERSION__';
 
 // Colours offered for custom categories. They all read well on the light
 // background and match the built-in categories.
+// i18n: English keys, translated where shown
 export const CATEGORY_COLORS = [
   { value: '#D9822B', name: 'Orange' },
   { value: '#C9A227', name: 'Gold' },
@@ -27,12 +29,13 @@ export async function listCategories() {
   return sortCategories(data);
 }
 
-// Alphabetical, with "Other" always last.
+// Alphabetical in the current language, with "Other" always last.
+// Call again after a language change.
 export function sortCategories(categories) {
+  const isOther = (c) => !c.user_id && c.name === 'Other';
   return [...categories].sort((a, b) => {
-    if (a.name === 'Other' && b.name !== 'Other') return 1;
-    if (b.name === 'Other' && a.name !== 'Other') return -1;
-    return a.name.localeCompare(b.name, 'en-IN');
+    if (isOther(a) !== isOther(b)) return isOther(a) ? 1 : -1;
+    return compareText(categoryName(a), categoryName(b));
   });
 }
 

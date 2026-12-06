@@ -2,8 +2,11 @@ import { supabase } from '../supabaseClient.js?v=__ASSET_VERSION__';
 import { ensureConfigured, friendlyAuthError } from '../auth.js?v=__ASSET_VERSION__';
 import { initPasswordToggles } from '../utils/password-toggle.js?v=__ASSET_VERSION__';
 import { $, setBusy, setFormError } from '../utils/dom.js?v=__ASSET_VERSION__';
+import { t } from '../i18n.js?v=__ASSET_VERSION__';
+import { mountLanguageSwitch } from '../ui/language-switch.js?v=__ASSET_VERSION__';
 
 initPasswordToggles();
+mountLanguageSwitch($('#lang-switch'));
 
 if (ensureConfigured()) init();
 
@@ -30,13 +33,13 @@ async function init() {
     const password = form.password.value;
     const confirm = form.confirm.value;
 
-    if (password.length < 8) return setFormError(errorBox, 'Use at least 8 characters for your password.');
+    if (password.length < 8) return setFormError(errorBox, t('Use at least 8 characters for your password.'));
     if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
-      return setFormError(errorBox, 'Use both letters and numbers in your password.');
+      return setFormError(errorBox, t('Use both letters and numbers in your password.'));
     }
-    if (password !== confirm) return setFormError(errorBox, 'Passwords don’t match.');
+    if (password !== confirm) return setFormError(errorBox, t('Passwords don’t match.'));
 
-    setBusy(submit, true, 'Saving password…');
+    setBusy(submit, true, t('Saving password…'));
     const { error } = await supabase.auth.updateUser({ password });
     if (error) {
       setBusy(submit, false);

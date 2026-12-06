@@ -5,26 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co; img-src 'self' data:; base-uri 'self'; form-action 'self'; object-src 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <title>Categories · Rupee Radar</title>
+  <title data-i18n>Categories · Rupee Radar</title>
   <link rel="icon" href="assets/logo.svg?v=__ASSET_VERSION__" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&family=Anek+Devanagari:wdth,wght@75..125,100..800&family=Anek+Gujarati:wdth,wght@75..125,100..800&display=swap">
   <script src="js/theme-init.js?v=__ASSET_VERSION__"></script>
   <link rel="stylesheet" href="css/styles.css?v=__ASSET_VERSION__">
   <script type="module" src="js/pages/categories.js?v=__ASSET_VERSION__"></script>
 </head>
 <body class="app" data-auth="pending">
-  <a class="skip-link" href="#category-lists">Skip to categories</a>
+  <a class="skip-link" href="#category-lists" data-i18n>Skip to categories</a>
 
   <header class="app-header">
     <a class="wordmark" href="index.html">
       <img src="assets/logo.svg?v=__ASSET_VERSION__" alt="" width="28" height="28">
       <span>Rupee Radar</span>
     </a>
-    <nav class="app-nav" aria-label="Main">
-      <a href="index.html">Dashboard</a>
-      <a href="categories.html" aria-current="page">Categories</a>
+    <nav class="app-nav" aria-label="Main" data-i18n-attr="aria-label">
+      <a href="index.html" data-i18n>Dashboard</a>
+      <a href="categories.html" aria-current="page" data-i18n>Categories</a>
     </nav>
     <div class="account" id="account"></div>
   </header>
@@ -32,41 +32,41 @@
   <main class="app-main">
     <div class="page-head">
       <div>
-        <h1 class="page-title">Categories</h1>
-        <p class="page-lede">Make categories that fit how you spend and earn. Built-in ones are shared and can’t be changed.</p>
+        <h1 class="page-title" data-i18n>Categories</h1>
+        <p class="page-lede" data-i18n>Make categories that fit how you spend and earn. Built-in ones are shared and can’t be changed.</p>
       </div>
-      <button type="button" class="btn btn-primary" id="add-category">Add category</button>
+      <button type="button" class="btn btn-primary" id="add-category" data-i18n>Add category</button>
     </div>
 
     <div class="category-lists" id="category-lists" tabindex="-1" aria-live="polite" aria-busy="true">
-      <p class="loading">Loading categories…</p>
+      <p class="loading" data-i18n>Loading categories…</p>
     </div>
   </main>
 
   <dialog class="sheet" id="category-dialog" aria-labelledby="category-dialog-title">
     <form id="category-form" novalidate>
       <header class="sheet-head">
-        <h2 id="category-dialog-title">Add category</h2>
-        <button type="button" class="icon-btn" data-close aria-label="Close">
+        <h2 id="category-dialog-title" data-i18n>Add category</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close" data-i18n-attr="aria-label">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </button>
       </header>
 
       <div class="sheet-body stack">
         <fieldset class="segmented segmented-fill" id="category-type">
-          <legend class="visually-hidden">Type</legend>
-          <label class="seg-out"><input type="radio" name="type" value="expense" checked><span>Money out</span></label>
-          <label class="seg-in"><input type="radio" name="type" value="income"><span>Money in</span></label>
+          <legend class="visually-hidden" data-i18n>Type</legend>
+          <label class="seg-out"><input type="radio" name="type" value="expense" checked><span data-i18n>Money out</span></label>
+          <label class="seg-in"><input type="radio" name="type" value="income"><span data-i18n>Money in</span></label>
         </fieldset>
-        <p class="field-hint" id="type-fixed" hidden>The type can’t change once a category exists.</p>
+        <p class="field-hint" id="type-fixed" hidden data-i18n>The type can’t change once a category exists.</p>
 
         <div class="field">
-          <label for="category-name">Name</label>
-          <input id="category-name" name="name" type="text" maxlength="40" autocomplete="off" placeholder="Gym, chai, pocket money…" required>
+          <label for="category-name" data-i18n>Name</label>
+          <input id="category-name" name="name" type="text" maxlength="40" autocomplete="off" placeholder="Gym, chai, pocket money…" required data-i18n-attr="placeholder">
         </div>
 
         <fieldset class="swatches-field">
-          <legend>Colour</legend>
+          <legend data-i18n>Colour</legend>
           <div class="swatches" id="swatches"></div>
         </fieldset>
 
@@ -75,8 +75,8 @@
 
       <footer class="sheet-foot">
         <span class="spacer"></span>
-        <button type="button" class="btn btn-ghost" data-close>Cancel</button>
-        <button type="submit" class="btn btn-primary" id="save-category">Add category</button>
+        <button type="button" class="btn btn-ghost" data-close data-i18n>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="save-category" data-i18n>Add category</button>
       </footer>
     </form>
   </dialog>
@@ -84,8 +84,8 @@
   <dialog class="sheet" id="delete-dialog" aria-labelledby="delete-dialog-title">
     <form id="delete-form" novalidate>
       <header class="sheet-head">
-        <h2 id="delete-dialog-title">Delete category</h2>
-        <button type="button" class="icon-btn" data-close aria-label="Close">
+        <h2 id="delete-dialog-title" data-i18n>Delete category</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close" data-i18n-attr="aria-label">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </button>
       </header>
@@ -93,7 +93,7 @@
       <div class="sheet-body stack">
         <p id="delete-message"></p>
         <div class="field" id="move-field" hidden>
-          <label for="move-to">Move them to</label>
+          <label for="move-to" data-i18n>Move them to</label>
           <select id="move-to" name="move_to"></select>
         </div>
         <p class="form-error" id="delete-error" role="alert" hidden></p>
@@ -101,8 +101,8 @@
 
       <footer class="sheet-foot">
         <span class="spacer"></span>
-        <button type="button" class="btn btn-ghost" data-close>Keep it</button>
-        <button type="submit" class="btn btn-danger" id="confirm-delete">Delete category</button>
+        <button type="button" class="btn btn-ghost" data-close data-i18n>Keep it</button>
+        <button type="submit" class="btn btn-danger" id="confirm-delete" data-i18n>Delete category</button>
       </footer>
     </form>
   </dialog>

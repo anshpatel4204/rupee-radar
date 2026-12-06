@@ -1,6 +1,8 @@
 // Small DOM helpers. All user data goes through textContent, never innerHTML,
 // so a note like "<img onerror=…>" is shown as text instead of running.
 
+import { t } from '../i18n.js?v=__ASSET_VERSION__';
+
 export function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(props)) {
@@ -34,7 +36,7 @@ export function setBusy(button, busy, busyLabel) {
   if (!button) return;
   if (busy) {
     button.dataset.label = button.textContent;
-    button.textContent = busyLabel || 'Working…';
+    button.textContent = busyLabel || t('Working…');
     button.disabled = true;
     button.setAttribute('aria-busy', 'true');
   } else {

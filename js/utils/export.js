@@ -1,5 +1,7 @@
 // Build CSV / JSON exports in the browser and download them.
 // Nothing is uploaded: the file is created on the device.
+// Exports stay in English (headers, types, categories) whatever the
+// language of the app, so files look the same for everyone. i18n-ignore-file
 
 const PAYMENT_MODES = { upi: 'UPI', cash: 'Cash', card: 'Card', bank: 'Bank transfer' };
 const TYPE_LABELS = { income: 'Money in', expense: 'Money out' };

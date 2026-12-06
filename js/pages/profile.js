@@ -9,11 +9,12 @@ import {
 } from '../auth.js?v=__ASSET_VERSION__';
 import { getProfile, saveProfile, getProfileStats, startFresh, deleteMyAccount } from '../services/profile.js?v=__ASSET_VERSION__';
 import { getSettings, saveSettings } from '../services/settings.js?v=__ASSET_VERSION__';
-import { listCategories } from '../services/categories.js?v=__ASSET_VERSION__';
+import { listCategories, sortCategories } from '../services/categories.js?v=__ASSET_VERSION__';
 import { listAllTransactions } from '../services/transactions.js?v=__ASSET_VERSION__';
 import { mountAccountMenu, avatar } from '../ui/account-menu.js?v=__ASSET_VERSION__';
 import { displayNameOf, cacheName } from '../utils/person.js?v=__ASSET_VERSION__';
 import {
+  PREF_KEYS,
   getPrefs,
   applyPrefs,
   onPrefsChange,
@@ -39,6 +40,7 @@ import { transactionsToCsv, transactionsToJson, downloadFile } from '../utils/ex
 import { initPasswordToggles } from '../utils/password-toggle.js?v=__ASSET_VERSION__';
 import { el, $, setBusy, setFormError, showToast, isValidEmail } from '../utils/dom.js?v=__ASSET_VERSION__';
 import { friendlyDbError } from '../utils/errors.js?v=__ASSET_VERSION__';
+import { t, tp, categoryName, onLanguageChange } from '../i18n.js?v=__ASSET_VERSION__';
 
 const state = {
   user: null,
@@ -47,6 +49,7 @@ const state = {
   categories: [],
   stats: { transactions: 0, months: 0, firstMonth: null },
   menu: null,
+  loaded: false, // the profile, settings and stats have loaded
 };
 
 const ui = {
@@ -68,6 +71,7 @@ const ui = {
   defaultExpense: $('#default-expense'),
   defaultIncome: $('#default-income'),
   freshHint: $('#fresh-hint'),
+  languagePicker: $('#language-picker'),
   themePicker: $('#theme-picker'),
   prefNumber: $('#pref-number'),
   prefDate: $('#pref-date'),
@@ -78,6 +82,7 @@ const ui = {
 };
 
 // Display & region (declared before the top-level await below uses them)
+// i18n: English keys, translated where shown
 const REGION_NAMES = {
   Africa: 'Africa',
   America: 'Americas',
@@ -136,9 +141,10 @@ async function start(session) {
     state.settings = settings;
     state.categories = categories;
     state.stats = stats;
+    state.loaded = true;
   } catch (error) {
     console.error(error);
-    showToast(`Couldn’t load your profile. ${friendlyDbError(error)}`);
+    showToast(`${t('Couldn’t load your profile.')} ${friendlyDbError(error)}`);
     return;
   }
 
@@ -155,6 +161,28 @@ async function start(session) {
     renderOpening();
     renderPreferences();
   });
+
+  // Everything this script wrote, again in the new language.
+  onLanguageChange(() => {
+    zonesBuilt = false;
+    state.categories = sortCategories(state.categories);
+    renderIdentity();
+    renderPendingEmail();
+    renderStats();
+    renderOpening();
+    renderDefaults();
+    renderPreferences();
+  });
+}
+
+// The first save creates the profile row. It takes this device's display
+// preferences with it, so the database defaults don't replace the theme or
+// language the person is already using.
+function saveChanges(changes) {
+  const firstSave = state.loaded && !state.profile;
+  const prefs = getPrefs();
+  const carried = firstSave ? Object.fromEntries(PREF_KEYS.map((key) => [key, prefs[key]])) : {};
+  return saveProfile(state.user.id, { ...carried, ...changes });
 }
 
 // ---------------------------------------------------------------------------
@@ -169,7 +197,7 @@ function renderIdentity() {
   const name = currentName();
   ui.heroAvatar.replaceWith((ui.heroAvatar = avatar(name, state.user.email, state.user.id, 'xl')));
   ui.heroAvatar.id = 'profile-avatar';
-  ui.heroName.textContent = name || 'Add your name';
+  ui.heroName.textContent = name || t('Add your name');
   ui.heroName.classList.toggle('is-placeholder', !name);
   ui.heroEmail.textContent = state.user.email;
 }
@@ -181,8 +209,8 @@ function renderStats() {
   ui.statMonths.textContent = formatCount(state.stats.months);
   const n = state.stats.transactions;
   ui.freshHint.textContent = n
-    ? `Deletes all ${n === 1 ? '1 transaction' : `${formatCount(n)} transactions`}. Your categories, starting balance and account stay.`
-    : 'You have no transactions yet, so there’s nothing to delete.';
+    ? tp(n, 'Deletes your {count} transaction. Your categories, starting balance and account stay.', 'Deletes all {count} transactions. Your categories, starting balance and account stay.', { count: formatCount(n) })
+    : t('You have no transactions yet, so there’s nothing to delete.');
   $('#start-fresh').disabled = n === 0;
 }
 
@@ -221,13 +249,13 @@ function wireName() {
     event.preventDefault();
     const name = normalise(ui.nameInput.value);
     if (!name) {
-      setFormError(ui.nameError, 'Enter your name, or the name you’d like to see.');
+      setFormError(ui.nameError, t('Enter your name, or the name you’d like to see.'));
       ui.nameInput.focus();
       return;
     }
-    setBusy(ui.saveName, true, 'Saving…');
+    setBusy(ui.saveName, true, t('Saving…'));
     try {
-      state.profile = await saveProfile(state.user.id, { display_name: name });
+      state.profile = await saveChanges({ display_name: name });
     } catch (error) {
       console.error(error);
       setBusy(ui.saveName, false);
@@ -240,7 +268,7 @@ function wireName() {
     cacheName(state.user.id, name);
     state.menu.setName(name);
     renderIdentity();
-    showToast('Name saved');
+    showToast(t('Name saved'));
   });
 }
 
@@ -252,7 +280,7 @@ function renderPendingEmail() {
   const pending = state.user.new_email;
   ui.emailPending.hidden = !pending;
   ui.emailPending.textContent = pending
-    ? `Waiting for you to confirm ${pending}. Open the link we emailed to finish the change.`
+    ? t('Waiting for you to confirm {email}. Open the link we emailed to finish the change.', { email: pending })
     : '';
 }
 
@@ -272,17 +300,17 @@ function wireEmail() {
     setFormError(errorBox, '');
     const email = form.new_email.value.trim();
     if (!isValidEmail(email)) {
-      setFormError(errorBox, 'Enter a valid email address.');
+      setFormError(errorBox, t('Enter a valid email address.'));
       form.new_email.focus();
       return;
     }
     if (email.toLowerCase() === state.user.email.toLowerCase()) {
-      setFormError(errorBox, 'That’s already your email. Enter a different one.');
+      setFormError(errorBox, t('That’s already your email. Enter a different one.'));
       form.new_email.focus();
       return;
     }
 
-    setBusy(save, true, 'Checking…');
+    setBusy(save, true, t('Checking…'));
     const problem = await confirmPassword(state.user.email, form.password.value);
     if (problem) {
       setBusy(save, false);
@@ -291,7 +319,7 @@ function wireEmail() {
       return;
     }
 
-    setBusy(save, true, 'Sending link…');
+    setBusy(save, true, t('Sending link…'));
     const { data, error } = await supabase.auth.updateUser(
       { email },
       { emailRedirectTo: pageUrl('profile.html') },
@@ -299,14 +327,14 @@ function wireEmail() {
     if (error) {
       setBusy(save, false);
       setFormError(errorBox, error.code === 'email_exists'
-        ? 'Another account already uses that email.'
+        ? t('Another account already uses that email.')
         : friendlyAuthError(error));
       return;
     }
     state.user = data?.user ? { ...state.user, ...data.user, new_email: data.user.new_email || email } : { ...state.user, new_email: email };
     renderPendingEmail();
     dialog.close();
-    showToast(`Confirmation link sent to ${email}`);
+    showToast(t('Confirmation link sent to {email}', { email }));
   });
 }
 
@@ -331,7 +359,7 @@ function wirePassword() {
     const current = form.current.value;
     const next = form.password.value;
     if (!current) {
-      setFormError(errorBox, 'Enter your current password.');
+      setFormError(errorBox, t('Enter your current password.'));
       form.current.focus();
       return;
     }
@@ -342,17 +370,17 @@ function wirePassword() {
       return;
     }
     if (next !== form.confirm.value) {
-      setFormError(errorBox, 'The new passwords don’t match.');
+      setFormError(errorBox, t('The new passwords don’t match.'));
       form.confirm.focus();
       return;
     }
     if (next === current) {
-      setFormError(errorBox, 'The new password must be different from your current one.');
+      setFormError(errorBox, t('The new password must be different from your current one.'));
       form.password.focus();
       return;
     }
 
-    setBusy(save, true, 'Checking…');
+    setBusy(save, true, t('Checking…'));
     const wrong = await confirmPassword(state.user.email, current);
     if (wrong) {
       setBusy(save, false);
@@ -361,7 +389,7 @@ function wirePassword() {
       return;
     }
 
-    setBusy(save, true, 'Changing…');
+    setBusy(save, true, t('Changing…'));
     const { error } = await supabase.auth.updateUser({ password: next });
     if (error) {
       setBusy(save, false);
@@ -371,7 +399,7 @@ function wirePassword() {
     // A new password should lock out anyone still signed in elsewhere.
     await supabase.auth.signOut({ scope: 'others' }).catch(() => {});
     dialog.close();
-    showToast('Password changed. Your other devices were signed out.');
+    showToast(t('Password changed. Your other devices were signed out.'));
   });
 }
 
@@ -388,7 +416,7 @@ function wireSignOutEverywhere() {
   );
   $('#signout-form').addEventListener('submit', async (event) => {
     event.preventDefault();
-    setBusy(confirm, true, 'Signing out…');
+    setBusy(confirm, true, t('Signing out…'));
     await signOut({ scope: 'global', redirect: 'login.html?account=signed-out-everywhere' });
   });
 }
@@ -400,9 +428,9 @@ function wireSignOutEverywhere() {
 function renderOpening() {
   const s = state.settings;
   ui.openingValue.textContent = s
-    ? `${formatPaise(Number(s.opening_balance_paise))}, tracking since ${formatMonth(s.start_month.slice(0, 7))}`
-    : 'Not set. Balances start from your first transaction.';
-  $('#edit-opening').textContent = s ? 'Change' : 'Set starting balance';
+    ? t('{amount}, tracking since {month}', { amount: formatPaise(Number(s.opening_balance_paise)), month: formatMonth(s.start_month.slice(0, 7)) })
+    : t('Not set. Balances start from your first transaction.');
+  $('#edit-opening').textContent = s ? t('Change') : t('Set starting balance');
 }
 
 function wireOpening() {
@@ -425,16 +453,16 @@ function wireOpening() {
     setFormError(errorBox, '');
     const amount = parseSignedRupeesToPaise(form.amount.value);
     if (amount === null) {
-      setFormError(errorBox, 'Enter an amount like 25000 or -5,000.50. Use 0 if you started with nothing.');
+      setFormError(errorBox, t('Enter an amount like 25000 or -5,000.50. Use 0 if you started with nothing.'));
       form.amount.focus();
       return;
     }
     if (!isValidMonthKey(form.month.value)) {
-      setFormError(errorBox, 'Pick the month you started tracking from.');
+      setFormError(errorBox, t('Pick the month you started tracking from.'));
       form.month.focus();
       return;
     }
-    setBusy(save, true, 'Saving…');
+    setBusy(save, true, t('Saving…'));
     try {
       state.settings = await saveSettings(state.user.id, {
         opening_balance_paise: amount,
@@ -448,7 +476,7 @@ function wireOpening() {
     }
     dialog.close();
     renderOpening();
-    showToast('Starting balance saved');
+    showToast(t('Starting balance saved'));
   });
 }
 
@@ -458,10 +486,10 @@ function wireOpening() {
 
 function fillCategoryDefault(select, type, selectedId) {
   select.replaceChildren(
-    el('option', { value: '', text: 'No default' }),
+    el('option', { value: '', text: t('No default') }),
     ...state.categories
       .filter((c) => c.type === type)
-      .map((c) => el('option', { value: c.id, text: c.name })),
+      .map((c) => el('option', { value: c.id, text: categoryName(c) })),
   );
   select.value = state.categories.some((c) => c.id === selectedId && c.type === type) ? selectedId : '';
 }
@@ -478,12 +506,12 @@ function wireDefaults() {
     select.addEventListener('change', async () => {
       select.disabled = true;
       try {
-        state.profile = await saveProfile(state.user.id, { [select.name]: select.value || null });
-        showToast('Saved');
+        state.profile = await saveChanges({ [select.name]: select.value || null });
+        showToast(t('Saved'));
       } catch (error) {
         console.error(error);
         renderDefaults();
-        showToast(`Couldn’t save that. ${friendlyDbError(error)}`);
+        showToast(`${t('Couldn’t save that.')} ${friendlyDbError(error)}`);
       } finally {
         select.disabled = false;
       }
@@ -501,7 +529,7 @@ function buildTimeZoneOptions() {
   const groups = new Map();
   for (const zone of listTimeZones()) {
     const region = regionOf(zone);
-    if (!groups.has(region)) groups.set(region, el('optgroup', { label: REGION_NAMES[region] || region }));
+    if (!groups.has(region)) groups.set(region, el('optgroup', { label: t(REGION_NAMES[region] || region) }));
     const offset = utcOffsetLabel(zone);
     const label = zone === 'UTC' ? 'UTC' : `${cityOf(zone)} (${offset})`;
     groups.get(region).append(el('option', { value: zone, text: label }));
@@ -512,20 +540,23 @@ function buildTimeZoneOptions() {
 function renderPreferences() {
   const prefs = getPrefs();
 
+  for (const input of ui.languagePicker.querySelectorAll('input[name="language"]')) {
+    input.checked = input.value === prefs.language;
+  }
   for (const input of ui.themePicker.querySelectorAll('input[name="theme"]')) {
     input.checked = input.value === prefs.theme;
   }
 
   // Examples use real amounts and today's date, so each choice shows itself.
-  ui.prefNumber.options[0].textContent = `Indian: ${formatPaiseAs(EXAMPLE_PAISE, 'indian')}`;
-  ui.prefNumber.options[1].textContent = `International: ${formatPaiseAs(EXAMPLE_PAISE, 'international')}`;
+  ui.prefNumber.options[0].textContent = t('Indian: {amount}', { amount: formatPaiseAs(EXAMPLE_PAISE, 'indian') });
+  ui.prefNumber.options[1].textContent = t('International: {amount}', { amount: formatPaiseAs(EXAMPLE_PAISE, 'international') });
   ui.prefNumber.value = prefs.number_format;
 
   const today = todayISO();
   const example = (format) => formatDate(today, { format, weekday: false });
   ui.prefDate.options[0].textContent = example('d_mon_yyyy');
-  ui.prefDate.options[1].textContent = `${example('dd_mm_yyyy')} (day/month/year)`;
-  ui.prefDate.options[2].textContent = `${example('yyyy_mm_dd')} (year-month-day)`;
+  ui.prefDate.options[1].textContent = t('{date} (day/month/year)', { date: example('dd_mm_yyyy') });
+  ui.prefDate.options[2].textContent = t('{date} (year-month-day)', { date: example('yyyy_mm_dd') });
   ui.prefDate.value = prefs.date_format;
 
   buildTimeZoneOptions();
@@ -539,8 +570,8 @@ function renderPreferences() {
   const differs = Boolean(device) && device !== prefs.timezone;
   ui.tzSuggest.hidden = !differs;
   if (differs) {
-    ui.tzSuggestText.textContent = `This device is set to ${cityOf(device)} (${utcOffsetLabel(device)}).`;
-    ui.tzUseDevice.setAttribute('aria-label', `Use ${cityOf(device)} as your time zone`);
+    ui.tzSuggestText.textContent = t('This device is set to {city} ({offset}).', { city: cityOf(device), offset: utcOffsetLabel(device) });
+    ui.tzUseDevice.setAttribute('aria-label', t('Use {city} as your time zone', { city: cityOf(device) }));
   }
 }
 
@@ -551,20 +582,23 @@ async function savePreference(key, value) {
   // Show the change straight away; put it back if the save fails.
   applyPrefs({ [key]: value }, { local: true, animate: key === 'theme' });
   try {
-    const profile = await saveProfile(state.user.id, { [key]: value });
+    const profile = await saveChanges({ [key]: value });
     if (token !== prefSaves[key]) return;
     state.profile = profile;
-    showToast('Saved');
+    showToast(t('Saved'));
   } catch (error) {
     if (token !== prefSaves[key]) return;
     console.error(error);
     applyPrefs({ [key]: before }, { local: true, animate: key === 'theme' });
     renderPreferences();
-    showToast(`Couldn’t save that. ${friendlyDbError(error)}`);
+    showToast(`${t('Couldn’t save that.')} ${friendlyDbError(error)}`);
   }
 }
 
 function wirePreferences() {
+  ui.languagePicker.addEventListener('change', (event) => {
+    if (event.target.name === 'language') savePreference('language', event.target.value);
+  });
   ui.themePicker.addEventListener('change', (event) => {
     if (event.target.name === 'theme') savePreference('theme', event.target.value);
   });
@@ -587,19 +621,19 @@ function wireExport() {
   const buttons = { csv: $('#export-csv'), json: $('#export-json') };
   for (const [format, button] of Object.entries(buttons)) {
     button.addEventListener('click', async () => {
-      setBusy(button, true, 'Preparing file…');
+      setBusy(button, true, t('Preparing file…'));
       let transactions;
       try {
         transactions = await listAllTransactions();
       } catch (error) {
         console.error(error);
         setBusy(button, false);
-        showToast(`Couldn’t export. ${friendlyDbError(error)}`);
+        showToast(`${t('Couldn’t export.')} ${friendlyDbError(error)}`);
         return;
       }
       setBusy(button, false);
       if (!transactions.length) {
-        showToast('There are no transactions to export yet.');
+        showToast(t('There are no transactions to export yet.'));
         return;
       }
       const sorted = [...transactions].sort(
@@ -615,7 +649,7 @@ function wireExport() {
           settings: state.settings,
         }));
       }
-      showToast(`Exported ${sorted.length === 1 ? '1 transaction' : `${sorted.length} transactions`} to ${filename}`);
+      showToast(tp(sorted.length, 'Exported {count} transaction to {file}', 'Exported {count} transactions to {file}', { count: formatCount(sorted.length), file: filename }));
     });
   }
 }
@@ -635,16 +669,18 @@ function wireStartFresh() {
     openSheet(dialog, { errorBox, busyButtons: [confirm] });
     const n = state.stats.transactions;
     $('#fresh-message').textContent =
-      `This deletes ${n === 1 ? 'your 1 transaction' : `all ${formatCount(n)} of your transactions`}. ` +
-      'Your categories, starting balance and account stay. You can’t undo it, so export first if you might need them.';
-    confirm.textContent = n === 1 ? 'Delete 1 transaction' : `Delete ${formatCount(n)} transactions`;
+      tp(n,
+        'This deletes your {count} transaction. Your categories, starting balance and account stay. You can’t undo it, so export first if you might need it.',
+        'This deletes all {count} of your transactions. Your categories, starting balance and account stay. You can’t undo it, so export first if you might need them.',
+        { count: formatCount(n) });
+    confirm.textContent = tp(n, 'Delete {count} transaction', 'Delete {count} transactions', { count: formatCount(n) });
     form.password.focus();
   });
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     setFormError(errorBox, '');
-    setBusy(confirm, true, 'Checking…');
+    setBusy(confirm, true, t('Checking…'));
     const wrong = await confirmPassword(state.user.email, form.password.value);
     if (wrong) {
       setBusy(confirm, false);
@@ -652,7 +688,7 @@ function wireStartFresh() {
       form.password.focus();
       return;
     }
-    setBusy(confirm, true, 'Deleting…');
+    setBusy(confirm, true, t('Deleting…'));
     let deleted;
     try {
       deleted = await startFresh();
@@ -665,7 +701,7 @@ function wireStartFresh() {
     dialog.close();
     state.stats = { ...state.stats, transactions: 0, months: 0, firstMonth: null };
     renderStats();
-    showToast(`Deleted ${deleted === 1 ? '1 transaction' : `${deleted} transactions`}. You’re starting fresh.`);
+    showToast(tp(deleted, 'Deleted {count} transaction. You’re starting fresh.', 'Deleted {count} transactions. You’re starting fresh.', { count: formatCount(deleted) }));
   });
 }
 
@@ -688,11 +724,11 @@ function wireDeleteAccount() {
     event.preventDefault();
     setFormError(errorBox, '');
     if (form.email.value.trim().toLowerCase() !== state.user.email.toLowerCase()) {
-      setFormError(errorBox, `Type ${state.user.email} exactly to confirm.`);
+      setFormError(errorBox, t('Type {email} exactly to confirm.', { email: state.user.email }));
       form.email.focus();
       return;
     }
-    setBusy(confirm, true, 'Checking…');
+    setBusy(confirm, true, t('Checking…'));
     const wrong = await confirmPassword(state.user.email, form.password.value);
     if (wrong) {
       setBusy(confirm, false);
@@ -700,7 +736,7 @@ function wireDeleteAccount() {
       form.password.focus();
       return;
     }
-    setBusy(confirm, true, 'Deleting…');
+    setBusy(confirm, true, t('Deleting…'));
     try {
       await deleteMyAccount();
     } catch (error) {

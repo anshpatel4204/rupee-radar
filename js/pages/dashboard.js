@@ -2,7 +2,7 @@ import { requireAuth } from '../auth.js?v=__ASSET_VERSION__';
 import { mountAccountMenu } from '../ui/account-menu.js?v=__ASSET_VERSION__';
 import { getProfile } from '../services/profile.js?v=__ASSET_VERSION__';
 import { onPrefsChange } from '../prefs.js?v=__ASSET_VERSION__';
-import { listCategories } from '../services/categories.js?v=__ASSET_VERSION__';
+import { listCategories, sortCategories } from '../services/categories.js?v=__ASSET_VERSION__';
 import { getSettings, saveSettings } from '../services/settings.js?v=__ASSET_VERSION__';
 import {
   listTransactions,
@@ -25,7 +25,9 @@ import {
   shiftMonth,
   monthRange,
   formatMonth,
+  formatMonthName,
   formatDay,
+  formatCount,
 } from '../utils/format.js?v=__ASSET_VERSION__';
 import { carryForward } from '../utils/balance.js?v=__ASSET_VERSION__';
 import { transactionsToCsv, transactionsToJson, downloadFile } from '../utils/export.js?v=__ASSET_VERSION__';
@@ -33,12 +35,15 @@ import { expenseByCategory, renderBreakdown } from '../charts/breakdown.js?v=__A
 import { renderTrend, renderTrendTable, rupeesCompact } from '../charts/trend.js?v=__ASSET_VERSION__';
 import { el, $, setBusy, setFormError, showToast } from '../utils/dom.js?v=__ASSET_VERSION__';
 import { friendlyDbError as dbError } from '../utils/errors.js?v=__ASSET_VERSION__';
+import { t, tp, categoryName, currentLanguage, onLanguageChange } from '../i18n.js?v=__ASSET_VERSION__';
 
 // On this page a foreign-key error means the chosen category was deleted.
 const friendlyDbError = (error) =>
-  dbError(error, { 23503: 'That category no longer exists. Reload the page and pick another one.' });
+  dbError(error, { 23503: t('That category no longer exists. Reload the page and pick another one.') });
 
+// i18n: English keys, translated where shown
 const PAYMENT_MODES = { upi: 'UPI', cash: 'Cash', card: 'Card', bank: 'Bank transfer' };
+const modeName = (mode) => (PAYMENT_MODES[mode] ? t(PAYMENT_MODES[mode]) : '');
 
 const state = {
   month: initialMonth(),
@@ -150,11 +155,22 @@ async function start(session) {
   // A new number format, date format, time zone or language from the
   // profile (loaded just now, or changed in another tab) redraws the page.
   onPrefsChange((prefs, changed) => {
+    if (changed.every((key) => key === 'language')) return; // redrawn once the language has loaded
     const onCurrentMonth = !new URLSearchParams(window.location.search).has('month');
     if (changed.includes('timezone') && onCurrentMonth && state.month !== currentMonthKey()) {
       goToMonth(currentMonthKey()); // "today" moved to another month
       return;
     }
+    renderMonthNav();
+    if (!state.loaded) return;
+    renderSummary();
+    renderInsights();
+    renderLedger();
+  });
+  onLanguageChange(() => {
+    state.categories = sortCategories(state.categories);
+    ui.trendTableToggle.textContent = ui.trendTable.hidden ? t('Show as table') : t('Hide table');
+    renderCategoryFilter();
     renderMonthNav();
     if (!state.loaded) return;
     renderSummary();
@@ -173,7 +189,7 @@ async function start(session) {
     [state.categories, state.settings, state.profile] = await Promise.all([listCategories(), getSettings(), profilePromise]);
   } catch (error) {
     console.error(error);
-    showLoadError('Couldn’t load your categories and settings.', friendlyDbError(error));
+    showLoadError(t('Couldn’t load your categories and settings.'), friendlyDbError(error));
     return;
   }
   renderCategoryFilter();
@@ -219,7 +235,7 @@ async function loadMonth() {
   } catch (error) {
     if (token !== state.loadToken) return;
     console.error(error);
-    showLoadError('Couldn’t load transactions.', friendlyDbError(error));
+    showLoadError(t('Couldn’t load transactions.'), friendlyDbError(error));
   } finally {
     if (token === state.loadToken) {
       ui.ledgerBody.setAttribute('aria-busy', 'false');
@@ -240,9 +256,9 @@ function renderMonthNav() {
 function totals(transactions) {
   let income = 0;
   let expense = 0;
-  for (const t of transactions) {
-    if (t.type === 'income') income += t.amount_paise;
-    else expense += t.amount_paise;
+  for (const txn of transactions) {
+    if (txn.type === 'income') income += txn.amount_paise;
+    else expense += txn.amount_paise;
   }
   return { income, expense, balance: income - expense };
 }
@@ -261,8 +277,8 @@ function renderSummary() {
 
   ui.carryItem.hidden = !carry.tracked;
   ui.carryLabel.textContent = carry.isStartMonth
-    ? 'Starting balance'
-    : `Brought forward from ${formatMonth(shiftMonth(state.month, -1)).split(' ')[0]}`;
+    ? t('Starting balance')
+    : t('Brought forward from {month}', { month: formatMonthName(shiftMonth(state.month, -1)) });
   ui.carryAmount.textContent = formatPaise(carry.broughtForward);
   ui.carryAmount.classList.toggle('is-negative', carry.broughtForward < 0);
 
@@ -273,16 +289,16 @@ function renderSummary() {
   let ratio = 0;
   let caption;
   if (income === 0 && expense === 0) {
-    caption = 'Nothing logged yet for this month.';
+    caption = t('Nothing logged yet for this month.');
   } else if (income === 0) {
     ratio = 1;
-    caption = 'No money in logged for this month yet.';
+    caption = t('No money in logged for this month yet.');
   } else if (expense > income) {
     ratio = 1;
-    caption = `Spending is ${formatPaise(expense - income)} over this month’s income.`;
+    caption = t('Spending is {amount} over this month’s income.', { amount: formatPaise(expense - income) });
   } else {
     ratio = expense / income;
-    caption = `You’ve spent ${Math.round(ratio * 100)}% of this month’s income.`;
+    caption = t('You’ve spent {percent}% of this month’s income.', { percent: Math.round(ratio * 100) });
   }
   ui.meterFill.style.width = `${(ratio * 100).toFixed(1)}%`;
   ui.meterFill.classList.toggle('is-over', expense > income);
@@ -291,23 +307,26 @@ function renderSummary() {
 
 function balanceCaption(tracked) {
   if (!tracked) {
-    return `This month's money in minus money out. Tracking starts ${formatMonth(state.settings.start_month.slice(0, 7))}.`;
+    return t('This month’s money in minus money out. Tracking starts {month}.', { month: formatMonth(state.settings.start_month.slice(0, 7)) });
   }
   const current = currentMonthKey();
-  if (state.month === current) return 'Balance now';
-  if (state.month < current) return `Closing balance for ${formatMonth(state.month)}`;
-  return `Balance at the end of ${formatMonth(state.month)}`;
+  if (state.month === current) return t('Balance now');
+  if (state.month < current) return t('Closing balance for {month}', { month: formatMonth(state.month) });
+  return t('Balance at the end of {month}', { month: formatMonth(state.month) });
 }
 
 function renderOpeningNote() {
   const s = state.settings;
   if (s) {
     ui.openingText.textContent =
-      `Starting balance ${formatPaise(Number(s.opening_balance_paise))} from ${formatMonth(s.start_month.slice(0, 7))}.`;
-    ui.editOpening.textContent = 'Change';
+      t('Starting balance {amount} from {month}.', {
+        amount: formatPaise(Number(s.opening_balance_paise)),
+        month: formatMonth(s.start_month.slice(0, 7)),
+      });
+    ui.editOpening.textContent = t('Change');
   } else {
-    ui.openingText.textContent = 'Add the money you had before you started tracking so your balance matches your bank and cash.';
-    ui.editOpening.textContent = 'Set starting balance';
+    ui.openingText.textContent = t('Add the money you had before you started tracking so your balance matches your bank and cash.');
+    ui.editOpening.textContent = t('Set starting balance');
   }
 }
 
@@ -330,22 +349,22 @@ function renderInsights() {
   const monthName = formatMonth(state.month);
   const rows = expenseByCategory(state.transactions);
   const spent = rows.reduce((sum, r) => sum + r.amount, 0);
-  ui.breakdownSub.textContent = spent ? `${formatPaise(spent)} out in ${monthName}` : monthName;
+  ui.breakdownSub.textContent = spent ? t('{amount} out in {month}', { amount: formatPaise(spent), month: monthName }) : monthName;
   setBreakdownExpanded(false);
   renderBreakdown(ui.breakdown, {
     rows,
-    emptyText: `No money out in ${monthName} yet. Once you add some, you'll see which categories it went to.`,
+    emptyText: t('No money out in {month} yet. Once you add some, you’ll see which categories it went to.', { month: monthName }),
     onPick: showCategoryTransactions,
     onToggle: setBreakdownExpanded,
   });
 
   const months = trendMonths();
   state.trendMonths = months;
-  ui.trendRange.textContent = `${formatMonth(months[0].key)} to ${formatMonth(months[11].key)}`;
+  ui.trendRange.textContent = t('{from} to {to}', { from: formatMonth(months[0].key), to: formatMonth(months[11].key) });
   const top = months.reduce((a, b) => (b.expense > a.expense ? b : a), months[0]);
   ui.trendSummary.textContent =
-    `Money in and money out for each month from ${formatMonth(months[0].key)} to ${formatMonth(months[11].key)}.` +
-    (top.expense > 0 ? ` Highest money out: ${formatMonth(top.key)}, ${rupeesCompact(top.expense)}.` : '');
+    t('Money in and money out for each month from {from} to {to}.', { from: formatMonth(months[0].key), to: formatMonth(months[11].key) }) +
+    (top.expense > 0 ? ` ${t('Highest money out: {month}, {amount}.', { month: formatMonth(top.key), amount: rupeesCompact(top.expense) })}` : '');
   drawTrend();
   if (!ui.trendTable.hidden) renderTrendTable(ui.trendTable, months);
 }
@@ -364,7 +383,7 @@ function drawTrend() {
     months,
     selectedKey: state.month,
     onSelect: goToMonth,
-    emptyText: `No transactions in the 12 months up to ${formatMonth(months[months.length - 1].key)}.`,
+    emptyText: t('No transactions in the 12 months up to {month}.', { month: formatMonth(months[months.length - 1].key) }),
   });
 }
 
@@ -373,7 +392,7 @@ function wireInsights() {
     const open = ui.trendTable.hidden;
     ui.trendTable.hidden = !open;
     ui.trendTableToggle.setAttribute('aria-expanded', String(open));
-    ui.trendTableToggle.textContent = open ? 'Hide table' : 'Show as table';
+    ui.trendTableToggle.textContent = open ? t('Hide table') : t('Show as table');
     if (open && state.trendMonths) renderTrendTable(ui.trendTable, state.trendMonths);
   });
 
@@ -410,18 +429,18 @@ function renderCategoryFilter() {
   if (!visible.some((c) => c.id === state.categoryFilter)) state.categoryFilter = 'all';
 
   ui.categoryFilter.replaceChildren(
-    el('option', { value: 'all', text: 'All categories' }),
+    el('option', { value: 'all', text: t('All categories') }),
     ...categoryOptions(visible, state.typeFilter === 'all'),
   );
   ui.categoryFilter.value = state.categoryFilter;
 }
 
 function categoryOptions(categories, groupByType) {
-  const option = (c) => el('option', { value: c.id, text: c.name });
+  const option = (c) => el('option', { value: c.id, text: categoryName(c) });
   if (!groupByType) return categories.map(option);
   return [
-    el('optgroup', { label: 'Money out' }, categories.filter((c) => c.type === 'expense').map(option)),
-    el('optgroup', { label: 'Money in' }, categories.filter((c) => c.type === 'income').map(option)),
+    el('optgroup', { label: t('Money out') }, categories.filter((c) => c.type === 'expense').map(option)),
+    el('optgroup', { label: t('Money in') }, categories.filter((c) => c.type === 'income').map(option)),
   ];
 }
 
@@ -432,9 +451,9 @@ function isSearching() {
 function filteredTransactions() {
   const source = isSearching() ? state.search.results : state.transactions;
   return source.filter(
-    (t) =>
-      (state.typeFilter === 'all' || t.type === state.typeFilter) &&
-      (state.categoryFilter === 'all' || t.category_id === state.categoryFilter),
+    (txn) =>
+      (state.typeFilter === 'all' || txn.type === state.typeFilter) &&
+      (state.categoryFilter === 'all' || txn.category_id === state.categoryFilter),
   );
 }
 
@@ -445,9 +464,9 @@ function renderLedger() {
   if (isSearching() && state.search.results.length === 0) {
     ui.ledgerBody.replaceChildren(
       el('div', { className: 'empty' },
-        el('p', { className: 'empty-title', text: `Nothing matches “${state.search.query}”.` }),
-        el('p', { text: 'Search looks at notes, category names and amounts in every month. Try a shorter word or a different amount.' }),
-        el('button', { type: 'button', className: 'btn btn-ghost', text: 'Clear search', onclick: () => clearSearch({ focus: true }) }),
+        el('p', { className: 'empty-title', text: t('Nothing matches “{query}”.', { query: state.search.query }) }),
+        el('p', { text: t('Search looks at notes, category names and amounts in every month. Try a shorter word or a different amount.') }),
+        el('button', { type: 'button', className: 'btn btn-ghost', text: t('Clear search'), onclick: () => clearSearch({ focus: true }) }),
       ),
     );
     return;
@@ -456,9 +475,9 @@ function renderLedger() {
   if (!isSearching() && state.transactions.length === 0) {
     ui.ledgerBody.replaceChildren(
       el('div', { className: 'empty' },
-        el('p', { className: 'empty-title', text: `Nothing logged for ${monthName}.` }),
-        el('p', { text: 'Add your first transaction to start tracking where your money goes.' }),
-        el('button', { type: 'button', className: 'btn btn-primary', text: 'Add transaction', onclick: () => openDialog(null) }),
+        el('p', { className: 'empty-title', text: t('Nothing logged for {month}.', { month: monthName }) }),
+        el('p', { text: t('Add your first transaction to start tracking where your money goes.') }),
+        el('button', { type: 'button', className: 'btn btn-primary', text: t('Add transaction'), onclick: () => openDialog(null) }),
       ),
     );
     return;
@@ -468,8 +487,8 @@ function renderLedger() {
   if (rows.length === 0) {
     ui.ledgerBody.replaceChildren(
       el('div', { className: 'empty' },
-        el('p', { className: 'empty-title', text: 'No transactions match these filters.' }),
-        el('button', { type: 'button', className: 'btn btn-ghost', text: 'Clear filters', onclick: clearFilters }),
+        el('p', { className: 'empty-title', text: t('No transactions match these filters.') }),
+        el('button', { type: 'button', className: 'btn btn-ghost', text: t('Clear filters'), onclick: clearFilters }),
       ),
     );
     return;
@@ -477,14 +496,14 @@ function renderLedger() {
 
   // Group by date (rows are already newest first).
   const groups = new Map();
-  for (const t of rows) {
-    if (!groups.has(t.date)) groups.set(t.date, []);
-    groups.get(t.date).push(t);
+  for (const txn of rows) {
+    if (!groups.has(txn.date)) groups.set(txn.date, []);
+    groups.get(txn.date).push(txn);
   }
 
   const sections = [];
   for (const [date, items] of groups) {
-    const net = items.reduce((sum, t) => sum + (t.type === 'income' ? t.amount_paise : -t.amount_paise), 0);
+    const net = items.reduce((sum, txn) => sum + (txn.type === 'income' ? txn.amount_paise : -txn.amount_paise), 0);
     sections.push(
       el('section', { className: 'day' },
         el('h3', { className: 'day-head' },
@@ -498,27 +517,28 @@ function renderLedger() {
   ui.ledgerBody.replaceChildren(...sections);
 }
 
-function renderRow(t) {
-  const category = t.category || { name: 'Uncategorised', color: '#7A7486' };
+function renderRow(txn) {
+  const category = txn.category || { name: t('Uncategorised'), color: '#7A7486', user_id: 'none' };
+  const name = categoryName(category);
   const dot = el('span', { className: 'txn-dot', 'aria-hidden': 'true' });
   if (/^#[0-9a-f]{6}$/i.test(category.color)) dot.style.setProperty('--dot', category.color);
 
-  const amountLabel = `${t.type === 'income' ? 'Money in' : 'Money out'} ${formatPaise(t.amount_paise)}`;
+  const amountLabel = `${txn.type === 'income' ? t('Money in') : t('Money out')} ${formatPaise(txn.amount_paise)}`;
 
   return el('li', {},
     el('button', {
       type: 'button',
       className: 'txn-row',
-      'aria-label': `${category.name}${t.note ? `, ${t.note}` : ''}, ${amountLabel}, ${PAYMENT_MODES[t.payment_mode] || ''}. Edit`,
-      onclick: () => openDialog(t),
+      'aria-label': t('{details}. Edit', { details: [name, txn.note, amountLabel, modeName(txn.payment_mode)].filter(Boolean).join(', ') }),
+      onclick: () => openDialog(txn),
     },
       dot,
       el('span', { className: 'txn-main' },
-        el('span', { className: 'txn-category' }, highlight(category.name)),
-        t.note ? el('span', { className: 'txn-note' }, highlight(t.note)) : null,
+        el('span', { className: 'txn-category' }, highlight(name)),
+        txn.note ? el('span', { className: 'txn-note' }, highlight(txn.note)) : null,
       ),
-      el('span', { className: 'txn-mode', text: PAYMENT_MODES[t.payment_mode] || '' }),
-      el('span', { className: `txn-amount ${t.type === 'income' ? 'is-in' : 'is-out'}`, text: formatSigned(t.amount_paise, t.type) }),
+      el('span', { className: 'txn-mode', text: modeName(txn.payment_mode) }),
+      el('span', { className: `txn-amount ${txn.type === 'income' ? 'is-in' : 'is-out'}`, text: formatSigned(txn.amount_paise, txn.type) }),
     ),
   );
 }
@@ -550,18 +570,20 @@ function setSearchStatus(text) {
 }
 
 function renderSearchStatus() {
-  ui.ledgerTitle.textContent = isSearching() ? 'Search results' : 'Transactions';
+  ui.ledgerTitle.textContent = isSearching() ? t('Search results') : t('Transactions');
   if (!isSearching()) {
     setSearchStatus('');
     return;
   }
   const { query, results, truncated } = state.search;
   const shown = filteredTransactions().length;
-  const count = (n) => (n === 1 ? '1 transaction' : `${n} transactions`);
   let text;
-  if (truncated) text = `Showing the ${results.length} most recent matches for “${query}”. Add more to your search to narrow it down.`;
-  else text = `${count(results.length)} in all months ${results.length === 1 ? 'matches' : 'match'} “${query}”.`;
-  if (shown !== results.length) text += ` ${shown} shown with your filters.`;
+  if (truncated) {
+    text = t('Showing the {count} most recent matches for “{query}”. Add more to your search to narrow it down.', { count: formatCount(results.length), query });
+  } else {
+    text = tp(results.length, '{count} transaction in all months matches “{query}”.', '{count} transactions in all months match “{query}”.', { count: formatCount(results.length), query });
+  }
+  if (shown !== results.length) text += ` ${t('{count} shown with your filters.', { count: formatCount(shown) })}`;
   setSearchStatus(text);
 }
 
@@ -606,21 +628,31 @@ async function runSearch(raw) {
     return;
   }
   const token = ++state.search.token;
-  ui.ledgerTitle.textContent = 'Search results';
-  setSearchStatus(`Searching all months for “${query}”…`);
+  ui.ledgerTitle.textContent = t('Search results');
+  setSearchStatus(t('Searching all months for “{query}”…', { query }));
   ui.ledgerBody.setAttribute('aria-busy', 'true');
   try {
-    const { rows, truncated } = await searchTransactions(query);
+    const { rows, truncated } = await searchTransactions(query, undefined, translatedMatches(query));
     if (token !== state.search.token) return; // a newer search started
     state.search = { ...state.search, query, results: rows, truncated };
     renderLedger();
   } catch (err) {
     if (token !== state.search.token) return;
     console.error(err);
-    setSearchStatus(`Search didn’t work. ${friendlyDbError(err)}`);
+    setSearchStatus(`${t('Search didn’t work.')} ${friendlyDbError(err)}`);
   } finally {
     if (token === state.search.token) ui.ledgerBody.setAttribute('aria-busy', 'false');
   }
+}
+
+// Built-in categories are stored in English. In Hindi or Gujarati, also
+// find the ones whose shown name matches what was typed.
+function translatedMatches(query) {
+  if (currentLanguage() === 'en') return [];
+  const q = query.toLocaleLowerCase();
+  return state.categories
+    .filter((c) => !c.user_id && categoryName(c).toLocaleLowerCase().includes(q))
+    .map((c) => c.id);
 }
 
 function clearSearch({ focus = false } = {}) {
@@ -661,7 +693,7 @@ function exportChoice(name) {
 }
 
 function updateExportButton() {
-  ui.exportDownload.textContent = `Download ${exportChoice('format').toUpperCase()}`;
+  ui.exportDownload.textContent = t('Download {format}', { format: exportChoice('format').toUpperCase() });
 }
 
 function openExportDialog() {
@@ -670,8 +702,8 @@ function openExportDialog() {
   const n = state.transactions.length;
   ui.exportMonthTitle.textContent = formatMonth(state.month);
   ui.exportMonthText.textContent = n
-    ? `${n === 1 ? '1 transaction' : `${n} transactions`} from this month.`
-    : 'No transactions in this month yet.';
+    ? tp(n, '{count} transaction from this month.', '{count} transactions from this month.', { count: formatCount(n) })
+    : t('No transactions in this month yet.');
   updateExportButton();
   ui.exportDialog.showModal();
   ui.exportForm.querySelector('input[name="range"]:checked').focus();
@@ -687,7 +719,7 @@ async function onExport(event) {
   const range = exportChoice('range');
   const format = exportChoice('format');
 
-  setBusy(ui.exportDownload, true, 'Preparing file…');
+  setBusy(ui.exportDownload, true, t('Preparing file…'));
   let transactions;
   try {
     transactions = range === 'month' ? state.transactions : await listAllTransactions();
@@ -701,8 +733,8 @@ async function onExport(event) {
   if (transactions.length === 0) {
     setBusy(ui.exportDownload, false);
     setFormError(ui.exportError, range === 'month'
-      ? `There’s nothing to export for ${formatMonth(state.month)}. Pick Everything or another month.`
-      : 'There are no transactions to export yet.');
+      ? t('There’s nothing to export for {month}. Pick Everything or another month.', { month: formatMonth(state.month) })
+      : t('There are no transactions to export yet.'));
     return;
   }
 
@@ -721,7 +753,7 @@ async function onExport(event) {
 
   setBusy(ui.exportDownload, false);
   ui.exportDialog.close();
-  showToast(`Exported ${sorted.length === 1 ? '1 transaction' : `${sorted.length} transactions`} to ${filename}`);
+  showToast(tp(sorted.length, 'Exported {count} transaction to {file}', 'Exported {count} transactions to {file}', { count: formatCount(sorted.length), file: filename }));
 }
 
 function clearFilters() {
@@ -737,7 +769,7 @@ function showLoadError(title, detail) {
     el('div', { className: 'empty is-error', role: 'alert' },
       el('p', { className: 'empty-title', text: title }),
       el('p', { text: detail }),
-      el('button', { type: 'button', className: 'btn btn-ghost', text: 'Try again', onclick: () => window.location.reload() }),
+      el('button', { type: 'button', className: 'btn btn-ghost', text: t('Try again'), onclick: () => window.location.reload() }),
     ),
   );
 }
@@ -780,17 +812,17 @@ async function onSaveOpening(event) {
 
   const amount = parseSignedRupeesToPaise(form.amount.value);
   if (amount === null) {
-    setFormError(ui.openingError, 'Enter an amount like 25000 or -5,000.50. Use 0 if you started with nothing.');
+    setFormError(ui.openingError, t('Enter an amount like 25000 or -5,000.50. Use 0 if you started with nothing.'));
     form.amount.focus();
     return;
   }
   if (!isValidMonthKey(form.month.value)) {
-    setFormError(ui.openingError, 'Pick the month you started tracking from.');
+    setFormError(ui.openingError, t('Pick the month you started tracking from.'));
     form.month.focus();
     return;
   }
 
-  setBusy(ui.saveOpening, true, 'Saving…');
+  setBusy(ui.saveOpening, true, t('Saving…'));
   try {
     state.settings = await saveSettings(state.userId, {
       opening_balance_paise: amount,
@@ -804,7 +836,7 @@ async function onSaveOpening(event) {
   }
 
   ui.openingDialog.close();
-  showToast('Starting balance saved');
+  showToast(t('Starting balance saved'));
   renderSummary();
 }
 
@@ -855,14 +887,14 @@ function defaultCategoryFor(type) {
 function fillCategorySelect(type, selectedId) {
   const options = state.categories.filter((c) => c.type === type);
   ui.category.replaceChildren(
-    el('option', { value: '', disabled: true, text: 'Choose a category' }),
-    ...options.map((c) => el('option', { value: c.id, text: c.name })),
+    el('option', { value: '', disabled: true, text: t('Choose a category') }),
+    ...options.map((c) => el('option', { value: c.id, text: categoryName(c) })),
   );
   ui.category.value = options.some((c) => c.id === selectedId) ? selectedId : '';
 }
 
 function updateModeLabel(type) {
-  ui.modeLabel.textContent = type === 'income' ? 'Received via' : 'Paid with';
+  ui.modeLabel.textContent = type === 'income' ? t('Received via') : t('Paid with');
 }
 
 function openDialog(transaction) {
@@ -880,16 +912,16 @@ function openDialog(transaction) {
   updateModeLabel(type);
 
   if (transaction) {
-    ui.dialogTitle.textContent = 'Edit transaction';
-    ui.save.textContent = 'Save changes';
+    ui.dialogTitle.textContent = t('Edit transaction');
+    ui.save.textContent = t('Save changes');
     ui.deleteButton.hidden = false;
     form.amount.value = paiseToInput(transaction.amount_paise);
     form.date.value = transaction.date;
     form.payment_mode.value = transaction.payment_mode;
     form.note.value = transaction.note || '';
   } else {
-    ui.dialogTitle.textContent = 'Add transaction';
-    ui.save.textContent = 'Add transaction';
+    ui.dialogTitle.textContent = t('Add transaction');
+    ui.save.textContent = t('Add transaction');
     ui.deleteButton.hidden = true;
     // Default the date to today, or the 1st when looking at another month.
     form.date.value = state.month === currentMonthKey() ? todayISO() : `${state.month}-01`;
@@ -898,7 +930,7 @@ function openDialog(transaction) {
   }
 
   if (state.categories.length === 0) {
-    setFormError(ui.formError, 'No categories found. Run supabase/seed.sql in your Supabase project, then reload.');
+    setFormError(ui.formError, t('No categories found. Run supabase/seed.sql in your Supabase project, then reload.'));
   }
 
   ui.dialog.showModal();
@@ -913,9 +945,9 @@ function readForm() {
   const category_id = ui.category.value;
   const note = form.note.value.trim();
 
-  if (amount === null) return { error: 'Enter an amount greater than ₹0, like 250 or 1,299.50.', field: form.amount };
-  if (!category_id) return { error: 'Pick a category.', field: ui.category };
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: 'Pick a date.', field: form.date };
+  if (amount === null) return { error: t('Enter an amount greater than ₹0, like 250 or 1,299.50.'), field: form.amount };
+  if (!category_id) return { error: t('Pick a category.'), field: ui.category };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: t('Pick a date.'), field: form.date };
 
   return {
     data: {
@@ -941,7 +973,7 @@ async function onSave(event) {
   }
 
   const editing = state.editing;
-  setBusy(ui.save, true, editing ? 'Saving…' : 'Adding…');
+  setBusy(ui.save, true, editing ? t('Saving…') : t('Adding…'));
   try {
     if (editing) await updateTransaction(editing.id, data);
     else await createTransaction(data);
@@ -955,8 +987,10 @@ async function onSave(event) {
   ui.dialog.close();
   const otherMonth = !data.date.startsWith(state.month);
   showToast(
-    (editing ? 'Changes saved' : 'Transaction added') +
-      (otherMonth ? ` to ${formatMonth(data.date.slice(0, 7))}` : ''),
+    otherMonth
+      ? (editing ? t('Changes saved to {month}', { month: formatMonth(data.date.slice(0, 7)) })
+        : t('Transaction added to {month}', { month: formatMonth(data.date.slice(0, 7)) }))
+      : (editing ? t('Changes saved') : t('Transaction added')),
   );
   await refreshAfterChange();
 }
@@ -964,7 +998,7 @@ async function onSave(event) {
 async function onDelete() {
   const editing = state.editing;
   if (!editing) return;
-  setBusy(ui.confirmDeleteButton, true, 'Deleting…');
+  setBusy(ui.confirmDeleteButton, true, t('Deleting…'));
   try {
     await deleteTransaction(editing.id);
   } catch (err) {
@@ -974,6 +1008,6 @@ async function onDelete() {
     return;
   }
   ui.dialog.close();
-  showToast('Transaction deleted');
+  showToast(t('Transaction deleted'));
   await refreshAfterChange();
 }

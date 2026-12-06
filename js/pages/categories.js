@@ -7,10 +7,14 @@ import {
   createCategory,
   updateCategory,
   deleteCategory,
+  sortCategories,
 } from '../services/categories.js?v=__ASSET_VERSION__';
 import { el, $, setBusy, setFormError, showToast } from '../utils/dom.js?v=__ASSET_VERSION__';
 import { friendlyDbError } from '../utils/errors.js?v=__ASSET_VERSION__';
+import { formatCount } from '../utils/format.js?v=__ASSET_VERSION__';
+import { t, tp, categoryName, compareText, onLanguageChange } from '../i18n.js?v=__ASSET_VERSION__';
 
+// i18n: English keys, translated where shown
 const TYPE_LABELS = { expense: 'Money out', income: 'Money in' };
 
 const state = {
@@ -63,6 +67,13 @@ async function start(session) {
   });
   ui.deleteForm.addEventListener('submit', onConfirmDelete);
 
+  // Names, counts and the order of the list follow the language.
+  onLanguageChange(() => {
+    buildSwatches();
+    state.categories = sortCategories(state.categories);
+    render();
+  });
+
   await load();
 }
 
@@ -75,9 +86,9 @@ async function load() {
     console.error(error);
     ui.lists.replaceChildren(
       el('div', { className: 'empty is-error', role: 'alert' },
-        el('p', { className: 'empty-title', text: 'Couldn’t load your categories.' }),
+        el('p', { className: 'empty-title', text: t('Couldn’t load your categories.') }),
         el('p', { text: friendlyDbError(error) }),
-        el('button', { type: 'button', className: 'btn btn-ghost', text: 'Try again', onclick: () => window.location.reload() }),
+        el('button', { type: 'button', className: 'btn btn-ghost', text: t('Try again'), onclick: () => window.location.reload() }),
       ),
     );
   } finally {
@@ -99,14 +110,14 @@ function renderGroup(type) {
   const items = state.categories.filter((c) => c.type === type);
   const headingId = `group-${type}`;
   return el('section', { className: 'cat-group', 'aria-labelledby': headingId },
-    el('h2', { className: 'cat-group-title', id: headingId, text: TYPE_LABELS[type] }),
+    el('h2', { className: 'cat-group-title', id: headingId, text: t(TYPE_LABELS[type]) }),
     el('ul', { className: 'cat-list' }, items.map(renderRow)),
   );
 }
 
 function usageText(count) {
-  if (!count) return 'Not used yet';
-  return count === 1 ? '1 transaction' : `${count} transactions`;
+  if (!count) return t('Not used yet');
+  return tp(count, '{count} transaction', '{count} transactions', { count: formatCount(count) });
 }
 
 function renderRow(category) {
@@ -117,19 +128,19 @@ function renderRow(category) {
   const actions = own
     ? el('span', { className: 'cat-actions' },
         el('button', {
-          type: 'button', className: 'btn btn-ghost btn-small', text: 'Edit',
-          'aria-label': `Edit ${category.name}`, onclick: () => openCategoryDialog(category),
+          type: 'button', className: 'btn btn-ghost btn-small', text: t('Edit'),
+          'aria-label': t('Edit {name}', { name: categoryName(category) }), onclick: () => openCategoryDialog(category),
         }),
         el('button', {
-          type: 'button', className: 'btn btn-ghost btn-small btn-ghost-danger', text: 'Delete',
-          'aria-label': `Delete ${category.name}`, onclick: () => openDeleteDialog(category),
+          type: 'button', className: 'btn btn-ghost btn-small btn-ghost-danger', text: t('Delete'),
+          'aria-label': t('Delete {name}', { name: categoryName(category) }), onclick: () => openDeleteDialog(category),
         }),
       )
-    : el('span', { className: 'cat-actions' }, el('span', { className: 'cat-tag', text: 'Built-in' }));
+    : el('span', { className: 'cat-actions' }, el('span', { className: 'cat-tag', text: t('Built-in') }));
 
   return el('li', { className: `cat-row${own ? ' is-own' : ''}` },
     dot,
-    el('span', { className: 'cat-name', text: category.name }),
+    el('span', { className: 'cat-name', text: categoryName(category) }),
     el('span', { className: 'cat-usage', text: usageText(state.usage[category.id]) }),
     actions,
   );
@@ -151,8 +162,8 @@ function buildSwatches() {
     ...CATEGORY_COLORS.map(({ value, name }) => {
       const chip = el('span', { className: 'swatch-chip', 'aria-hidden': 'true' });
       chip.style.setProperty('--swatch', value);
-      return el('label', { className: 'swatch', title: name },
-        el('input', { type: 'radio', name: 'color', value, 'aria-label': name }),
+      return el('label', { className: 'swatch', title: t(name) },
+        el('input', { type: 'radio', name: 'color', value, 'aria-label': t(name) }),
         chip,
       );
     }),
@@ -181,16 +192,16 @@ function openCategoryDialog(category) {
   setBusy(ui.save, false);
 
   if (category) {
-    ui.dialogTitle.textContent = 'Edit category';
-    ui.save.textContent = 'Save changes';
+    ui.dialogTitle.textContent = t('Edit category');
+    ui.save.textContent = t('Save changes');
     form.querySelector(`input[name="type"][value="${category.type}"]`).checked = true;
     ui.typeField.disabled = true;
     ui.typeFixed.hidden = false;
     ui.nameInput.value = category.name;
     setColor(category.color);
   } else {
-    ui.dialogTitle.textContent = 'Add category';
-    ui.save.textContent = 'Add category';
+    ui.dialogTitle.textContent = t('Add category');
+    ui.save.textContent = t('Add category');
     ui.typeField.disabled = false;
     ui.typeFixed.hidden = true;
     pickUnusedColor('expense');
@@ -211,24 +222,25 @@ async function onSaveCategory(event) {
   const color = form.querySelector('input[name="color"]:checked')?.value;
 
   if (!name) {
-    setFormError(ui.error, 'Give the category a name.');
+    setFormError(ui.error, t('Give the category a name.'));
     ui.nameInput.focus();
     return;
   }
   const taken = state.categories.some(
-    (c) => c.type === type && c.id !== editing?.id && c.name.toLowerCase() === name.toLowerCase(),
+    // Built-in names count in English and in the language they're shown in.
+    (c) => c.type === type && c.id !== editing?.id && [c.name, categoryName(c)].some((n) => compareText(n, name) === 0),
   );
   if (taken) {
-    setFormError(ui.error, `There’s already a “${name}” category in ${TYPE_LABELS[type]}. Pick another name.`);
+    setFormError(ui.error, t('There’s already a “{name}” category in {type}. Pick another name.', { name, type: t(TYPE_LABELS[type]) }));
     ui.nameInput.focus();
     return;
   }
   if (!color) {
-    setFormError(ui.error, 'Pick a colour.');
+    setFormError(ui.error, t('Pick a colour.'));
     return;
   }
 
-  setBusy(ui.save, true, editing ? 'Saving…' : 'Adding…');
+  setBusy(ui.save, true, editing ? t('Saving…') : t('Adding…'));
   try {
     if (editing) await updateCategory(editing.id, { name, color });
     else await createCategory({ name, type, color });
@@ -240,7 +252,7 @@ async function onSaveCategory(event) {
   }
 
   ui.dialog.close();
-  showToast(editing ? 'Changes saved' : 'Category added');
+  showToast(editing ? t('Changes saved') : t('Category added'));
   await load();
 }
 
@@ -255,18 +267,18 @@ function openDeleteDialog(category) {
 
   const count = state.usage[category.id] || 0;
   if (count === 0) {
-    ui.deleteMessage.textContent = `Delete “${category.name}”? This can’t be undone.`;
+    ui.deleteMessage.textContent = t('Delete “{name}”? This can’t be undone.', { name: categoryName(category) });
     ui.moveField.hidden = true;
-    ui.confirmDelete.textContent = 'Delete category';
+    ui.confirmDelete.textContent = t('Delete category');
   } else {
     ui.deleteMessage.textContent =
-      `“${category.name}” is used by ${usageText(count)}. They’ll be moved to the category you pick, then “${category.name}” is deleted.`;
+      t('“{name}” is used by {usage}. They’ll be moved to the category you pick, then “{name}” is deleted.', { name: categoryName(category), usage: usageText(count) });
     const targets = state.categories.filter((c) => c.type === category.type && c.id !== category.id);
-    ui.moveTo.replaceChildren(...targets.map((c) => el('option', { value: c.id, text: c.name })));
+    ui.moveTo.replaceChildren(...targets.map((c) => el('option', { value: c.id, text: categoryName(c) })));
     const other = targets.find((c) => c.name === 'Other' && !isOwn(c));
     if (other) ui.moveTo.value = other.id;
     ui.moveField.hidden = false;
-    ui.confirmDelete.textContent = 'Move and delete';
+    ui.confirmDelete.textContent = t('Move and delete');
   }
 
   ui.deleteDialog.showModal();
@@ -282,11 +294,11 @@ async function onConfirmDelete(event) {
   const count = state.usage[category.id] || 0;
   const moveToId = count > 0 ? ui.moveTo.value : null;
   if (count > 0 && !moveToId) {
-    setFormError(ui.deleteError, 'Pick a category to move the transactions to.');
+    setFormError(ui.deleteError, t('Pick a category to move the transactions to.'));
     return;
   }
 
-  setBusy(ui.confirmDelete, true, 'Deleting…');
+  setBusy(ui.confirmDelete, true, t('Deleting…'));
   let moved;
   try {
     moved = await deleteCategory(category.id, moveToId);
@@ -300,9 +312,13 @@ async function onConfirmDelete(event) {
   ui.deleteDialog.close();
   if (moved > 0) {
     const target = state.categories.find((c) => c.id === moveToId);
-    showToast(`Moved ${usageText(moved)} to ${target?.name || 'another category'} and deleted ${category.name}`);
+    showToast(t('Moved {usage} to {target} and deleted {name}', {
+      usage: usageText(moved),
+      target: target ? categoryName(target) : t('another category'),
+      name: categoryName(category),
+    }));
   } else {
-    showToast('Category deleted');
+    showToast(t('Category deleted'));
   }
   await load();
 }

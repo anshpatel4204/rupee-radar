@@ -9,22 +9,22 @@
   <link rel="icon" href="assets/logo.svg?v=__ASSET_VERSION__" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&family=Anek+Devanagari:wdth,wght@75..125,100..800&family=Anek+Gujarati:wdth,wght@75..125,100..800&display=swap">
   <script src="js/theme-init.js?v=__ASSET_VERSION__"></script>
   <link rel="stylesheet" href="css/styles.css?v=__ASSET_VERSION__">
   <script type="module" src="js/pages/dashboard.js?v=__ASSET_VERSION__"></script>
 </head>
 <body class="app" data-auth="pending">
-  <a class="skip-link" href="#ledger">Skip to transactions</a>
+  <a class="skip-link" href="#ledger" data-i18n>Skip to transactions</a>
 
   <header class="app-header">
     <a class="wordmark" href="index.html">
       <img src="assets/logo.svg?v=__ASSET_VERSION__" alt="" width="28" height="28">
       <span>Rupee Radar</span>
     </a>
-    <nav class="app-nav" aria-label="Main">
-      <a href="index.html" aria-current="page">Dashboard</a>
-      <a href="categories.html">Categories</a>
+    <nav class="app-nav" aria-label="Main" data-i18n-attr="aria-label">
+      <a href="index.html" aria-current="page" data-i18n>Dashboard</a>
+      <a href="categories.html" data-i18n>Categories</a>
     </nav>
     <div class="account" id="account"></div>
   </header>
@@ -32,30 +32,30 @@
   <main class="app-main">
     <section class="hero" aria-labelledby="month-label">
       <div class="month-nav">
-        <button type="button" class="icon-btn" id="prev-month" aria-label="Previous month">
+        <button type="button" class="icon-btn" id="prev-month" aria-label="Previous month" data-i18n-attr="aria-label">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
         <h1 class="month-label" id="month-label">This month</h1>
-        <button type="button" class="icon-btn" id="next-month" aria-label="Next month">
+        <button type="button" class="icon-btn" id="next-month" aria-label="Next month" data-i18n-attr="aria-label">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
-        <button type="button" class="btn btn-ghost btn-small" id="this-month" hidden>Back to this month</button>
+        <button type="button" class="btn btn-ghost btn-small" id="this-month" hidden data-i18n>Back to this month</button>
       </div>
 
       <p class="balance" id="balance" aria-describedby="balance-caption">₹0.00</p>
-      <p class="balance-caption" id="balance-caption">Balance now</p>
+      <p class="balance-caption" id="balance-caption" data-i18n>Balance now</p>
 
       <dl class="flow">
         <div class="flow-item flow-carry" id="carry-item">
-          <dt id="carry-label">Brought forward</dt>
+          <dt id="carry-label" data-i18n>Brought forward</dt>
           <dd id="carry-amount">₹0.00</dd>
         </div>
         <div class="flow-item flow-in">
-          <dt>Money in</dt>
+          <dt data-i18n>Money in</dt>
           <dd id="total-in">₹0.00</dd>
         </div>
         <div class="flow-item flow-out">
-          <dt>Money out</dt>
+          <dt data-i18n>Money out</dt>
           <dd id="total-out">₹0.00</dd>
         </div>
       </dl>
@@ -65,7 +65,7 @@
 
       <p class="opening-note" id="opening-note">
         <span id="opening-text"></span>
-        <button type="button" class="btn-text" id="edit-opening">Set starting balance</button>
+        <button type="button" class="btn-text" id="edit-opening" data-i18n>Set starting balance</button>
       </p>
     </section>
 
@@ -73,7 +73,7 @@
       <section class="panel panel-breakdown" aria-labelledby="breakdown-title">
         <header class="panel-head">
           <div>
-            <h2 id="breakdown-title">Where your money went</h2>
+            <h2 id="breakdown-title" data-i18n>Where your money went</h2>
             <p class="panel-sub" id="breakdown-sub"></p>
           </div>
         </header>
@@ -83,18 +83,18 @@
       <section class="panel panel-trend" aria-labelledby="trend-title">
         <header class="panel-head">
           <div>
-            <h2 id="trend-title">Last 12 months</h2>
+            <h2 id="trend-title" data-i18n>Last 12 months</h2>
             <p class="panel-sub" id="trend-range"></p>
           </div>
-          <ul class="legend" aria-label="Legend">
-            <li><span class="legend-key line-in" aria-hidden="true"></span>Money in</li>
-            <li><span class="legend-key line-out" aria-hidden="true"></span>Money out</li>
+          <ul class="legend" aria-label="Legend" data-i18n-attr="aria-label">
+            <li><span class="legend-key line-in" aria-hidden="true"></span><span data-i18n>Money in</span></li>
+            <li><span class="legend-key line-out" aria-hidden="true"></span><span data-i18n>Money out</span></li>
           </ul>
         </header>
         <p class="visually-hidden" id="trend-summary"></p>
         <div class="trend" id="trend"></div>
         <div class="panel-foot">
-          <button type="button" class="btn-text" id="trend-table-toggle" aria-expanded="false" aria-controls="trend-table">Show as table</button>
+          <button type="button" class="btn-text" id="trend-table-toggle" aria-expanded="false" aria-controls="trend-table" data-i18n>Show as table</button>
         </div>
         <div class="trend-table" id="trend-table" hidden></div>
       </section>
@@ -102,44 +102,44 @@
 
     <section class="ledger" id="ledger" aria-labelledby="ledger-title" tabindex="-1">
       <div class="ledger-head">
-        <h2 id="ledger-title">Transactions</h2>
+        <h2 id="ledger-title" data-i18n>Transactions</h2>
         <div class="ledger-actions">
           <button type="button" class="btn btn-ghost" id="export-open">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
-            Export
+            <span data-i18n>Export</span>
           </button>
-          <button type="button" class="btn btn-primary" id="add-txn">Add transaction</button>
+          <button type="button" class="btn btn-primary" id="add-txn" data-i18n>Add transaction</button>
         </div>
       </div>
 
       <div class="toolbar">
         <div class="search-field" role="search">
           <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
-          <label class="visually-hidden" for="search">Search all transactions</label>
-          <input id="search" type="search" placeholder="Search notes, categories or amounts" autocomplete="off" spellcheck="false" maxlength="100" enterkeyhint="search" aria-describedby="search-status">
-          <kbd class="search-kbd" aria-hidden="true" title="Press / to search">/</kbd>
+          <label class="visually-hidden" for="search" data-i18n>Search all transactions</label>
+          <input id="search" type="search" placeholder="Search notes, categories or amounts" autocomplete="off" spellcheck="false" maxlength="100" enterkeyhint="search" aria-describedby="search-status" data-i18n-attr="placeholder">
+          <kbd class="search-kbd" aria-hidden="true" title="Press / to search" data-i18n-attr="title">/</kbd>
         </div>
         <fieldset class="segmented" id="type-filter">
-          <legend class="visually-hidden">Show</legend>
-          <label><input type="radio" name="type-filter" value="all" checked><span>All</span></label>
-          <label><input type="radio" name="type-filter" value="income"><span>Money in</span></label>
-          <label><input type="radio" name="type-filter" value="expense"><span>Money out</span></label>
+          <legend class="visually-hidden" data-i18n>Show</legend>
+          <label><input type="radio" name="type-filter" value="all" checked><span data-i18n>All</span></label>
+          <label><input type="radio" name="type-filter" value="income"><span data-i18n>Money in</span></label>
+          <label><input type="radio" name="type-filter" value="expense"><span data-i18n>Money out</span></label>
         </fieldset>
         <label class="select-inline">
-          <span class="visually-hidden">Category</span>
+          <span class="visually-hidden" data-i18n>Category</span>
           <select id="category-filter">
-            <option value="all">All categories</option>
+            <option value="all" data-i18n>All categories</option>
           </select>
         </label>
       </div>
 
       <div class="search-status" id="search-status" role="status" aria-live="polite" hidden>
         <span id="search-status-text"></span>
-        <button type="button" class="btn-text" id="search-clear">Clear search</button>
+        <button type="button" class="btn-text" id="search-clear" data-i18n>Clear search</button>
       </div>
 
       <div class="ledger-body" id="ledger-body" aria-live="polite" aria-busy="true">
-        <p class="loading">Loading transactions…</p>
+        <p class="loading" data-i18n>Loading transactions…</p>
       </div>
     </section>
   </main>
@@ -147,21 +147,21 @@
   <dialog class="sheet" id="txn-dialog" aria-labelledby="txn-dialog-title">
     <form id="txn-form" novalidate>
       <header class="sheet-head">
-        <h2 id="txn-dialog-title">Add transaction</h2>
-        <button type="button" class="icon-btn" data-close aria-label="Close">
+        <h2 id="txn-dialog-title" data-i18n>Add transaction</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close" data-i18n-attr="aria-label">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </button>
       </header>
 
       <div class="sheet-body stack">
         <fieldset class="segmented segmented-fill">
-          <legend class="visually-hidden">Type</legend>
-          <label class="seg-out"><input type="radio" name="type" value="expense" checked><span>Money out</span></label>
-          <label class="seg-in"><input type="radio" name="type" value="income"><span>Money in</span></label>
+          <legend class="visually-hidden" data-i18n>Type</legend>
+          <label class="seg-out"><input type="radio" name="type" value="expense" checked><span data-i18n>Money out</span></label>
+          <label class="seg-in"><input type="radio" name="type" value="income"><span data-i18n>Money in</span></label>
         </fieldset>
 
         <div class="field">
-          <label for="txn-amount">Amount</label>
+          <label for="txn-amount" data-i18n>Amount</label>
           <div class="amount-input">
             <span aria-hidden="true">₹</span>
             <input id="txn-amount" name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" required>
@@ -170,46 +170,46 @@
 
         <div class="field-row">
           <div class="field">
-            <label for="txn-category">Category</label>
+            <label for="txn-category" data-i18n>Category</label>
             <select id="txn-category" name="category" required></select>
           </div>
           <div class="field">
-            <label for="txn-date">Date</label>
+            <label for="txn-date" data-i18n>Date</label>
             <input id="txn-date" name="date" type="date" required>
           </div>
         </div>
 
         <div class="field">
-          <label for="txn-mode" id="txn-mode-label">Paid with</label>
+          <label for="txn-mode" id="txn-mode-label" data-i18n>Paid with</label>
           <select id="txn-mode" name="payment_mode">
             <option value="upi">UPI</option>
-            <option value="cash">Cash</option>
-            <option value="card">Card</option>
-            <option value="bank">Bank transfer</option>
+            <option value="cash" data-i18n>Cash</option>
+            <option value="card" data-i18n>Card</option>
+            <option value="bank" data-i18n>Bank transfer</option>
           </select>
         </div>
 
         <div class="field">
-          <label for="txn-note">Note <span class="optional">(optional)</span></label>
-          <input id="txn-note" name="note" type="text" maxlength="200" autocomplete="off" placeholder="What was it for?">
+          <label for="txn-note"><span data-i18n>Note</span> <span class="optional" data-i18n>(optional)</span></label>
+          <input id="txn-note" name="note" type="text" maxlength="200" autocomplete="off" placeholder="What was it for?" data-i18n-attr="placeholder">
         </div>
 
         <p class="form-error" id="txn-error" role="alert" hidden></p>
 
         <div class="confirm-delete" id="confirm-delete" hidden>
-          <p>Delete this transaction? This can’t be undone.</p>
+          <p data-i18n>Delete this transaction? This can’t be undone.</p>
           <div class="confirm-actions">
-            <button type="button" class="btn btn-ghost" id="cancel-delete">Keep it</button>
-            <button type="button" class="btn btn-danger" id="confirm-delete-btn">Delete transaction</button>
+            <button type="button" class="btn btn-ghost" id="cancel-delete" data-i18n>Keep it</button>
+            <button type="button" class="btn btn-danger" id="confirm-delete-btn" data-i18n>Delete transaction</button>
           </div>
         </div>
       </div>
 
       <footer class="sheet-foot">
-        <button type="button" class="btn btn-link-danger" id="delete-txn" hidden>Delete</button>
+        <button type="button" class="btn btn-link-danger" id="delete-txn" hidden data-i18n>Delete</button>
         <span class="spacer"></span>
-        <button type="button" class="btn btn-ghost" data-close>Cancel</button>
-        <button type="submit" class="btn btn-primary" id="save-txn">Add transaction</button>
+        <button type="button" class="btn btn-ghost" data-close data-i18n>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="save-txn" data-i18n>Add transaction</button>
       </footer>
     </form>
   </dialog>
@@ -217,28 +217,28 @@
   <dialog class="sheet" id="opening-dialog" aria-labelledby="opening-dialog-title">
     <form id="opening-form" novalidate>
       <header class="sheet-head">
-        <h2 id="opening-dialog-title">Starting balance</h2>
-        <button type="button" class="icon-btn" data-close aria-label="Close">
+        <h2 id="opening-dialog-title" data-i18n>Starting balance</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close" data-i18n-attr="aria-label">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </button>
       </header>
 
       <div class="sheet-body stack">
-        <p class="sheet-lede">The money you had when you started tracking, in bank and cash together. Each month's leftover carries into the next month from here.</p>
+        <p class="sheet-lede" data-i18n>The money you had when you started tracking, in bank and cash together. Each month's leftover carries into the next month from here.</p>
 
         <div class="field">
-          <label for="opening-amount">Amount</label>
+          <label for="opening-amount" data-i18n>Amount</label>
           <div class="amount-input">
             <span aria-hidden="true">₹</span>
             <input id="opening-amount" name="amount" type="text" autocomplete="off" placeholder="0.00" aria-describedby="opening-amount-hint" required>
           </div>
-          <p class="field-hint" id="opening-amount-hint">Put a minus sign in front if you started in debt, like -5000.</p>
+          <p class="field-hint" id="opening-amount-hint" data-i18n>Put a minus sign in front if you started in debt, like -5000.</p>
         </div>
 
         <div class="field">
-          <label for="opening-month">Tracking since</label>
+          <label for="opening-month" data-i18n>Tracking since</label>
           <input id="opening-month" name="month" type="month" aria-describedby="opening-month-hint" required>
-          <p class="field-hint" id="opening-month-hint">Months before this one aren't carried forward.</p>
+          <p class="field-hint" id="opening-month-hint" data-i18n>Months before this one aren't carried forward.</p>
         </div>
 
         <p class="form-error" id="opening-error" role="alert" hidden></p>
@@ -246,8 +246,8 @@
 
       <footer class="sheet-foot">
         <span class="spacer"></span>
-        <button type="button" class="btn btn-ghost" data-close>Cancel</button>
-        <button type="submit" class="btn btn-primary" id="save-opening">Save starting balance</button>
+        <button type="button" class="btn btn-ghost" data-close data-i18n>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="save-opening" data-i18n>Save starting balance</button>
       </footer>
     </form>
   </dialog>
@@ -255,15 +255,15 @@
   <dialog class="sheet" id="export-dialog" aria-labelledby="export-dialog-title">
     <form id="export-form" novalidate>
       <header class="sheet-head">
-        <h2 id="export-dialog-title">Export transactions</h2>
-        <button type="button" class="icon-btn" data-close aria-label="Close">
+        <h2 id="export-dialog-title" data-i18n>Export transactions</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close" data-i18n-attr="aria-label">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </button>
       </header>
 
       <div class="sheet-body stack">
         <fieldset class="choice-group">
-          <legend>What to export</legend>
+          <legend data-i18n>What to export</legend>
           <div class="choices">
             <label class="choice">
               <input type="radio" name="range" value="month" checked>
@@ -275,28 +275,28 @@
             <label class="choice">
               <input type="radio" name="range" value="all">
               <span class="choice-body">
-                <span class="choice-title">Everything</span>
-                <span class="choice-text">Every transaction from every month.</span>
+                <span class="choice-title" data-i18n>Everything</span>
+                <span class="choice-text" data-i18n>Every transaction from every month.</span>
               </span>
             </label>
           </div>
         </fieldset>
 
         <fieldset class="choice-group">
-          <legend>Format</legend>
+          <legend data-i18n>Format</legend>
           <div class="choices">
             <label class="choice">
               <input type="radio" name="format" value="csv" checked>
               <span class="choice-body">
                 <span class="choice-title">CSV</span>
-                <span class="choice-text">Opens in Excel or Google Sheets.</span>
+                <span class="choice-text" data-i18n>Opens in Excel or Google Sheets.</span>
               </span>
             </label>
             <label class="choice">
               <input type="radio" name="format" value="json">
               <span class="choice-body">
                 <span class="choice-title">JSON</span>
-                <span class="choice-text">A complete backup, including your starting balance.</span>
+                <span class="choice-text" data-i18n>A complete backup, including your starting balance.</span>
               </span>
             </label>
           </div>
@@ -304,7 +304,7 @@
 
         <p class="export-note">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg>
-          The file is made on this device and saved to your downloads. Keep it private: it holds your financial data.
+          <span data-i18n>The file is made on this device and saved to your downloads. Keep it private: it holds your financial data.</span>
         </p>
 
         <p class="form-error" id="export-error" role="alert" hidden></p>
@@ -312,8 +312,8 @@
 
       <footer class="sheet-foot">
         <span class="spacer"></span>
-        <button type="button" class="btn btn-ghost" data-close>Cancel</button>
-        <button type="submit" class="btn btn-primary" id="export-download">Download CSV</button>
+        <button type="button" class="btn btn-ghost" data-close data-i18n>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="export-download" data-i18n>Download CSV</button>
       </footer>
     </form>
   </dialog>

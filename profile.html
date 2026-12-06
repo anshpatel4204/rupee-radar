@@ -5,26 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co; img-src 'self' data:; base-uri 'self'; form-action 'self'; object-src 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <title>Profile · Rupee Radar</title>
+  <title data-i18n>Profile · Rupee Radar</title>
   <link rel="icon" href="assets/logo.svg?v=__ASSET_VERSION__" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&family=Anek+Devanagari:wdth,wght@75..125,100..800&family=Anek+Gujarati:wdth,wght@75..125,100..800&display=swap">
   <script src="js/theme-init.js?v=__ASSET_VERSION__"></script>
   <link rel="stylesheet" href="css/styles.css?v=__ASSET_VERSION__">
   <script type="module" src="js/pages/profile.js?v=__ASSET_VERSION__"></script>
 </head>
 <body class="app" data-auth="pending">
-  <a class="skip-link" href="#profile-main">Skip to profile</a>
+  <a class="skip-link" href="#profile-main" data-i18n>Skip to profile</a>
 
   <header class="app-header">
     <a class="wordmark" href="index.html">
       <img src="assets/logo.svg?v=__ASSET_VERSION__" alt="" width="28" height="28">
       <span>Rupee Radar</span>
     </a>
-    <nav class="app-nav" aria-label="Main">
-      <a href="index.html">Dashboard</a>
-      <a href="categories.html">Categories</a>
+    <nav class="app-nav" aria-label="Main" data-i18n-attr="aria-label">
+      <a href="index.html" data-i18n>Dashboard</a>
+      <a href="categories.html" data-i18n>Categories</a>
     </nav>
     <div class="account" id="account"></div>
   </header>
@@ -38,41 +38,54 @@
       </div>
       <dl class="flow profile-stats">
         <div class="flow-item">
-          <dt>Member since</dt>
+          <dt data-i18n>Member since</dt>
           <dd id="stat-since">—</dd>
         </div>
         <div class="flow-item">
-          <dt>Transactions logged</dt>
+          <dt data-i18n>Transactions logged</dt>
           <dd id="stat-transactions">—</dd>
         </div>
         <div class="flow-item">
-          <dt>Months tracked</dt>
+          <dt data-i18n>Months tracked</dt>
           <dd id="stat-months">—</dd>
         </div>
       </dl>
     </section>
 
     <section class="settings-group" aria-labelledby="details-title">
-      <h2 class="settings-title" id="details-title">Your details</h2>
+      <h2 class="settings-title" id="details-title" data-i18n>Your details</h2>
       <form class="settings-row" id="name-form" novalidate>
         <div class="settings-label">
-          <label class="settings-name" for="display-name">Name</label>
-          <p class="settings-hint" id="display-name-hint">Shown at the top of every page.</p>
+          <label class="settings-name" for="display-name" data-i18n>Name</label>
+          <p class="settings-hint" id="display-name-hint" data-i18n>Shown at the top of every page.</p>
         </div>
         <div class="settings-control settings-inline">
           <input id="display-name" name="display_name" type="text" maxlength="60" autocomplete="name" aria-describedby="display-name-hint name-error">
-          <button type="submit" class="btn btn-ghost btn-small" id="save-name" disabled>Save</button>
+          <button type="submit" class="btn btn-ghost btn-small" id="save-name" disabled data-i18n>Save</button>
         </div>
         <p class="form-error settings-error" id="name-error" role="alert" hidden></p>
       </form>
     </section>
 
     <section class="settings-group" aria-labelledby="display-title">
-      <h2 class="settings-title" id="display-title">Display &amp; region</h2>
+      <h2 class="settings-title" id="display-title" data-i18n>Display &amp; region</h2>
+      <div class="settings-row">
+        <div class="settings-label">
+          <h3 class="settings-name" id="language-title" data-i18n>Language</h3>
+          <p class="settings-hint" id="language-hint" data-i18n>For menus, buttons and messages. Your notes and your own category names stay as you typed them.</p>
+        </div>
+        <div class="settings-control">
+          <div class="segmented" id="language-picker" role="radiogroup" aria-labelledby="language-title" aria-describedby="language-hint">
+            <label><input type="radio" name="language" value="en"><span lang="en">English</span></label>
+            <label><input type="radio" name="language" value="hi"><span lang="hi">हिन्दी</span></label>
+            <label><input type="radio" name="language" value="gu"><span lang="gu">ગુજરાતી</span></label>
+          </div>
+        </div>
+      </div>
       <div class="settings-row settings-row-wide">
         <div class="settings-label">
-          <h3 class="settings-name" id="theme-title">Theme</h3>
-          <p class="settings-hint" id="theme-hint">Match device follows your phone or computer, so it turns dark when they do.</p>
+          <h3 class="settings-name" id="theme-title" data-i18n>Theme</h3>
+          <p class="settings-hint" id="theme-hint" data-i18n>Match device follows your phone or computer, so it turns dark when they do.</p>
         </div>
         <div class="theme-picker" id="theme-picker" role="radiogroup" aria-labelledby="theme-title" aria-describedby="theme-hint">
           <label class="theme-option">
@@ -81,7 +94,7 @@
               <span class="tp-bar"><span class="tp-dot"></span><span class="tp-nav"></span></span>
               <span class="tp-card"><span class="tp-line"></span><span class="tp-line tp-short"></span><span class="tp-amounts"><span class="tp-in"></span><span class="tp-out"></span></span></span>
             </span>
-            <span class="theme-option-name">Light</span>
+            <span class="theme-option-name" data-i18n>Light</span>
           </label>
           <label class="theme-option">
             <input type="radio" name="theme" value="dark">
@@ -89,7 +102,7 @@
               <span class="tp-bar"><span class="tp-dot"></span><span class="tp-nav"></span></span>
               <span class="tp-card"><span class="tp-line"></span><span class="tp-line tp-short"></span><span class="tp-amounts"><span class="tp-in"></span><span class="tp-out"></span></span></span>
             </span>
-            <span class="theme-option-name">Dark</span>
+            <span class="theme-option-name" data-i18n>Dark</span>
           </label>
           <label class="theme-option">
             <input type="radio" name="theme" value="system">
@@ -103,14 +116,14 @@
               <span class="tp-card"><span class="tp-line"></span><span class="tp-line tp-short"></span><span class="tp-amounts"><span class="tp-in"></span><span class="tp-out"></span></span></span>
             </span>
             </span>
-            <span class="theme-option-name">Match device</span>
+            <span class="theme-option-name" data-i18n>Match device</span>
           </label>
         </div>
       </div>
       <div class="settings-row">
         <div class="settings-label">
-          <label class="settings-name" for="pref-number">Numbers</label>
-          <p class="settings-hint" id="pref-number-hint">How amounts are grouped everywhere in the app.</p>
+          <label class="settings-name" for="pref-number" data-i18n>Numbers</label>
+          <p class="settings-hint" id="pref-number-hint" data-i18n>How amounts are grouped everywhere in the app.</p>
         </div>
         <div class="settings-control">
           <select class="settings-select" id="pref-number" name="number_format" aria-describedby="pref-number-hint">
@@ -121,8 +134,8 @@
       </div>
       <div class="settings-row">
         <div class="settings-label">
-          <label class="settings-name" for="pref-date">Dates</label>
-          <p class="settings-hint" id="pref-date-hint">Used for the days in your transaction list. Downloads always use <span class="nowrap">year-month-day</span>.</p>
+          <label class="settings-name" for="pref-date" data-i18n>Dates</label>
+          <p class="settings-hint" id="pref-date-hint" data-i18n>Used for the days in your transaction list. Downloads always put the year first.</p>
         </div>
         <div class="settings-control">
           <select class="settings-select" id="pref-date" name="date_format" aria-describedby="pref-date-hint">
@@ -134,11 +147,11 @@
       </div>
       <div class="settings-row">
         <div class="settings-label">
-          <label class="settings-name" for="pref-timezone">Time zone</label>
-          <p class="settings-hint" id="pref-timezone-hint">Decides when your day and month begin, for “Today” and this month’s totals.</p>
+          <label class="settings-name" for="pref-timezone" data-i18n>Time zone</label>
+          <p class="settings-hint" id="pref-timezone-hint" data-i18n>Decides when your day and month begin, for “Today” and this month’s totals.</p>
           <p class="settings-hint tz-suggest" id="tz-suggest" hidden>
             <span id="tz-suggest-text"></span>
-            <button type="button" class="btn-text" id="tz-use-device">Use it</button>
+            <button type="button" class="btn-text" id="tz-use-device" data-i18n>Use it</button>
           </p>
         </div>
         <div class="settings-control">
@@ -148,71 +161,71 @@
     </section>
 
     <section class="settings-group" aria-labelledby="security-title">
-      <h2 class="settings-title" id="security-title">Sign-in &amp; security</h2>
+      <h2 class="settings-title" id="security-title" data-i18n>Sign-in &amp; security</h2>
       <div class="settings-row">
         <div class="settings-label">
-          <h3 class="settings-name">Email</h3>
+          <h3 class="settings-name" data-i18n>Email</h3>
           <p class="settings-value" id="email-value"></p>
           <p class="settings-hint settings-pending" id="email-pending" hidden></p>
         </div>
         <div class="settings-control">
-          <button type="button" class="btn btn-ghost btn-small" id="change-email">Change email</button>
+          <button type="button" class="btn btn-ghost btn-small" id="change-email" data-i18n>Change email</button>
         </div>
       </div>
       <div class="settings-row">
         <div class="settings-label">
-          <h3 class="settings-name">Password</h3>
-          <p class="settings-hint">Changing it signs you out on your other devices.</p>
+          <h3 class="settings-name" data-i18n>Password</h3>
+          <p class="settings-hint" data-i18n>Changing it signs you out on your other devices.</p>
         </div>
         <div class="settings-control">
-          <button type="button" class="btn btn-ghost btn-small" id="change-password">Change password</button>
+          <button type="button" class="btn btn-ghost btn-small" id="change-password" data-i18n>Change password</button>
         </div>
       </div>
       <div class="settings-row">
         <div class="settings-label">
-          <h3 class="settings-name">Sign out everywhere</h3>
-          <p class="settings-hint">Signs you out on every phone and computer, including this one.</p>
+          <h3 class="settings-name" data-i18n>Sign out everywhere</h3>
+          <p class="settings-hint" data-i18n>Signs you out on every phone and computer, including this one.</p>
         </div>
         <div class="settings-control">
-          <button type="button" class="btn btn-ghost btn-small" id="sign-out-all">Sign out everywhere</button>
+          <button type="button" class="btn btn-ghost btn-small" id="sign-out-all" data-i18n>Sign out everywhere</button>
         </div>
       </div>
     </section>
 
     <section class="settings-group" aria-labelledby="money-title">
-      <h2 class="settings-title" id="money-title">Money</h2>
+      <h2 class="settings-title" id="money-title" data-i18n>Money</h2>
       <div class="settings-row">
         <div class="settings-label">
-          <h3 class="settings-name">Starting balance</h3>
+          <h3 class="settings-name" data-i18n>Starting balance</h3>
           <p class="settings-value" id="opening-value">—</p>
-          <p class="settings-hint">What you had when you started tracking. Each month carries forward from here.</p>
+          <p class="settings-hint" data-i18n>What you had when you started tracking. Each month carries forward from here.</p>
         </div>
         <div class="settings-control">
-          <button type="button" class="btn btn-ghost btn-small" id="edit-opening">Change</button>
+          <button type="button" class="btn btn-ghost btn-small" id="edit-opening" data-i18n>Change</button>
         </div>
       </div>
       <div class="settings-row settings-row-wide">
         <div class="settings-label">
-          <h3 class="settings-name" id="defaults-title">New transactions</h3>
-          <p class="settings-hint">Picked for you when you add a transaction. You can still change them each time.</p>
+          <h3 class="settings-name" id="defaults-title" data-i18n>New transactions</h3>
+          <p class="settings-hint" data-i18n>Picked for you when you add a transaction. You can still change them each time.</p>
         </div>
         <div class="settings-control defaults-grid" role="group" aria-labelledby="defaults-title">
           <div class="field">
-            <label for="default-mode">Paid with</label>
+            <label for="default-mode" data-i18n>Paid with</label>
             <select id="default-mode" name="default_payment_mode">
-              <option value="">No default</option>
+              <option value="" data-i18n>No default</option>
               <option value="upi">UPI</option>
-              <option value="cash">Cash</option>
-              <option value="card">Card</option>
-              <option value="bank">Bank transfer</option>
+              <option value="cash" data-i18n>Cash</option>
+              <option value="card" data-i18n>Card</option>
+              <option value="bank" data-i18n>Bank transfer</option>
             </select>
           </div>
           <div class="field">
-            <label for="default-expense">Money out category</label>
+            <label for="default-expense" data-i18n>Money out category</label>
             <select id="default-expense" name="default_expense_category_id"></select>
           </div>
           <div class="field">
-            <label for="default-income">Money in category</label>
+            <label for="default-income" data-i18n>Money in category</label>
             <select id="default-income" name="default_income_category_id"></select>
           </div>
         </div>
@@ -220,33 +233,33 @@
     </section>
 
     <section class="settings-group" aria-labelledby="data-title">
-      <h2 class="settings-title" id="data-title">Your data</h2>
+      <h2 class="settings-title" id="data-title" data-i18n>Your data</h2>
       <div class="settings-row">
         <div class="settings-label">
-          <h3 class="settings-name">Export everything</h3>
-          <p class="settings-hint">Every transaction, as a CSV for Excel and Google Sheets, or a JSON backup with your starting balance.</p>
+          <h3 class="settings-name" data-i18n>Export everything</h3>
+          <p class="settings-hint" data-i18n>Every transaction, as a CSV for Excel and Google Sheets, or a JSON backup with your starting balance.</p>
         </div>
         <div class="settings-control settings-inline">
-          <button type="button" class="btn btn-ghost btn-small" id="export-csv">Download CSV</button>
-          <button type="button" class="btn btn-ghost btn-small" id="export-json">Download JSON</button>
+          <button type="button" class="btn btn-ghost btn-small" id="export-csv" data-i18n>Download CSV</button>
+          <button type="button" class="btn btn-ghost btn-small" id="export-json" data-i18n>Download JSON</button>
         </div>
       </div>
       <div class="settings-row">
         <div class="settings-label">
-          <h3 class="settings-name">Start fresh</h3>
-          <p class="settings-hint" id="fresh-hint">Deletes all your transactions. Your categories, starting balance and account stay.</p>
+          <h3 class="settings-name" data-i18n>Start fresh</h3>
+          <p class="settings-hint" id="fresh-hint" data-i18n>Deletes all your transactions. Your categories, starting balance and account stay.</p>
         </div>
         <div class="settings-control">
-          <button type="button" class="btn btn-ghost btn-small btn-ghost-danger" id="start-fresh">Start fresh</button>
+          <button type="button" class="btn btn-ghost btn-small btn-ghost-danger" id="start-fresh" data-i18n>Start fresh</button>
         </div>
       </div>
       <div class="settings-row">
         <div class="settings-label">
-          <h3 class="settings-name">Delete account</h3>
-          <p class="settings-hint">Deletes your account and everything in it. This can’t be undone.</p>
+          <h3 class="settings-name" data-i18n>Delete account</h3>
+          <p class="settings-hint" data-i18n>Deletes your account and everything in it. This can’t be undone.</p>
         </div>
         <div class="settings-control">
-          <button type="button" class="btn btn-ghost btn-small btn-ghost-danger" id="delete-account">Delete account</button>
+          <button type="button" class="btn btn-ghost btn-small btn-ghost-danger" id="delete-account" data-i18n>Delete account</button>
         </div>
       </div>
     </section>
@@ -255,27 +268,27 @@
   <dialog class="sheet" id="email-dialog" aria-labelledby="email-dialog-title">
     <form id="email-form" novalidate>
       <header class="sheet-head">
-        <h2 id="email-dialog-title">Change email</h2>
-        <button type="button" class="icon-btn" data-close aria-label="Close">
+        <h2 id="email-dialog-title" data-i18n>Change email</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close" data-i18n-attr="aria-label">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </button>
       </header>
       <div class="sheet-body stack">
-        <p class="sheet-lede">We’ll send a confirmation link. Your email changes once you open it.</p>
+        <p class="sheet-lede" data-i18n>We’ll send a confirmation link. Your email changes once you open it.</p>
         <div class="field">
-          <label for="new-email">New email</label>
+          <label for="new-email" data-i18n>New email</label>
           <input id="new-email" name="new_email" type="email" autocomplete="email" required>
         </div>
         <div class="field">
-          <label for="email-password">Current password</label>
+          <label for="email-password" data-i18n>Current password</label>
           <input id="email-password" name="password" type="password" autocomplete="current-password" required data-password-toggle="Show password">
         </div>
         <p class="form-error" id="email-error" role="alert" hidden></p>
       </div>
       <footer class="sheet-foot">
         <span class="spacer"></span>
-        <button type="button" class="btn btn-ghost" data-close>Cancel</button>
-        <button type="submit" class="btn btn-primary" id="save-email">Send confirmation link</button>
+        <button type="button" class="btn btn-ghost" data-close data-i18n>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="save-email" data-i18n>Send confirmation link</button>
       </footer>
     </form>
   </dialog>
@@ -283,31 +296,31 @@
   <dialog class="sheet" id="password-dialog" aria-labelledby="password-dialog-title">
     <form id="password-form" novalidate>
       <header class="sheet-head">
-        <h2 id="password-dialog-title">Change password</h2>
-        <button type="button" class="icon-btn" data-close aria-label="Close">
+        <h2 id="password-dialog-title" data-i18n>Change password</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close" data-i18n-attr="aria-label">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </button>
       </header>
       <div class="sheet-body stack">
         <div class="field">
-          <label for="current-password">Current password</label>
+          <label for="current-password" data-i18n>Current password</label>
           <input id="current-password" name="current" type="password" autocomplete="current-password" required data-password-toggle="Show current password">
         </div>
         <div class="field">
-          <label for="new-password">New password</label>
+          <label for="new-password" data-i18n>New password</label>
           <input id="new-password" name="password" type="password" autocomplete="new-password" minlength="8" required aria-describedby="new-password-hint" data-password-toggle="Show new password">
-          <p class="field-hint" id="new-password-hint">At least 8 characters, with letters and numbers.</p>
+          <p class="field-hint" id="new-password-hint" data-i18n>At least 8 characters, with letters and numbers.</p>
         </div>
         <div class="field">
-          <label for="confirm-password">Confirm new password</label>
+          <label for="confirm-password" data-i18n>Confirm new password</label>
           <input id="confirm-password" name="confirm" type="password" autocomplete="new-password" required data-password-toggle="Show password confirmation">
         </div>
         <p class="form-error" id="password-error" role="alert" hidden></p>
       </div>
       <footer class="sheet-foot">
         <span class="spacer"></span>
-        <button type="button" class="btn btn-ghost" data-close>Cancel</button>
-        <button type="submit" class="btn btn-primary" id="save-password">Change password</button>
+        <button type="button" class="btn btn-ghost" data-close data-i18n>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="save-password" data-i18n>Change password</button>
       </footer>
     </form>
   </dialog>
@@ -315,19 +328,19 @@
   <dialog class="sheet" id="signout-dialog" aria-labelledby="signout-dialog-title">
     <form id="signout-form" novalidate>
       <header class="sheet-head">
-        <h2 id="signout-dialog-title">Sign out everywhere?</h2>
-        <button type="button" class="icon-btn" data-close aria-label="Close">
+        <h2 id="signout-dialog-title" data-i18n>Sign out everywhere?</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close" data-i18n-attr="aria-label">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </button>
       </header>
       <div class="sheet-body stack">
-        <p>You’ll be signed out on every phone and computer, including this one. Sign in again with your email and password.</p>
+        <p data-i18n>You’ll be signed out on every phone and computer, including this one. Sign in again with your email and password.</p>
         <p class="form-error" id="signout-error" role="alert" hidden></p>
       </div>
       <footer class="sheet-foot">
         <span class="spacer"></span>
-        <button type="button" class="btn btn-ghost" data-close>Cancel</button>
-        <button type="submit" class="btn btn-primary" id="confirm-signout">Sign out everywhere</button>
+        <button type="button" class="btn btn-ghost" data-close data-i18n>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="confirm-signout" data-i18n>Sign out everywhere</button>
       </footer>
     </form>
   </dialog>
@@ -335,32 +348,32 @@
   <dialog class="sheet" id="opening-dialog" aria-labelledby="opening-dialog-title">
     <form id="opening-form" novalidate>
       <header class="sheet-head">
-        <h2 id="opening-dialog-title">Starting balance</h2>
-        <button type="button" class="icon-btn" data-close aria-label="Close">
+        <h2 id="opening-dialog-title" data-i18n>Starting balance</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close" data-i18n-attr="aria-label">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </button>
       </header>
       <div class="sheet-body stack">
-        <p class="sheet-lede">The money you had when you started tracking, in bank and cash together. Each month's leftover carries into the next month from here.</p>
+        <p class="sheet-lede" data-i18n>The money you had when you started tracking, in bank and cash together. Each month's leftover carries into the next month from here.</p>
         <div class="field">
-          <label for="opening-amount">Amount</label>
+          <label for="opening-amount" data-i18n>Amount</label>
           <div class="amount-input">
             <span aria-hidden="true">₹</span>
             <input id="opening-amount" name="amount" type="text" autocomplete="off" placeholder="0.00" aria-describedby="opening-amount-hint" required>
           </div>
-          <p class="field-hint" id="opening-amount-hint">Put a minus sign in front if you started in debt, like -5000.</p>
+          <p class="field-hint" id="opening-amount-hint" data-i18n>Put a minus sign in front if you started in debt, like -5000.</p>
         </div>
         <div class="field">
-          <label for="opening-month">Tracking since</label>
+          <label for="opening-month" data-i18n>Tracking since</label>
           <input id="opening-month" name="month" type="month" aria-describedby="opening-month-hint" required>
-          <p class="field-hint" id="opening-month-hint">Months before this one aren't carried forward.</p>
+          <p class="field-hint" id="opening-month-hint" data-i18n>Months before this one aren't carried forward.</p>
         </div>
         <p class="form-error" id="opening-error" role="alert" hidden></p>
       </div>
       <footer class="sheet-foot">
         <span class="spacer"></span>
-        <button type="button" class="btn btn-ghost" data-close>Cancel</button>
-        <button type="submit" class="btn btn-primary" id="save-opening">Save starting balance</button>
+        <button type="button" class="btn btn-ghost" data-close data-i18n>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="save-opening" data-i18n>Save starting balance</button>
       </footer>
     </form>
   </dialog>
@@ -368,23 +381,23 @@
   <dialog class="sheet" id="fresh-dialog" aria-labelledby="fresh-dialog-title">
     <form id="fresh-form" novalidate>
       <header class="sheet-head">
-        <h2 id="fresh-dialog-title">Start fresh?</h2>
-        <button type="button" class="icon-btn" data-close aria-label="Close">
+        <h2 id="fresh-dialog-title" data-i18n>Start fresh?</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close" data-i18n-attr="aria-label">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </button>
       </header>
       <div class="sheet-body stack">
-        <p id="fresh-message">This deletes all your transactions. Your categories, starting balance and account stay. You can’t undo it, so export first if you might need them.</p>
+        <p id="fresh-message" data-i18n>This deletes all your transactions. Your categories, starting balance and account stay. You can’t undo it, so export first if you might need them.</p>
         <div class="field">
-          <label for="fresh-password">Your password</label>
+          <label for="fresh-password" data-i18n>Your password</label>
           <input id="fresh-password" name="password" type="password" autocomplete="current-password" required data-password-toggle="Show password">
         </div>
         <p class="form-error" id="fresh-error" role="alert" hidden></p>
       </div>
       <footer class="sheet-foot">
         <span class="spacer"></span>
-        <button type="button" class="btn btn-ghost" data-close>Keep them</button>
-        <button type="submit" class="btn btn-danger" id="confirm-fresh">Delete all transactions</button>
+        <button type="button" class="btn btn-ghost" data-close data-i18n>Keep them</button>
+        <button type="submit" class="btn btn-danger" id="confirm-fresh" data-i18n>Delete all transactions</button>
       </footer>
     </form>
   </dialog>
@@ -392,27 +405,27 @@
   <dialog class="sheet" id="delete-dialog" aria-labelledby="delete-dialog-title">
     <form id="delete-form" novalidate>
       <header class="sheet-head">
-        <h2 id="delete-dialog-title">Delete your account?</h2>
-        <button type="button" class="icon-btn" data-close aria-label="Close">
+        <h2 id="delete-dialog-title" data-i18n>Delete your account?</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close" data-i18n-attr="aria-label">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </button>
       </header>
       <div class="sheet-body stack">
-        <p id="delete-message">This permanently deletes your account, every transaction, your own categories and your settings. It can’t be undone, so export first if you want to keep a copy.</p>
+        <p id="delete-message" data-i18n>This permanently deletes your account, every transaction, your own categories and your settings. It can’t be undone, so export first if you want to keep a copy.</p>
         <div class="field">
-          <label for="delete-email">Type your email to confirm</label>
+          <label for="delete-email" data-i18n>Type your email to confirm</label>
           <input id="delete-email" name="email" type="email" autocomplete="off" spellcheck="false" required>
         </div>
         <div class="field">
-          <label for="delete-password">Your password</label>
+          <label for="delete-password" data-i18n>Your password</label>
           <input id="delete-password" name="password" type="password" autocomplete="current-password" required data-password-toggle="Show password">
         </div>
         <p class="form-error" id="delete-error" role="alert" hidden></p>
       </div>
       <footer class="sheet-foot">
         <span class="spacer"></span>
-        <button type="button" class="btn btn-ghost" data-close>Keep my account</button>
-        <button type="submit" class="btn btn-danger" id="confirm-delete-account">Delete my account</button>
+        <button type="button" class="btn btn-ghost" data-close data-i18n>Keep my account</button>
+        <button type="submit" class="btn btn-danger" id="confirm-delete-account" data-i18n>Delete my account</button>
       </footer>
     </form>
   </dialog>

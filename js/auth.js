@@ -1,4 +1,5 @@
 import { supabase, isConfigured } from './supabaseClient.js?v=__ASSET_VERSION__';
+import { t } from './i18n.js?v=__ASSET_VERSION__';
 
 // Absolute URL of a page next to the current one. Works on localhost and on
 // GitHub Pages (https://<user>.github.io/rupee-radar/).
@@ -11,7 +12,7 @@ function showConfigError() {
   banner.className = 'config-banner';
   banner.setAttribute('role', 'alert');
   banner.textContent =
-    'Supabase is not connected yet. Add your project URL and publishable key in js/config.js, then reload.';
+    t('Supabase is not connected yet. Add your project URL and publishable key in js/config.js, then reload.');
   document.body.prepend(banner);
   document.querySelectorAll('form button, form input').forEach((n) => (n.disabled = true));
 }
@@ -69,9 +70,9 @@ export async function signOut({ scope = 'local', redirect = 'login.html' } = {})
 
 // The same rules as the Supabase project: 8+ characters, letters and digits.
 export function passwordProblem(password) {
-  if (password.length < 8) return 'Use at least 8 characters for your password.';
+  if (password.length < 8) return t('Use at least 8 characters for your password.');
   if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
-    return 'Use both letters and numbers in your password.';
+    return t('Use both letters and numbers in your password.');
   }
   return '';
 }
@@ -80,10 +81,10 @@ export function passwordProblem(password) {
 // also gives Supabase a fresh session, which it wants for these changes.
 // Returns '' when it matches, otherwise a message to show.
 export async function confirmPassword(email, password) {
-  if (!password) return 'Enter your current password.';
+  if (!password) return t('Enter your current password.');
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (!error) return '';
-  if (error.code === 'invalid_credentials') return 'That password isn’t right. Try again.';
+  if (error.code === 'invalid_credentials') return t('That password isn’t right. Try again.');
   return friendlyAuthError(error);
 }
 
@@ -91,17 +92,17 @@ export function friendlyAuthError(error) {
   if (!error) return '';
   const code = error.code || '';
   const messages = {
-    invalid_credentials: 'Email or password is incorrect.',
-    email_not_confirmed: 'Confirm your email first. Open the link we sent to your inbox.',
-    user_already_exists: 'An account with this email already exists. Sign in instead.',
-    weak_password: 'Choose a stronger password: at least 8 characters with letters and numbers.',
-    same_password: 'The new password must be different from your current one.',
-    over_email_send_rate_limit: 'Too many emails sent. Wait a few minutes and try again.',
-    over_request_rate_limit: 'Too many attempts. Wait a few minutes and try again.',
+    invalid_credentials: t('Email or password is incorrect.'),
+    email_not_confirmed: t('Confirm your email first. Open the link we sent to your inbox.'),
+    user_already_exists: t('An account with this email already exists. Sign in instead.'),
+    weak_password: t('Choose a stronger password: at least 8 characters with letters and numbers.'),
+    same_password: t('The new password must be different from your current one.'),
+    over_email_send_rate_limit: t('Too many emails sent. Wait a few minutes and try again.'),
+    over_request_rate_limit: t('Too many attempts. Wait a few minutes and try again.'),
   };
   if (messages[code]) return messages[code];
   if (error.status === 0 || error.name === 'AuthRetryableFetchError') {
-    return 'Can’t reach the server. Check your internet connection and try again.';
+    return t('Can’t reach the server. Check your internet connection and try again.');
   }
-  return error.message || 'Something went wrong. Try again.';
+  return error.message || t('Something went wrong. Try again.');
 }
