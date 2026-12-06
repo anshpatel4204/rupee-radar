@@ -1187,9 +1187,9 @@ async function onSave(event) {
 
   const editing = state.editing;
   setBusy(ui.save, true, editing ? t('Saving…') : t('Adding…'));
+  let saved;
   try {
-    if (editing) await updateTransaction(editing.id, data);
-    else await createTransaction(data);
+    saved = editing ? await updateTransaction(editing.id, data) : await createTransaction(data);
   } catch (err) {
     console.error(err);
     setBusy(ui.save, false);
@@ -1198,6 +1198,7 @@ async function onSave(event) {
   }
 
   ui.dialog.close();
+  if (editing) replaceLocal(editing.id, saved);
   const month = formatMonth(data.date.slice(0, 7));
   const transfer = data.type === 'transfer';
   let message;
@@ -1210,6 +1211,17 @@ async function onSave(event) {
   }
   showToast(message);
   await refreshAfterChange();
+}
+
+// Show an edit or a delete in the list straight away, so the row can't be
+// opened again with its old values while the month reloads.
+function replaceLocal(id, row) {
+  const swap = (list) => list
+    .map((txn) => (txn.id === id ? row : txn))
+    .filter((txn) => txn && (list !== state.transactions || txn.date.startsWith(state.month)));
+  state.transactions = swap(state.transactions);
+  if (isSearching()) state.search = { ...state.search, results: swap(state.search.results) };
+  renderLedger();
 }
 
 async function onDelete() {
@@ -1225,6 +1237,7 @@ async function onDelete() {
     return;
   }
   ui.dialog.close();
+  replaceLocal(editing.id, null);
   showToast(editing.type === 'transfer' ? t('Transfer deleted') : t('Transaction deleted'));
   await refreshAfterChange();
 }

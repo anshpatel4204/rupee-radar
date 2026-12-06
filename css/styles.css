@@ -3211,7 +3211,7 @@ html[data-lang-loading] body {
 }
 
 .acct-entries-link {
-  margin: 0;
+  margin-bottom: 0;
 }
 
 .opening-total {

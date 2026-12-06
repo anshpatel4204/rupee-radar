@@ -16,7 +16,7 @@ A personal budget tracker built with plain HTML, CSS and JavaScript (ES modules)
 | v1.5 | 22 built-in money-out categories | ✅ Built |
 | v1.6 | 15 built-in money-in categories | ✅ Built |
 | v2.0 | Profile: name, security, defaults, display & region (language, theme, number and date format, time zone), your data | ✅ Built |
-| v2.1 | Accounts (cash, bank, wallet, savings, credit card) and transfers | 🚧 In progress |
+| v2.1 | Accounts (cash, bank, wallet, savings, credit card) and transfers | ✅ Built |
 
 Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 

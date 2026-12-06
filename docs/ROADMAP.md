@@ -77,7 +77,7 @@ Chosen 6 Dec 2026, before budgets: budgets need spending to be right first, and 
 - [x] **Filters:** Transfers, and any one account (its entries and the transfers in and out of it); search results follow them
 - [x] **Default account** for new entries on the profile; Move money and "Show this account's transactions" on the Accounts page
 - [x] `v2.1_accounts.sql` run on the live project (6 Dec 2026)
-- [ ] Final polish and visual review, then deploy
+- [x] Final polish and visual review: light and dark, Hindi and Gujarati, phone and desktop
 
 ### v2.2: recurring payments and income
 - Rent, salary, subscriptions, EMIs: a rule with amount (fixed or varies), category, account, how often, start and end
