@@ -1,0 +1,57 @@
+# Deploys the site to GitHub Pages on every push to main.
+#
+# Before uploading, every "__ASSET_VERSION__" in the HTML and JS is replaced
+# with the commit hash, so each release gets new CSS / JS URLs
+# (css/styles.css?v=1a2b3c4). Browsers then always load the files that belong
+# to the page instead of an old copy from their cache.
+#
+# One-time setting: repo Settings → Pages → Build and deployment → Source:
+# "GitHub Actions".
+
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Stamp asset version (cache busting)
+        run: |
+          VERSION="${GITHUB_SHA::7}"
+          echo "Asset version: $VERSION"
+          grep -rlF '__ASSET_VERSION__' --include='*.html' --include='*.js' . \
+            | xargs -r sed -i "s/__ASSET_VERSION__/${VERSION}/g"
+          if grep -rqF '__ASSET_VERSION__' --include='*.html' --include='*.js' .; then
+            echo "Some files still contain __ASSET_VERSION__" && exit 1
+          fi
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
