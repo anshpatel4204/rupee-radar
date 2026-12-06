@@ -56,11 +56,12 @@ Ship each step, use it for real, then move on.
 
 ### v2.0: profile
 Opened from an avatar menu in the header (Profile, Sign out). Scope chosen after comparing the profile and settings pages of Monarch, YNAB, Money Lover, Money Manager, Wallet, Finly, Fold, Monize, Lunch Money and Expensify.
-- [ ] **You:** name (shown in the header and a greeting; asked at sign-up too), avatar, member since, small stats (transactions logged, months tracked)
-- [ ] **Sign-in & security:** change email (confirmation link), change password (asks for the current one), sign out everywhere
-- [ ] **Preferences:** number format (Indian / international), date format, light / dark / device theme, language, timezone, starting balance + tracking since (moved from the dashboard), default payment mode and category for new transactions
-- [ ] **Notifications:** daily "log your spending" reminder
-- [ ] **Your data:** export everything, start fresh (delete transactions, keep the account), delete account permanently
+- [x] **You:** name (shown in the header; asked at sign-up too), initials avatar in a colour circle, member since, small stats (transactions logged, months tracked)
+- [x] **Sign-in & security:** change email (confirmation link), change password (asks for the current one; signs out other devices), sign out everywhere. Plain "Sign out" now signs out only this device
+- [x] **Money:** starting balance + tracking since (the dashboard keeps its shortcut), default payment mode and money-out / money-in category for new transactions
+- [ ] **Preferences:** number format (Indian / international), date format, light / dark / device theme, timezone
+- [ ] **Languages:** English, Hindi, Gujarati
+- [x] **Your data:** export everything, start fresh (delete transactions, keep the account), delete account permanently (both ask for your password)
 
 ### v2.1: budgets
 - Monthly budget limit per category, with an alert when you overspend
@@ -92,3 +93,5 @@ Deferred on purpose. Review this list at the start of every main version and pic
 - Restore from a Rupee Radar backup (bank statement import is v5)
 - More currencies
 - List of signed-in devices
+- Daily "log your spending" reminder
+- Avatar photo upload

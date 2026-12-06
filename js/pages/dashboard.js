@@ -1,4 +1,6 @@
-import { requireAuth, signOut } from '../auth.js?v=__ASSET_VERSION__';
+import { requireAuth } from '../auth.js?v=__ASSET_VERSION__';
+import { mountAccountMenu } from '../ui/account-menu.js?v=__ASSET_VERSION__';
+import { getProfile } from '../services/profile.js?v=__ASSET_VERSION__';
 import { listCategories } from '../services/categories.js?v=__ASSET_VERSION__';
 import { getSettings, saveSettings } from '../services/settings.js?v=__ASSET_VERSION__';
 import {
@@ -45,6 +47,7 @@ const state = {
   transactions: [],
   monthlyTotals: [], // [{ month, income_paise, expense_paise }] for carry forward
   settings: null, // { opening_balance_paise, start_month } or null
+  profile: null, // name and defaults for new transactions, or null
   userId: null,
   editing: null, // transaction being edited, or null when adding
   loadToken: 0,
@@ -53,8 +56,7 @@ const state = {
 };
 
 const ui = {
-  email: $('#account-email'),
-  signOut: $('#sign-out'),
+  account: $('#account'),
   monthLabel: $('#month-label'),
   prevMonth: $('#prev-month'),
   nextMonth: $('#next-month'),
@@ -121,12 +123,13 @@ if (session) start(session);
 async function start(session) {
   document.body.dataset.auth = 'ready';
   state.userId = session.user.id;
-  ui.email.textContent = session.user.email;
-
-  ui.signOut.addEventListener('click', async () => {
-    setBusy(ui.signOut, true, 'Signing out…');
-    await signOut();
+  // The profile holds the defaults for new transactions. A missing or
+  // unreadable profile just means "no defaults".
+  const profilePromise = getProfile().catch((error) => {
+    console.error(error);
+    return null;
   });
+  mountAccountMenu(ui.account, session.user, { profile: profilePromise });
 
   ui.prevMonth.addEventListener('click', () => goToMonth(shiftMonth(state.month, -1)));
   ui.nextMonth.addEventListener('click', () => goToMonth(shiftMonth(state.month, 1)));
@@ -150,7 +153,7 @@ async function start(session) {
   wireExport();
 
   try {
-    [state.categories, state.settings] = await Promise.all([listCategories(), getSettings()]);
+    [state.categories, state.settings, state.profile] = await Promise.all([listCategories(), getSettings(), profilePromise]);
   } catch (error) {
     console.error(error);
     showLoadError('Couldn’t load your categories and settings.', friendlyDbError(error));
@@ -803,8 +806,10 @@ function wireDialog() {
 
   ui.form.addEventListener('change', (event) => {
     if (event.target.name === 'type') {
-      fillCategorySelect(event.target.value, ui.category.value);
-      updateModeLabel(event.target.value);
+      const type = event.target.value;
+      const keep = state.categories.find((c) => c.id === ui.category.value)?.type === type;
+      fillCategorySelect(type, keep ? ui.category.value : (state.editing ? null : defaultCategoryFor(type)));
+      updateModeLabel(type);
     }
   });
 
@@ -821,6 +826,12 @@ function wireDialog() {
     ui.deleteButton.focus();
   });
   ui.confirmDeleteButton.addEventListener('click', onDelete);
+}
+
+// The category picked for new transactions of this type on the profile page.
+function defaultCategoryFor(type) {
+  const p = state.profile;
+  return type === 'income' ? p?.default_income_category_id : p?.default_expense_category_id;
 }
 
 function fillCategorySelect(type, selectedId) {
@@ -847,7 +858,7 @@ function openDialog(transaction) {
 
   const type = transaction?.type || 'expense';
   form.querySelector(`input[name="type"][value="${type}"]`).checked = true;
-  fillCategorySelect(type, transaction?.category_id);
+  fillCategorySelect(type, transaction ? transaction.category_id : defaultCategoryFor(type));
   updateModeLabel(type);
 
   if (transaction) {
@@ -864,6 +875,8 @@ function openDialog(transaction) {
     ui.deleteButton.hidden = true;
     // Default the date to today, or the 1st when looking at another month.
     form.date.value = state.month === currentMonthKey() ? todayISO() : `${state.month}-01`;
+    // Defaults chosen on the profile page.
+    if (state.profile?.default_payment_mode) form.payment_mode.value = state.profile.default_payment_mode;
   }
 
   if (state.categories.length === 0) {

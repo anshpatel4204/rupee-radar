@@ -56,9 +56,35 @@ export function ensureConfigured() {
   return true;
 }
 
-export async function signOut() {
-  await supabase.auth.signOut();
-  window.location.replace('login.html');
+// scope 'global' signs out every device; 'local' only clears this browser
+// (used after the account is deleted, when the server has nothing left).
+export async function signOut({ scope = 'local', redirect = 'login.html' } = {}) {
+  try {
+    await supabase.auth.signOut({ scope });
+  } catch {
+    /* the session is cleared locally either way */
+  }
+  window.location.replace(redirect);
+}
+
+// The same rules as the Supabase project: 8+ characters, letters and digits.
+export function passwordProblem(password) {
+  if (password.length < 8) return 'Use at least 8 characters for your password.';
+  if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+    return 'Use both letters and numbers in your password.';
+  }
+  return '';
+}
+
+// Checks the current password before a sensitive change. Signing in again
+// also gives Supabase a fresh session, which it wants for these changes.
+// Returns '' when it matches, otherwise a message to show.
+export async function confirmPassword(email, password) {
+  if (!password) return 'Enter your current password.';
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (!error) return '';
+  if (error.code === 'invalid_credentials') return 'That password isn’t right. Try again.';
+  return friendlyAuthError(error);
 }
 
 export function friendlyAuthError(error) {

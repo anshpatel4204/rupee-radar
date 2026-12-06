@@ -1,4 +1,5 @@
-import { requireAuth, signOut } from '../auth.js?v=__ASSET_VERSION__';
+import { requireAuth } from '../auth.js?v=__ASSET_VERSION__';
+import { mountAccountMenu } from '../ui/account-menu.js?v=__ASSET_VERSION__';
 import {
   CATEGORY_COLORS,
   listCategories,
@@ -20,8 +21,7 @@ const state = {
 };
 
 const ui = {
-  email: $('#account-email'),
-  signOut: $('#sign-out'),
+  account: $('#account'),
   addButton: $('#add-category'),
   lists: $('#category-lists'),
   dialog: $('#category-dialog'),
@@ -51,11 +51,7 @@ if (session) start(session);
 
 async function start(session) {
   document.body.dataset.auth = 'ready';
-  ui.email.textContent = session.user.email;
-  ui.signOut.addEventListener('click', async () => {
-    setBusy(ui.signOut, true, 'Signing out…');
-    await signOut();
-  });
+  mountAccountMenu(ui.account, session.user);
 
   buildSwatches();
   wireDialog(ui.dialog);

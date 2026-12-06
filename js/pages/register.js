@@ -1,19 +1,11 @@
 import { supabase } from '../supabaseClient.js?v=__ASSET_VERSION__';
-import { guestOnly, friendlyAuthError, pageUrl } from '../auth.js?v=__ASSET_VERSION__';
+import { guestOnly, friendlyAuthError, pageUrl, passwordProblem } from '../auth.js?v=__ASSET_VERSION__';
 import { initPasswordToggles } from '../utils/password-toggle.js?v=__ASSET_VERSION__';
 import { $, setBusy, setFormError, isValidEmail } from '../utils/dom.js?v=__ASSET_VERSION__';
 
 initPasswordToggles();
 
 if (await guestOnly()) init();
-
-function passwordProblem(password) {
-  if (password.length < 8) return 'Use at least 8 characters for your password.';
-  if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
-    return 'Use both letters and numbers in your password.';
-  }
-  return '';
-}
 
 function init() {
   const form = $('#register-form');
@@ -24,10 +16,12 @@ function init() {
     event.preventDefault();
     setFormError(errorBox, '');
 
+    const name = form.elements.namedItem('name').value.trim().replace(/\s+/g, ' ');
     const email = form.email.value.trim();
     const password = form.password.value;
     const confirm = form.confirm.value;
 
+    if (!name) return setFormError(errorBox, 'Enter your name.');
     if (!isValidEmail(email)) return setFormError(errorBox, 'Enter a valid email address.');
     const problem = passwordProblem(password);
     if (problem) return setFormError(errorBox, problem);
@@ -37,7 +31,8 @@ function init() {
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
-      options: { emailRedirectTo: pageUrl('login.html') },
+      // Kept with the account until the profile is saved for the first time.
+      options: { emailRedirectTo: pageUrl('login.html'), data: { display_name: name } },
     });
 
     if (error) {

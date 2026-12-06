@@ -13,10 +13,20 @@ function init() {
   const submit = $('button[type="submit"]', form);
 
   const params = new URLSearchParams(window.location.search);
-  if (params.get('reset') === 'done') {
-    const notice = $('#form-notice');
-    notice.textContent = 'Password updated. Sign in with your new password.';
-    notice.hidden = false;
+  const notices = {
+    reset: { done: 'Password updated. Sign in with your new password.' },
+    account: {
+      deleted: 'Your account and all its data were deleted.',
+      'signed-out-everywhere': 'You’re signed out on every device.',
+    },
+  };
+  for (const [key, messages] of Object.entries(notices)) {
+    const message = messages[params.get(key)];
+    if (message) {
+      const notice = $('#form-notice');
+      notice.textContent = message;
+      notice.hidden = false;
+    }
   }
 
   form.addEventListener('submit', async (event) => {
