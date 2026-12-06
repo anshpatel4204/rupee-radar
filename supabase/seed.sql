@@ -4,8 +4,8 @@
 -- user_id is null → visible to every user, editable by no one
 -- through the API.
 --
--- Colours: no two money-out colours are alike (OKLab ΔE ≥ 8.5).
--- Colours added in v1.5 also have at least 3:1 contrast on white
+-- Colours: no two colours of the same type are alike (OKLab ΔE ≥ 8.5).
+-- Colours added in v1.5 and v1.6 also have at least 3:1 contrast on white
 -- and on the page background (#F1F0F6). Names are always shown
 -- next to the colour, so it is never the only cue.
 -- =============================================================
@@ -35,10 +35,19 @@ insert into public.categories (user_id, name, type, color) values
   (null, 'Cash withdrawal',       'expense', '#8C0779'),
   (null, 'Other',                 'expense', '#7A7486'),
   -- Money in
-  (null, 'Salary',         'income',  '#1F7A5C'),
-  (null, 'Freelance',      'income',  '#2F9E8F'),
-  (null, 'Gift',           'income',  '#C9A227'),
-  (null, 'Refund',         'income',  '#4C8C2B'),
-  (null, 'Interest',       'income',  '#3B6E8F'),
-  (null, 'Other',          'income',  '#7A7486')
+  (null, 'Salary',                  'income', '#1F7A5C'),
+  (null, 'Bonus & commission',      'income', '#EC525A'),
+  (null, 'Freelance',               'income', '#2F9E8F'),
+  (null, 'Interest',                'income', '#3B6E8F'),
+  (null, 'Investment returns',      'income', '#1844B9'),
+  (null, 'Rental income',           'income', '#A55702'),
+  (null, 'Pension',                 'income', '#55570E'),
+  (null, 'Scholarships & grants',   'income', '#5976F3'),
+  (null, 'Pocket money',            'income', '#BE62D9'),
+  (null, 'Alimony & child support', 'income', '#B8338A'),
+  (null, 'Gift',                    'income', '#C9A227'),
+  (null, 'Refund',                  'income', '#4C8C2B'),
+  (null, 'Loan received',           'income', '#A10033'),
+  (null, 'Transfer in',             'income', '#7D2BA5'),
+  (null, 'Other',                   'income', '#7A7486')
 on conflict (user_id, name, type) do nothing;
