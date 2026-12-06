@@ -8,7 +8,9 @@ import {
   friendlyAuthError,
 } from '../auth.js?v=__ASSET_VERSION__';
 import { getProfile, saveProfile, getProfileStats, startFresh, deleteMyAccount } from '../services/profile.js?v=__ASSET_VERSION__';
-import { getSettings, saveSettings } from '../services/settings.js?v=__ASSET_VERSION__';
+import { getSettings } from '../services/settings.js?v=__ASSET_VERSION__';
+import { listAccounts, openingTotal } from '../services/accounts.js?v=__ASSET_VERSION__';
+import { openStartingBalances } from '../ui/starting-balances.js?v=__ASSET_VERSION__';
 import { listCategories, sortCategories } from '../services/categories.js?v=__ASSET_VERSION__';
 import { listAllTransactions } from '../services/transactions.js?v=__ASSET_VERSION__';
 import { mountAccountMenu, avatar } from '../ui/account-menu.js?v=__ASSET_VERSION__';
@@ -30,10 +32,7 @@ import {
   formatCount,
   formatDate,
   formatMonth,
-  currentMonthKey,
   isValidMonthKey,
-  paiseToInput,
-  parseSignedRupeesToPaise,
   todayISO,
 } from '../utils/format.js?v=__ASSET_VERSION__';
 import { transactionsToCsv, transactionsToJson, downloadFile } from '../utils/export.js?v=__ASSET_VERSION__';
@@ -46,6 +45,7 @@ const state = {
   user: null,
   profile: null,
   settings: null,
+  accounts: [],
   categories: [],
   stats: { transactions: 0, months: 0, firstMonth: null },
   menu: null,
@@ -67,6 +67,7 @@ const ui = {
   emailValue: $('#email-value'),
   emailPending: $('#email-pending'),
   openingValue: $('#opening-value'),
+  accountsValue: $('#accounts-value'),
   defaultMode: $('#default-mode'),
   defaultExpense: $('#default-expense'),
   defaultIncome: $('#default-income'),
@@ -131,14 +132,16 @@ async function start(session) {
   wireDeleteAccount();
 
   try {
-    const [profile, settings, categories, stats] = await Promise.all([
+    const [profile, settings, categories, stats, accounts] = await Promise.all([
       profilePromise,
       getSettings(),
       listCategories(),
       getProfileStats(),
+      listAccounts(),
     ]);
     state.profile = profile;
     state.settings = settings;
+    state.accounts = accounts;
     state.categories = categories;
     state.stats = stats;
     state.loaded = true;
@@ -209,7 +212,7 @@ function renderStats() {
   ui.statMonths.textContent = formatCount(state.stats.months);
   const n = state.stats.transactions;
   ui.freshHint.textContent = n
-    ? tp(n, 'Deletes your {count} transaction. Your categories, starting balance and account stay.', 'Deletes all {count} transactions. Your categories, starting balance and account stay.', { count: formatCount(n) })
+    ? tp(n, 'Deletes your {count} transaction. Your accounts, categories and starting balances stay.', 'Deletes all {count} transactions. Your accounts, categories and starting balances stay.', { count: formatCount(n) })
     : t('You have no transactions yet, so there’s nothing to delete.');
   $('#start-fresh').disabled = n === 0;
 }
@@ -428,55 +431,27 @@ function wireSignOutEverywhere() {
 function renderOpening() {
   const s = state.settings;
   ui.openingValue.textContent = s
-    ? t('{amount}, tracking since {month}', { amount: formatPaise(Number(s.opening_balance_paise)), month: formatMonth(s.start_month.slice(0, 7)) })
+    ? t('{amount}, tracking since {month}', { amount: formatPaise(openingTotal(state.accounts)), month: formatMonth(s.start_month.slice(0, 7)) })
     : t('Not set. Balances start from your first transaction.');
-  $('#edit-opening').textContent = s ? t('Change') : t('Set starting balance');
+  $('#edit-opening').textContent = s ? t('Change') : t('Set starting balances');
+  const open = state.accounts.filter((a) => !a.archived).length;
+  ui.accountsValue.textContent = state.loaded ? tp(open, '{count} account', '{count} accounts', { count: formatCount(open) }) : '—';
 }
 
 function wireOpening() {
-  const dialog = $('#opening-dialog');
-  const form = $('#opening-form');
-  const errorBox = $('#opening-error');
-  const save = $('#save-opening');
-  wireSheet(dialog);
-
   $('#edit-opening').addEventListener('click', () => {
-    openSheet(dialog, { errorBox, busyButtons: [save] });
-    const s = state.settings;
-    form.amount.value = s ? paiseToInput(Number(s.opening_balance_paise)) : '';
-    form.month.value = s ? s.start_month.slice(0, 7) : state.stats.firstMonth || currentMonthKey();
-    form.amount.focus();
-  });
-
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    setFormError(errorBox, '');
-    const amount = parseSignedRupeesToPaise(form.amount.value);
-    if (amount === null) {
-      setFormError(errorBox, t('Enter an amount like 25000 or -5,000.50. Use 0 if you started with nothing.'));
-      form.amount.focus();
-      return;
-    }
-    if (!isValidMonthKey(form.month.value)) {
-      setFormError(errorBox, t('Pick the month you started tracking from.'));
-      form.month.focus();
-      return;
-    }
-    setBusy(save, true, t('Saving…'));
-    try {
-      state.settings = await saveSettings(state.user.id, {
-        opening_balance_paise: amount,
-        start_month: `${form.month.value}-01`,
-      });
-    } catch (error) {
-      console.error(error);
-      setBusy(save, false);
-      setFormError(errorBox, friendlyDbError(error));
-      return;
-    }
-    dialog.close();
-    renderOpening();
-    showToast(t('Starting balance saved'));
+    if (!state.loaded) return;
+    const first = state.stats.firstMonth;
+    openStartingBalances({
+      accounts: state.accounts,
+      startMonth: state.settings?.start_month || (first ? `${String(first).slice(0, 7)}-01` : null),
+      onSaved: ({ startMonth, accounts }) => {
+        state.settings = { ...(state.settings || {}), start_month: startMonth };
+        state.accounts = accounts;
+        renderOpening();
+        showToast(t('Starting balances saved'));
+      },
+    });
   });
 }
 
@@ -641,12 +616,13 @@ function wireExport() {
       );
       const filename = `rupee-radar_all_${todayISO()}.${format}`;
       if (format === 'csv') {
-        downloadFile(filename, 'text/csv;charset=utf-8', transactionsToCsv(sorted));
+        downloadFile(filename, 'text/csv;charset=utf-8', transactionsToCsv(sorted, state.accounts));
       } else {
         downloadFile(filename, 'application/json', transactionsToJson({
           transactions: sorted,
           range: { type: 'all' },
-          settings: state.settings,
+          startMonth: state.settings?.start_month || null,
+          accounts: state.accounts,
         }));
       }
       showToast(tp(sorted.length, 'Exported {count} transaction to {file}', 'Exported {count} transactions to {file}', { count: formatCount(sorted.length), file: filename }));
@@ -670,8 +646,8 @@ function wireStartFresh() {
     const n = state.stats.transactions;
     $('#fresh-message').textContent =
       tp(n,
-        'This deletes your {count} transaction. Your categories, starting balance and account stay. You can’t undo it, so export first if you might need it.',
-        'This deletes all {count} of your transactions. Your categories, starting balance and account stay. You can’t undo it, so export first if you might need them.',
+        'This deletes your {count} transaction. Your accounts, categories and starting balances stay. You can’t undo it, so export first if you might need it.',
+        'This deletes all {count} of your transactions. Your accounts, categories and starting balances stay. You can’t undo it, so export first if you might need them.',
         { count: formatCount(n) });
     confirm.textContent = tp(n, 'Delete {count} transaction', 'Delete {count} transactions', { count: formatCount(n) });
     form.password.focus();

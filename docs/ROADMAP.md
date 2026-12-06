@@ -65,15 +65,25 @@ Opened from an avatar menu in the header (Profile, Sign out). Scope chosen after
 
 **v2.0 is complete.** The Hindi and Gujarati text was written for the app and should be read once by a native speaker before it goes live; wording changes only touch `js/i18n/hi.js` and `js/i18n/gu.js`.
 
-### v2.1: budgets
+### v2.1: accounts and transfers
+Chosen 6 Dec 2026, before budgets: budgets need spending to be right first, and today an ATM withdrawal counts as spending.
+- [x] **Accounts:** cash, bank accounts, wallets, savings & investments, and a basic credit card account (amount owed, optional limit). Each has its own starting balance and colour; rename, archive or delete them (a used one moves its entries to another account first)
+- [x] **Totals:** total across accounts, cash + bank + wallets, savings, and owed on cards. The dashboard balance is the same total
+- [x] **Starting balances:** one per account plus the tracking start month, saved together; replaces the single starting balance
+- [x] **Your data moved over:** every user gets Cash and Bank account; cash-paid entries go to Cash, the rest to Bank account; the old starting balance goes to Bank account. Old Cash withdrawal and Transfer in entries become transfers, and those two categories are retired
+- [x] **Transfers** are listed on the dashboard and left out of money in, money out and each day's total
+- [ ] Pick the account when adding an entry (follows the payment mode), add and edit transfers, filter by account, default account on the profile
+- [ ] Polish, then run `v2.1_accounts.sql` on the live project and deploy
+
+### v2.2: recurring payments and income
+- Rent, salary, subscriptions, EMIs: a rule with amount (fixed or varies), category, account, how often, start and end
+- When one is due: ask first (add / skip / change the amount) or add it automatically, per rule; missed ones catch up when you open the app
+- Upcoming list and expected month-end balance; recurring transfers (e.g. to savings)
+
+### v2.3: budgets
 - Monthly budget limit per category, with an alert when you overspend
 
-### v2.2: accounts
-- Multiple accounts / wallets (cash, bank, UPI wallet) and transfers between them
-- Once accounts exist, decide whether Cash withdrawal, Savings & investments and Transfer in become transfers (money moving between your own accounts), and whether Loan received becomes a debt, instead of counting as spending or income
-
 ## v3
-- Recurring transactions (rent, subscriptions, salary)
 - Savings goals
 
 ## v4
@@ -97,3 +107,5 @@ Deferred on purpose. Review this list at the start of every main version and pic
 - List of signed-in devices
 - Daily "log your spending" reminder
 - Avatar photo upload
+- Credit card management: statement day, due date, minimum due, "pay bill" shortcut, overdue alerts (v2.1 has a basic card account)
+- Loans: money you owe and money owed to you (decide how Loan received fits)

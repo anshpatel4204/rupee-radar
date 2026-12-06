@@ -1,7 +1,7 @@
 import { supabase } from '../supabaseClient.js?v=__ASSET_VERSION__';
 
 const COLUMNS =
-  'id, type, amount_paise, date, payment_mode, note, created_at, category_id, category:categories(id, user_id, name, color, type)';
+  'id, type, amount_paise, date, payment_mode, note, created_at, category_id, account_id, to_account_id, category:categories(id, user_id, name, color, type)';
 
 // All of the signed-in user's transactions with from <= date < to.
 export async function listTransactions({ from, to }) {

@@ -56,6 +56,7 @@
   --tip-soft: #BDB8CE;
   --tip-rule: rgba(241, 240, 246, 0.18);
   --mark-bg: rgba(232, 197, 71, 0.5);
+  --warn: #A86A12;
   --choice-bg: #FBFAFE;
   --cat-lift: 0%;                /* how much white to mix into category colours */
 
@@ -100,6 +101,8 @@
   --mark-bg: #5A4A14;
   --choice-bg: #221F33;
   --cat-lift: 28%;
+
+  --warn: #F2C46D;
 
   color-scheme: dark;
 }
@@ -1079,6 +1082,26 @@ body[data-auth="pending"] .account {
 
 .txn-amount.is-in { color: var(--income); }
 .txn-amount.is-out { color: var(--ink); }
+
+/* Transfers between your own accounts: neither in nor out */
+.txn-row.is-transfer {
+  cursor: default;
+}
+
+.txn-row.is-transfer:hover {
+  background: none;
+}
+
+.txn-transfer-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-inline: -2px;
+  color: var(--ink-soft);
+}
+
+.txn-amount.is-transfer { color: var(--ink-soft); }
 
 .empty {
   display: grid;
@@ -2766,4 +2789,368 @@ html[data-lang-loading] body {
 .lang-switch button:focus-visible {
   outline: none;
   box-shadow: var(--focus);
+}
+
+/* ==========================================================================
+   Accounts (v2.1)
+   ========================================================================== */
+
+/* The account's icon on a tint of its colour */
+.acct-badge {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--badge, var(--lavender)) 16%, var(--surface));
+  color: color-mix(in oklab, var(--badge, var(--lavender)), var(--ink) 18%);
+}
+
+.acct-badge-sm {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+
+:root[data-theme="dark"] .acct-badge {
+  background: color-mix(in oklab, var(--badge, var(--lavender)) 30%, var(--surface));
+  color: color-mix(in oklab, var(--badge, var(--lavender)), #fff 45%);
+}
+
+.acct-hero {
+  padding: 2.25rem 0 2rem;
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.acct-total {
+  font-size: clamp(2.4rem, 8vw, 4.25rem);
+  font-weight: 650;
+  font-stretch: 125%;
+  line-height: 0.95;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.acct-total.is-negative,
+.flow-item dd.is-negative {
+  color: var(--expense);
+}
+
+.flow-available dd,
+.flow-savings dd {
+  color: var(--ink);
+}
+
+.acct-lists:focus {
+  outline: none;
+}
+
+.acct-group {
+  margin-top: 2.25rem;
+}
+
+.acct-group-note {
+  margin-top: 0.6rem;
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+}
+
+.acct-list {
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.acct-list li + li {
+  border-top: 1px solid var(--rule);
+}
+
+.acct-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 0.95rem;
+  width: 100%;
+  min-height: 4.25rem;
+  padding: 0.7rem 0.6rem;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.acct-row:hover {
+  background: var(--surface);
+}
+
+.acct-row:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.acct-group-archived .acct-row {
+  opacity: 0.72;
+}
+
+.acct-main {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.acct-name {
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.acct-meta {
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+}
+
+.acct-balance {
+  display: grid;
+  justify-items: end;
+  font-size: var(--step-1);
+  font-weight: 650;
+  font-stretch: 112%;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.acct-balance.is-negative,
+.acct-balance.is-owed {
+  color: var(--expense);
+}
+
+.acct-balance-sub {
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-stretch: 100%;
+}
+
+/* Credit limit used */
+.acct-limit {
+  display: grid;
+  gap: 0.3rem;
+  margin-top: 0.35rem;
+  max-width: 18rem;
+}
+
+.acct-limit-track {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--lavender-tint);
+  overflow: hidden;
+}
+
+.acct-limit-fill {
+  display: block;
+  width: var(--used, 0%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--lavender);
+}
+
+.acct-limit-fill.is-high {
+  background: var(--warn);
+}
+
+.acct-limit-text {
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Kind of account, in the add / edit dialog */
+.acct-types {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.acct-types legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.acct-type-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+@media (max-width: 480px) {
+  .acct-type-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.acct-type {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.35rem;
+  padding: 0.75rem 0.4rem 0.65rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.acct-type:hover {
+  border-color: var(--ink-soft);
+}
+
+.acct-type input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.acct-type:has(input:checked) {
+  border-color: var(--lavender);
+  background: var(--choice-bg);
+  box-shadow: 0 0 0 1px var(--lavender);
+}
+
+.acct-type:has(input:focus-visible) {
+  box-shadow: var(--focus);
+}
+
+.acct-type-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--lavender-tint);
+  color: var(--lavender-dark);
+}
+
+.acct-type:has(input:checked) .acct-type-icon {
+  background: var(--lavender);
+  color: var(--on-accent);
+}
+
+.acct-type-name {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+/* Smaller amount box (credit limit, starting balances) */
+.field .amount-input-sm input,
+.amount-input-sm input {
+  min-height: 44px;
+  font-size: var(--step-0);
+  font-weight: 600;
+  font-stretch: 100%;
+}
+
+.amount-input-sm span {
+  font-size: var(--step-0);
+}
+
+.amount-input-sm input {
+  width: 100%;
+  padding: 0.5rem 0.75rem 0.5rem 0.4rem;
+  border: 0;
+  background: transparent;
+  font-variant-numeric: tabular-nums;
+  box-shadow: none;
+}
+
+.amount-input-sm input:focus {
+  outline: none;
+}
+
+/* Starting balances dialog */
+.opening-accounts {
+  display: grid;
+  gap: 0.55rem;
+  margin-inline: 0;
+  margin-bottom: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.opening-accounts legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.opening-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(8.5rem, 11rem);
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.opening-name {
+  display: grid;
+  font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.opening-sub {
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.opening-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--rule-strong);
+  font-weight: 650;
+}
+
+.opening-total-value {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .acct-row {
+    padding-inline: 0.25rem;
+  }
+
+  .acct-balance {
+    font-size: var(--step-0);
+  }
+
+  .opening-row {
+    grid-template-columns: auto minmax(0, 1fr) 8rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acct-row,
+  .acct-type {
+    transition: none;
+  }
 }

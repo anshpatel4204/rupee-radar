@@ -4,7 +4,8 @@
 // language of the app, so files look the same for everyone. i18n-ignore-file
 
 const PAYMENT_MODES = { upi: 'UPI', cash: 'Cash', card: 'Card', bank: 'Bank transfer' };
-const TYPE_LABELS = { income: 'Money in', expense: 'Money out' };
+const TYPE_LABELS = { income: 'Money in', expense: 'Money out', transfer: 'Transfer' };
+const ACCOUNT_TYPES = { cash: 'Cash', bank: 'Bank account', wallet: 'Wallet', savings: 'Savings & investments', credit_card: 'Credit card' };
 
 const rupees = (paise) => {
   const sign = paise < 0 ? '-' : '';
@@ -24,8 +25,15 @@ export function csvCell(value, { numeric = false } = {}) {
   return text;
 }
 
-export function transactionsToCsv(transactions) {
-  const header = ['Date', 'Type', 'Category', 'Amount (INR)', 'Payment mode', 'Note'];
+const accountNamer = (accounts = []) => {
+  const names = new Map(accounts.map((a) => [a.id, a.name]));
+  return (id) => (id ? names.get(id) || '' : '');
+};
+
+// A transfer's Account is where the money left, To account where it went.
+export function transactionsToCsv(transactions, accounts = []) {
+  const nameOf = accountNamer(accounts);
+  const header = ['Date', 'Type', 'Category', 'Amount (INR)', 'Account', 'To account', 'Payment mode', 'Note'];
   const lines = [header.map((h) => csvCell(h)).join(',')];
   for (const t of transactions) {
     lines.push([
@@ -33,25 +41,35 @@ export function transactionsToCsv(transactions) {
       csvCell(TYPE_LABELS[t.type] || t.type),
       csvCell(t.category?.name || ''),
       csvCell(rupees(t.amount_paise), { numeric: true }),
+      csvCell(nameOf(t.account_id)),
+      csvCell(nameOf(t.to_account_id)),
       csvCell(PAYMENT_MODES[t.payment_mode] || t.payment_mode || ''),
       csvCell(t.note || ''),
     ].join(','));
   }
   // BOM so Excel reads the file as UTF-8 (₹, Hindi notes, emoji…); CRLF per RFC 4180.
-  return `﻿${lines.join('\r\n')}\r\n`;
+  return `\uFEFF${lines.join('\r\n')}\r\n`;
 }
 
-export function transactionsToJson({ transactions, range, settings }) {
+// startMonth: '2026-11-01' or null. accounts: with their starting balances.
+export function transactionsToJson({ transactions, range, startMonth = null, accounts = [] }) {
+  const nameOf = accountNamer(accounts);
   const payload = {
     app: 'Rupee Radar',
-    format_version: 1,
+    format_version: 2,
     exported_at: new Date().toISOString(),
     range,
     currency: 'INR',
-    note: 'amount_paise is the exact amount in paise (₹1 = 100 paise); amount is the same in rupees.',
-    starting_balance: settings
-      ? { amount_paise: Number(settings.opening_balance_paise), amount: rupees(Number(settings.opening_balance_paise)), start_month: settings.start_month }
-      : null,
+    note: 'amount_paise is the exact amount in paise (₹1 = 100 paise); amount is the same in rupees. A credit card\'s negative balance is money owed.',
+    tracking_start_month: startMonth,
+    accounts: accounts.map((a) => ({
+      name: a.name,
+      type: ACCOUNT_TYPES[a.type] || a.type,
+      starting_balance_paise: Number(a.opening_balance_paise || 0),
+      starting_balance: rupees(Number(a.opening_balance_paise || 0)),
+      credit_limit_paise: a.credit_limit_paise === null || a.credit_limit_paise === undefined ? null : Number(a.credit_limit_paise),
+      archived: Boolean(a.archived),
+    })),
     transaction_count: transactions.length,
     transactions: transactions.map((t) => ({
       date: t.date,
@@ -59,7 +77,9 @@ export function transactionsToJson({ transactions, range, settings }) {
       amount_paise: t.amount_paise,
       amount: rupees(t.amount_paise),
       category: t.category?.name || null,
-      payment_mode: t.payment_mode,
+      account: nameOf(t.account_id) || null,
+      to_account: nameOf(t.to_account_id) || null,
+      payment_mode: t.payment_mode || null,
       note: t.note || null,
       created_at: t.created_at,
     })),

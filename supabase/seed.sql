@@ -4,6 +4,9 @@
 -- user_id is null → visible to every user, editable by no one
 -- through the API.
 --
+-- Money moved between your own accounts (cash withdrawals, transfers in)
+-- is a transfer, not a category, since v2.1.
+--
 -- Colours: no two colours of the same type are alike (OKLab ΔE ≥ 8.5).
 -- Colours added in v1.5 and v1.6 also have at least 3:1 contrast on white
 -- and on the page background (#F1F0F6). Names are always shown
@@ -32,7 +35,6 @@ insert into public.categories (user_id, name, type, color) values
   (null, 'Loans & EMI',           'expense', '#971E03'),
   (null, 'Taxes & fees',          'expense', '#844761'),
   (null, 'Savings & investments', 'expense', '#176407'),
-  (null, 'Cash withdrawal',       'expense', '#8C0779'),
   (null, 'Other',                 'expense', '#7A7486'),
   -- Money in
   (null, 'Salary',                  'income', '#1F7A5C'),
@@ -48,6 +50,5 @@ insert into public.categories (user_id, name, type, color) values
   (null, 'Gift',                    'income', '#C9A227'),
   (null, 'Refund',                  'income', '#4C8C2B'),
   (null, 'Loan received',           'income', '#A10033'),
-  (null, 'Transfer in',             'income', '#7D2BA5'),
   (null, 'Other',                   'income', '#7A7486')
 on conflict (user_id, name, type) do nothing;
