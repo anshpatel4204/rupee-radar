@@ -42,7 +42,7 @@ function shareText(amount, total) {
   return `${Math.round(pct)}%`;
 }
 
-export function renderBreakdown(container, { rows, emptyText, onPick }) {
+export function renderBreakdown(container, { rows, emptyText, onPick, onToggle }) {
   if (!rows.length) {
     container.replaceChildren(
       el('div', { className: 'chart-empty' },
@@ -118,6 +118,7 @@ export function renderBreakdown(container, { rows, emptyText, onPick }) {
     });
     toggle.addEventListener('click', () => {
       const expand = toggle.getAttribute('aria-expanded') === 'false';
+      onToggle?.(expand); // before the list changes, so the page can measure the layout first
       [...list.children].slice(VISIBLE_ROWS).forEach((li) => { li.hidden = !expand; });
       toggle.setAttribute('aria-expanded', String(expand));
       toggle.textContent = expand

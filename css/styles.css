@@ -1228,6 +1228,12 @@ input:-webkit-autofill:focus-visible {
   margin-top: 2.25rem;
 }
 
+/* Every category shown: the chart keeps its height (set in dashboard.js)
+   instead of stretching to match the long list. */
+.insights.is-expanded {
+  align-items: start;
+}
+
 .panel {
   min-width: 0;
   padding: 1.25rem 1.25rem 1rem;
@@ -1352,7 +1358,7 @@ input:-webkit-autofill:focus-visible {
   grid-template-areas:
     "dot name amount share"
     ".   bar  bar    bar";
-  align-items: center;
+  align-items: baseline;
   gap: 0.4rem 0.6rem;
   width: 100%;
   padding: 0.55rem 0.6rem;
@@ -1371,6 +1377,9 @@ input:-webkit-autofill:focus-visible {
 
 .breakdown-dot {
   grid-area: dot;
+  align-self: start;
+  /* centred on the first line of the name */
+  margin-top: calc((1.3em - 10px) / 2);
   width: 10px;
   height: 10px;
   border-radius: 50%;
@@ -1379,10 +1388,9 @@ input:-webkit-autofill:focus-visible {
 
 .breakdown-name {
   grid-area: name;
-  overflow: hidden;
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.3;
+  overflow-wrap: break-word; /* long names wrap instead of being cut off */
 }
 
 .breakdown-amount {
