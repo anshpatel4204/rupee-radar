@@ -5,6 +5,7 @@ const COLUMNS = [
   'default_payment_mode',
   'default_expense_category_id',
   'default_income_category_id',
+  'default_account_id',
   'number_format',
   'date_format',
   'theme',

@@ -72,8 +72,12 @@ Chosen 6 Dec 2026, before budgets: budgets need spending to be right first, and 
 - [x] **Starting balances:** one per account plus the tracking start month, saved together; replaces the single starting balance
 - [x] **Your data moved over:** every user gets Cash and Bank account; cash-paid entries go to Cash, the rest to Bank account; the old starting balance goes to Bank account. Old Cash withdrawal and Transfer in entries become transfers, and those two categories are retired
 - [x] **Transfers** are listed on the dashboard and left out of money in, money out and each day's total
-- [ ] Pick the account when adding an entry (follows the payment mode), add and edit transfers, filter by account, default account on the profile
-- [ ] Polish, then run `v2.1_accounts.sql` on the live project and deploy
+- [x] **Account on every entry:** picked when adding or editing; it follows the payment mode (cash → Cash, a card account → card) and the other way round. Each row shows its account
+- [x] **Add and edit transfers:** Money out / Money in / Transfer in the same form, From and To accounts; a purchase can be turned into a transfer and back
+- [x] **Filters:** Transfers, and any one account (its entries and the transfers in and out of it); search results follow them
+- [x] **Default account** for new entries on the profile; Move money and "Show this account's transactions" on the Accounts page
+- [x] `v2.1_accounts.sql` run on the live project (6 Dec 2026)
+- [x] Final polish and visual review: light and dark, Hindi and Gujarati, phone and desktop
 
 ### v2.2: recurring payments and income
 - Rent, salary, subscriptions, EMIs: a rule with amount (fixed or varies), category, account, how often, start and end

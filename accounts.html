@@ -36,7 +36,13 @@
         <h1 class="page-title" data-i18n>Accounts</h1>
         <p class="page-lede" data-i18n>Where your money sits. Moving money between your own accounts, like an ATM withdrawal, is a transfer: not spending, not income.</p>
       </div>
-      <button type="button" class="btn btn-primary" id="add-account" data-i18n>Add account</button>
+      <div class="ledger-actions">
+        <a class="btn btn-ghost" id="move-money" href="index.html?new=transfer" hidden>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/></svg>
+          <span data-i18n>Move money</span>
+        </a>
+        <button type="button" class="btn btn-primary" id="add-account" data-i18n>Add account</button>
+      </div>
     </div>
 
     <section class="acct-hero" aria-labelledby="acct-total-caption">
@@ -108,6 +114,10 @@
           <legend data-i18n>Colour</legend>
           <div class="swatches" id="account-swatches"></div>
         </fieldset>
+
+        <p class="acct-entries-link" id="account-entries-wrap" hidden>
+          <a class="btn-text" id="account-entries" href="index.html" data-i18n>Show this account’s transactions</a>
+        </p>
 
         <p class="form-error" id="account-error" role="alert" hidden></p>
       </div>

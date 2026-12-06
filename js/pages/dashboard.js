@@ -4,7 +4,7 @@ import { getProfile } from '../services/profile.js?v=__ASSET_VERSION__';
 import { onPrefsChange } from '../prefs.js?v=__ASSET_VERSION__';
 import { listCategories, sortCategories } from '../services/categories.js?v=__ASSET_VERSION__';
 import { getSettings } from '../services/settings.js?v=__ASSET_VERSION__';
-import { listAccounts, openingTotal, accountName } from '../services/accounts.js?v=__ASSET_VERSION__';
+import { listAccounts, openingTotal, accountName, isCard, isSavings } from '../services/accounts.js?v=__ASSET_VERSION__';
 import { openStartingBalances } from '../ui/starting-balances.js?v=__ASSET_VERSION__';
 import {
   listTransactions,
@@ -38,9 +38,10 @@ import { el, $, setBusy, setFormError, showToast } from '../utils/dom.js?v=__ASS
 import { friendlyDbError as dbError } from '../utils/errors.js?v=__ASSET_VERSION__';
 import { t, tp, categoryName, currentLanguage, onLanguageChange } from '../i18n.js?v=__ASSET_VERSION__';
 
-// On this page a foreign-key error means the chosen category was deleted.
+// On this page a foreign-key error means the chosen category or account
+// was deleted.
 const friendlyDbError = (error) =>
-  dbError(error, { 23503: t('That category no longer exists. Reload the page and pick another one.') });
+  dbError(error, { 23503: t('That category or account no longer exists. Reload the page and pick another one.') });
 
 // i18n: English keys, translated where shown
 const PAYMENT_MODES = { upi: 'UPI', cash: 'Cash', card: 'Card', bank: 'Bank transfer' };
@@ -48,8 +49,9 @@ const modeName = (mode) => (PAYMENT_MODES[mode] ? t(PAYMENT_MODES[mode]) : '');
 
 const state = {
   month: initialMonth(),
-  typeFilter: 'all',
+  typeFilter: 'all', // all, income, expense, transfer
   categoryFilter: 'all',
+  accountFilter: 'all',
   categories: [],
   transactions: [],
   monthlyTotals: [], // [{ month, income_paise, expense_paise }] for carry forward
@@ -92,6 +94,7 @@ const ui = {
   addButton: $('#add-txn'),
   typeFilter: $('#type-filter'),
   categoryFilter: $('#category-filter'),
+  accountFilter: $('#account-filter'),
   ledgerBody: $('#ledger-body'),
   ledgerTitle: $('#ledger-title'),
   search: $('#search'),
@@ -109,7 +112,14 @@ const ui = {
   form: $('#txn-form'),
   dialogTitle: $('#txn-dialog-title'),
   category: $('#txn-category'),
+  fields: $('#txn-fields'),
+  txnAccount: $('#txn-account'),
+  accountLabel: $('#txn-account-label'),
+  toAccount: $('#txn-to-account'),
+  mode: $('#txn-mode'),
   modeLabel: $('#txn-mode-label'),
+  transferHint: $('#txn-transfer-hint'),
+  confirmDeleteText: $('#confirm-delete-text'),
   formError: $('#txn-error'),
   save: $('#save-txn'),
   deleteButton: $('#delete-txn'),
@@ -149,6 +159,10 @@ async function start(session) {
     state.categoryFilter = ui.categoryFilter.value;
     renderLedger();
   });
+  ui.accountFilter.addEventListener('change', () => {
+    state.accountFilter = ui.accountFilter.value;
+    renderLedger();
+  });
 
   // A new number format, date format, time zone or language from the
   // profile (loaded just now, or changed in another tab) redraws the page.
@@ -169,6 +183,7 @@ async function start(session) {
     state.categories = sortCategories(state.categories);
     ui.trendTableToggle.textContent = ui.trendTable.hidden ? t('Show as table') : t('Hide table');
     renderCategoryFilter();
+    renderAccountFilter();
     renderMonthNav();
     if (!state.loaded) return;
     renderSummary();
@@ -196,7 +211,24 @@ async function start(session) {
     return;
   }
   renderCategoryFilter();
+  applyLinkParams();
+  renderAccountFilter();
   await loadMonth();
+}
+
+// Links from the Accounts page: ?account=<id> shows that account's entries,
+// ?new=transfer opens the form ready for a transfer. Both are read once and
+// dropped from the address, so a reload doesn't repeat them.
+function applyLinkParams() {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has('account') && !url.searchParams.has('new')) return;
+  const account = url.searchParams.get('account');
+  if (account && state.accounts.some((a) => a.id === account)) state.accountFilter = account;
+  const openTransfer = url.searchParams.get('new') === 'transfer';
+  url.searchParams.delete('account');
+  url.searchParams.delete('new');
+  window.history.replaceState(null, '', url);
+  if (openTransfer) openDialog(null, { type: 'transfer' });
 }
 
 function initialMonth() {
@@ -427,8 +459,10 @@ function wireInsights() {
 function showCategoryTransactions(categoryId) {
   state.typeFilter = 'expense';
   state.categoryFilter = categoryId;
+  state.accountFilter = 'all'; // the chart counts every account
   ui.typeFilter.querySelector('input[value="expense"]').checked = true;
   renderCategoryFilter();
+  renderAccountFilter();
   renderLedger();
   const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   $('#ledger').scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
@@ -446,7 +480,42 @@ function renderCategoryFilter() {
     ...categoryOptions(visible, state.typeFilter === 'all'),
   );
   ui.categoryFilter.value = state.categoryFilter;
+  // Transfers have no category.
+  ui.categoryFilter.disabled = state.typeFilter === 'transfer';
 }
+
+// Every account, archived ones last (their old entries can still be shown).
+function renderAccountFilter() {
+  if (state.accountFilter !== 'all' && !state.accounts.some((a) => a.id === state.accountFilter)) state.accountFilter = 'all';
+  ui.accountFilter.replaceChildren(
+    el('option', { value: 'all', text: t('All accounts') }),
+    ...accountOptions(state.accounts),
+  );
+  ui.accountFilter.value = state.accountFilter;
+}
+
+// i18n: English keys, translated where shown
+const ACCOUNT_GROUPS = [
+  { title: 'Cash, bank and wallets', test: (a) => !isCard(a) && !isSavings(a) },
+  { title: 'Savings & investments', test: isSavings },
+  { title: 'Credit cards', test: isCard },
+];
+
+// <option>s for these accounts: open ones by kind (in groups when there is
+// more than one kind), then archived ones.
+function accountOptions(accounts) {
+  const option = (a) => el('option', { value: a.id, text: accountName(a) });
+  const open = accounts.filter((a) => !a.archived);
+  const archived = accounts.filter((a) => a.archived);
+  const groups = ACCOUNT_GROUPS
+    .map((g) => ({ title: t(g.title), items: open.filter(g.test) }))
+    .filter((g) => g.items.length);
+  if (archived.length) groups.push({ title: t('Archived'), items: archived });
+  if (groups.length === 1 && !archived.length) return groups[0].items.map(option);
+  return groups.map((g) => el('optgroup', { label: g.title }, g.items.map(option)));
+}
+
+const accountById = (id) => state.accounts.find((a) => a.id === id) || null;
 
 function categoryOptions(categories, groupByType) {
   const option = (c) => el('option', { value: c.id, text: categoryName(c) });
@@ -463,10 +532,12 @@ function isSearching() {
 
 function filteredTransactions() {
   const source = isSearching() ? state.search.results : state.transactions;
+  const account = state.accountFilter;
   return source.filter(
     (txn) =>
       (state.typeFilter === 'all' || txn.type === state.typeFilter) &&
-      (state.categoryFilter === 'all' || txn.category_id === state.categoryFilter),
+      (state.categoryFilter === 'all' || txn.category_id === state.categoryFilter) &&
+      (account === 'all' || txn.account_id === account || txn.to_account_id === account),
   );
 }
 
@@ -534,24 +605,25 @@ function renderLedger() {
   ui.ledgerBody.replaceChildren(...sections);
 }
 
-// A transfer between two of your own accounts: shown, but neither in nor out.
+// A transfer between two of your own accounts: neither in nor out.
 function renderTransferRow(txn) {
-  const byId = (id) => state.accounts.find((a) => a.id === id);
-  const from = accountName(byId(txn.account_id)) || '—';
-  const to = accountName(byId(txn.to_account_id)) || '—';
+  const from = accountName(accountById(txn.account_id)) || '—';
+  const to = accountName(accountById(txn.to_account_id)) || '—';
   const amount = formatPaise(txn.amount_paise);
   const icon = el('span', { className: 'txn-transfer-icon', 'aria-hidden': 'true' });
   icon.innerHTML = TRANSFER_ICON;
+  const details = t('Transfer from {from} to {to}, {amount}', { from, to, amount }) + (txn.note ? `, ${txn.note}` : '');
   return el('li', {},
-    el('div', {
+    el('button', {
+      type: 'button',
       className: 'txn-row is-transfer',
-      role: 'group',
-      'aria-label': t('Transfer from {from} to {to}, {amount}', { from, to, amount }) + (txn.note ? `, ${txn.note}` : ''),
+      'aria-label': t('{details}. Edit', { details }),
+      onclick: () => openDialog(txn),
     },
       icon,
       el('span', { className: 'txn-main' },
-        el('span', { className: 'txn-category' }, highlight(`${from} → ${to}`)),
-        txn.note ? el('span', { className: 'txn-note' }, highlight(txn.note)) : null,
+        el('span', { className: 'txn-category', text: `${from} → ${to}` }),
+        txn.note ? el('span', { className: 'txn-sub' }, el('span', { className: 'txn-note' }, highlight(txn.note))) : null,
       ),
       el('span', { className: 'txn-mode', text: t('Transfer') }),
       el('span', { className: 'txn-amount is-transfer', text: amount }),
@@ -570,18 +642,22 @@ function renderRow(txn) {
   if (/^#[0-9a-f]{6}$/i.test(category.color)) dot.style.setProperty('--dot', category.color);
 
   const amountLabel = `${txn.type === 'income' ? t('Money in') : t('Money out')} ${formatPaise(txn.amount_paise)}`;
+  const account = accountName(accountById(txn.account_id));
 
   return el('li', {},
     el('button', {
       type: 'button',
       className: 'txn-row',
-      'aria-label': t('{details}. Edit', { details: [name, txn.note, amountLabel, modeName(txn.payment_mode)].filter(Boolean).join(', ') }),
+      'aria-label': t('{details}. Edit', { details: [name, txn.note, amountLabel, modeName(txn.payment_mode), account].filter(Boolean).join(', ') }),
       onclick: () => openDialog(txn),
     },
       dot,
       el('span', { className: 'txn-main' },
         el('span', { className: 'txn-category' }, highlight(name)),
-        txn.note ? el('span', { className: 'txn-note' }, highlight(txn.note)) : null,
+        el('span', { className: 'txn-sub' },
+          account ? el('span', { className: 'txn-account', text: account }) : null,
+          txn.note ? el('span', { className: 'txn-note' }, highlight(txn.note)) : null,
+        ),
       ),
       el('span', { className: 'txn-mode', text: modeName(txn.payment_mode) }),
       el('span', { className: `txn-amount ${txn.type === 'income' ? 'is-in' : 'is-out'}`, text: formatSigned(txn.amount_paise, txn.type) }),
@@ -806,8 +882,10 @@ async function onExport(event) {
 function clearFilters() {
   state.typeFilter = 'all';
   state.categoryFilter = 'all';
+  state.accountFilter = 'all';
   ui.typeFilter.querySelector('input[value="all"]').checked = true;
   renderCategoryFilter();
+  renderAccountFilter();
   renderLedger();
 }
 
@@ -854,12 +932,10 @@ function wireDialog() {
   });
 
   ui.form.addEventListener('change', (event) => {
-    if (event.target.name === 'type') {
-      const type = event.target.value;
-      const keep = state.categories.find((c) => c.id === ui.category.value)?.type === type;
-      fillCategorySelect(type, keep ? ui.category.value : (state.editing ? null : defaultCategoryFor(type)));
-      updateModeLabel(type);
-    }
+    const { name } = event.target;
+    if (name === 'type') onTypeChange(event.target.value);
+    else if (name === 'account') onAccountChange();
+    else if (name === 'payment_mode') onModeChange();
   });
 
   ui.form.addEventListener('submit', onSave);
@@ -877,6 +953,64 @@ function wireDialog() {
   ui.confirmDeleteButton.addEventListener('click', onDelete);
 }
 
+function currentType() {
+  return ui.form.querySelector('input[name="type"]:checked').value;
+}
+
+function onTypeChange(type) {
+  if (type !== 'transfer') {
+    const keep = state.categories.find((c) => c.id === ui.category.value)?.type === type;
+    fillCategorySelect(type, keep ? ui.category.value : (state.editing ? null : defaultCategoryFor(type)));
+  }
+  showKind(type);
+  if (type === 'transfer') fillToSelect(ui.toAccount.value);
+  else syncModeToAccount();
+}
+
+// Money in / out: keep the payment mode in step with the account
+// (cash account → cash, card account → card).
+function onAccountChange() {
+  if (currentType() === 'transfer') fillToSelect(ui.toAccount.value);
+  else syncModeToAccount();
+}
+
+// And the account in step with the payment mode: paying in cash picks a
+// cash account, paying any other way moves off it.
+function onModeChange() {
+  const mode = ui.mode.value;
+  const current = accountById(ui.txnAccount.value);
+  let next = null;
+  if (mode === 'cash' && current?.type !== 'cash') next = openAccounts().find((a) => a.type === 'cash');
+  else if (mode !== 'cash' && current?.type === 'cash') next = nonCashDefault();
+  if (next) ui.txnAccount.value = next.id;
+}
+
+function syncModeToAccount() {
+  const account = accountById(ui.txnAccount.value);
+  if (!account) return;
+  if (account.type === 'cash') ui.mode.value = 'cash';
+  else if (account.type === 'credit_card') ui.mode.value = 'card';
+  else if (ui.mode.value === 'cash') ui.mode.value = 'upi';
+}
+
+// Show the fields for money in / out or for a transfer, with matching words.
+function showKind(type) {
+  const transfer = type === 'transfer';
+  ui.fields.dataset.kind = transfer ? 'transfer' : 'money';
+  ui.transferHint.hidden = !transfer;
+  ui.category.required = !transfer;
+  ui.accountLabel.textContent = transfer ? t('From') : type === 'income' ? t('Received in') : t('Paid from');
+  ui.modeLabel.textContent = type === 'income' ? t('Received via') : t('Paid with');
+  const editing = Boolean(state.editing);
+  ui.dialogTitle.textContent = editing
+    ? (transfer ? t('Edit transfer') : t('Edit transaction'))
+    : (transfer ? t('Add transfer') : t('Add transaction'));
+  ui.save.textContent = editing ? t('Save changes') : (transfer ? t('Add transfer') : t('Add transaction'));
+  const original = state.editing?.type === 'transfer';
+  ui.confirmDeleteText.textContent = original ? t('Delete this transfer? This can’t be undone.') : t('Delete this transaction? This can’t be undone.');
+  ui.confirmDeleteButton.textContent = original ? t('Delete transfer') : t('Delete transaction');
+}
+
 // The category picked for new transactions of this type on the profile page.
 function defaultCategoryFor(type) {
   const p = state.profile;
@@ -892,11 +1026,58 @@ function fillCategorySelect(type, selectedId) {
   ui.category.value = options.some((c) => c.id === selectedId) ? selectedId : '';
 }
 
-function updateModeLabel(type) {
-  ui.modeLabel.textContent = type === 'income' ? t('Received via') : t('Paid with');
+const openAccounts = () => state.accounts.filter((a) => !a.archived);
+
+// The account a new entry not paid in cash goes to: the default account
+// from the profile (unless it is cash), else the first bank account.
+function nonCashDefault() {
+  const open = openAccounts();
+  const preferred = open.find((a) => a.id === state.profile?.default_account_id);
+  if (preferred && preferred.type !== 'cash') return preferred;
+  return open.find((a) => a.type === 'bank') || open.find((a) => a.type !== 'cash') || null;
 }
 
-function openDialog(transaction) {
+// Account for a new entry: the profile's default account, else the one
+// that fits the payment mode.
+function defaultAccountFor(mode) {
+  const open = openAccounts();
+  const preferred = open.find((a) => a.id === state.profile?.default_account_id);
+  if (preferred) return preferred;
+  if (mode === 'cash') return open.find((a) => a.type === 'cash') || open[0] || null;
+  return nonCashDefault() || open[0] || null;
+}
+
+// The open accounts, plus the entry's own account if it was archived since.
+function fillAccountSelect(select, selectedId, exclude = null) {
+  const list = state.accounts.filter((a) => a.id !== exclude && (!a.archived || a.id === selectedId));
+  select.replaceChildren(...accountOptions(list));
+  if (list.some((a) => a.id === selectedId)) select.value = selectedId;
+  else select.selectedIndex = list.length ? 0 : -1;
+}
+
+// "To": every account but the one the money leaves. Keeps the current
+// choice when it still fits, else suggests the usual move: from a bank or
+// card to cash (a withdrawal), from cash to a bank (a deposit).
+function fillToSelect(selectedId) {
+  const fromId = ui.txnAccount.value;
+  const from = accountById(fromId);
+  const open = openAccounts().filter((a) => a.id !== fromId);
+  let pick = selectedId && selectedId !== fromId ? selectedId : null;
+  if (!pick) {
+    const usual = from?.type === 'cash'
+      ? open.find((a) => a.type === 'bank')
+      : open.find((a) => a.type === 'cash');
+    pick = (usual || open[0])?.id || null;
+  }
+  fillAccountSelect(ui.toAccount, pick, fromId);
+  if (!ui.toAccount.options.length) {
+    ui.toAccount.append(el('option', { value: '', disabled: true, text: t('No other account') }));
+    ui.toAccount.value = '';
+  }
+}
+
+// type: start a new entry as 'expense', 'income' or 'transfer'.
+function openDialog(transaction, { type: startType = 'expense' } = {}) {
   state.editing = transaction;
   const form = ui.form;
   form.reset();
@@ -905,28 +1086,34 @@ function openDialog(transaction) {
   setBusy(ui.save, false);
   setBusy(ui.confirmDeleteButton, false);
 
-  const type = transaction?.type || 'expense';
+  const type = transaction?.type || startType;
   form.querySelector(`input[name="type"][value="${type}"]`).checked = true;
-  fillCategorySelect(type, transaction ? transaction.category_id : defaultCategoryFor(type));
-  updateModeLabel(type);
+  const categoryType = type === 'transfer' ? 'expense' : type;
+  fillCategorySelect(categoryType, transaction ? transaction.category_id : defaultCategoryFor(categoryType));
 
   if (transaction) {
-    ui.dialogTitle.textContent = t('Edit transaction');
-    ui.save.textContent = t('Save changes');
     ui.deleteButton.hidden = false;
     form.amount.value = paiseToInput(transaction.amount_paise);
     form.date.value = transaction.date;
-    form.payment_mode.value = transaction.payment_mode;
     form.note.value = transaction.note || '';
+    fillAccountSelect(ui.txnAccount, transaction.account_id);
+    if (transaction.payment_mode) ui.mode.value = transaction.payment_mode;
+    else syncModeToAccount();
+    if (type === 'transfer') fillToSelect(transaction.to_account_id);
   } else {
-    ui.dialogTitle.textContent = t('Add transaction');
-    ui.save.textContent = t('Add transaction');
     ui.deleteButton.hidden = true;
     // Default the date to today, or the 1st when looking at another month.
     form.date.value = state.month === currentMonthKey() ? todayISO() : `${state.month}-01`;
-    // Defaults chosen on the profile page.
-    if (state.profile?.default_payment_mode) form.payment_mode.value = state.profile.default_payment_mode;
+    // Defaults chosen on the profile page; the account follows the payment
+    // mode unless a default account was picked, and the other way round.
+    const mode = state.profile?.default_payment_mode || null;
+    const account = defaultAccountFor(mode);
+    fillAccountSelect(ui.txnAccount, account?.id);
+    if (mode) ui.mode.value = mode;
+    else syncModeToAccount();
+    if (type === 'transfer') fillToSelect(null);
   }
+  showKind(type);
 
   if (state.categories.length === 0) {
     setFormError(ui.formError, t('No categories found. Run supabase/seed.sql in your Supabase project, then reload.'));
@@ -938,21 +1125,48 @@ function openDialog(transaction) {
 
 function readForm() {
   const form = ui.form;
-  const type = form.querySelector('input[name="type"]:checked').value;
+  const type = currentType();
   const amount = parseRupeesToPaise(form.amount.value);
   const date = form.date.value;
-  const category_id = ui.category.value;
   const note = form.note.value.trim();
+  const accountId = ui.txnAccount.value;
 
   if (amount === null) return { error: t('Enter an amount greater than ₹0, like 250 or 1,299.50.'), field: form.amount };
+
+  if (type === 'transfer') {
+    const toId = ui.toAccount.value;
+    if (!accountId) return { error: t('Pick the account the money leaves.'), field: ui.txnAccount };
+    if (!toId) {
+      return { error: t('Add a second account on the Accounts page to move money between them.'), field: ui.toAccount };
+    }
+    if (toId === accountId) return { error: t('Pick two different accounts.'), field: ui.toAccount };
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: t('Pick a date.'), field: form.date };
+    return {
+      data: {
+        type,
+        amount_paise: amount,
+        account_id: accountId,
+        to_account_id: toId,
+        category_id: null,
+        payment_mode: null,
+        date,
+        note: note || null,
+      },
+    };
+  }
+
+  const category_id = ui.category.value;
   if (!category_id) return { error: t('Pick a category.'), field: ui.category };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: t('Pick a date.'), field: form.date };
+  if (!accountId) return { error: t('Pick an account.'), field: ui.txnAccount };
 
   return {
     data: {
       type,
       amount_paise: amount,
       category_id,
+      account_id: accountId,
+      to_account_id: null,
       date,
       payment_mode: form.payment_mode.value,
       note: note || null,
@@ -973,9 +1187,9 @@ async function onSave(event) {
 
   const editing = state.editing;
   setBusy(ui.save, true, editing ? t('Saving…') : t('Adding…'));
+  let saved;
   try {
-    if (editing) await updateTransaction(editing.id, data);
-    else await createTransaction(data);
+    saved = editing ? await updateTransaction(editing.id, data) : await createTransaction(data);
   } catch (err) {
     console.error(err);
     setBusy(ui.save, false);
@@ -984,14 +1198,30 @@ async function onSave(event) {
   }
 
   ui.dialog.close();
-  const otherMonth = !data.date.startsWith(state.month);
-  showToast(
-    otherMonth
-      ? (editing ? t('Changes saved to {month}', { month: formatMonth(data.date.slice(0, 7)) })
-        : t('Transaction added to {month}', { month: formatMonth(data.date.slice(0, 7)) }))
-      : (editing ? t('Changes saved') : t('Transaction added')),
-  );
+  if (editing) replaceLocal(editing.id, saved);
+  const month = formatMonth(data.date.slice(0, 7));
+  const transfer = data.type === 'transfer';
+  let message;
+  if (data.date.startsWith(state.month)) {
+    message = editing ? t('Changes saved') : transfer ? t('Transfer added') : t('Transaction added');
+  } else if (editing) {
+    message = t('Changes saved to {month}', { month });
+  } else {
+    message = transfer ? t('Transfer added to {month}', { month }) : t('Transaction added to {month}', { month });
+  }
+  showToast(message);
   await refreshAfterChange();
+}
+
+// Show an edit or a delete in the list straight away, so the row can't be
+// opened again with its old values while the month reloads.
+function replaceLocal(id, row) {
+  const swap = (list) => list
+    .map((txn) => (txn.id === id ? row : txn))
+    .filter((txn) => txn && (list !== state.transactions || txn.date.startsWith(state.month)));
+  state.transactions = swap(state.transactions);
+  if (isSearching()) state.search = { ...state.search, results: swap(state.search.results) };
+  renderLedger();
 }
 
 async function onDelete() {
@@ -1007,6 +1237,7 @@ async function onDelete() {
     return;
   }
   ui.dialog.close();
-  showToast(t('Transaction deleted'));
+  replaceLocal(editing.id, null);
+  showToast(editing.type === 'transfer' ? t('Transfer deleted') : t('Transaction deleted'));
   await refreshAfterChange();
 }

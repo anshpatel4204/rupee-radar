@@ -254,6 +254,16 @@ button, input, select {
   background: var(--surface);
 }
 
+/* Links styled as buttons look like the buttons beside them. */
+a.btn {
+  text-decoration: none;
+}
+
+a.btn-ghost,
+a.btn-ghost:hover {
+  color: var(--ink);
+}
+
 .btn-ghost:hover:not(:disabled) {
   border-color: var(--ink-soft);
 }
@@ -461,6 +471,49 @@ button, input, select {
 .segmented-fill .seg-in input:checked + span {
   background: var(--income);
   color: var(--on-accent);
+}
+
+.segmented-fill .seg-move input:checked + span {
+  background: var(--lavender);
+  color: var(--on-accent);
+}
+
+/* Fields of the add / edit dialog. Money in / out:
+     category | date
+     account  | payment mode
+   Transfer (the account field is "From"):
+     from | to
+     date |                                          */
+.txn-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "category date"
+    "account mode";
+  gap: 1rem;
+}
+
+.txn-fields[data-kind="transfer"] {
+  grid-template-areas:
+    "account to"
+    "date .";
+}
+
+.txn-f-category { grid-area: category; }
+.txn-f-date { grid-area: date; }
+.txn-f-account { grid-area: account; }
+.txn-f-to { grid-area: to; }
+.txn-f-mode { grid-area: mode; }
+
+.txn-fields[data-kind="money"] .txn-f-to,
+.txn-fields[data-kind="transfer"] .txn-f-category,
+.txn-fields[data-kind="transfer"] .txn-f-mode {
+  display: none;
+}
+
+.stack > .txn-transfer-hint {
+  margin-top: 0.6rem;
+  padding-inline: 0.25rem;
 }
 
 /* ==========================================================================
@@ -882,6 +935,7 @@ body[data-auth="pending"] .account {
 .flow-carry dd.is-negative { color: var(--expense); }
 .flow-in dd { color: var(--income); }
 .flow-out dd { color: var(--expense); }
+.flow-out dd.is-zero { color: var(--ink); }
 
 .meter {
   height: 8px;
@@ -964,12 +1018,17 @@ body[data-auth="pending"] .account {
   letter-spacing: -0.015em;
 }
 
+/* Search on its own line, the filters under it. */
 .toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
   margin: 1.5rem 0 0.5rem;
+}
+
+.toolbar .search-field {
+  flex-basis: 100%;
 }
 
 .select-inline select {
@@ -1063,6 +1122,34 @@ body[data-auth="pending"] .account {
   white-space: nowrap;
 }
 
+/* Second line of a row: the account, then the note */
+.txn-sub {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.txn-account {
+  flex: none;
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.txn-sub .txn-note {
+  min-width: 0;
+}
+
+.txn-account + .txn-note {
+  padding-left: 0.5rem;
+  border-left: 1px solid var(--rule-strong);
+}
+
 .txn-mode {
   padding: 0.1rem 0.55rem;
   border: 1px solid var(--rule-strong);
@@ -1084,13 +1171,6 @@ body[data-auth="pending"] .account {
 .txn-amount.is-out { color: var(--ink); }
 
 /* Transfers between your own accounts: neither in nor out */
-.txn-row.is-transfer {
-  cursor: default;
-}
-
-.txn-row.is-transfer:hover {
-  background: none;
-}
 
 .txn-transfer-icon {
   display: inline-grid;
@@ -1310,6 +1390,15 @@ body[data-auth="pending"] .account {
 
   .field-row {
     grid-template-columns: 1fr;
+  }
+
+  .txn-fields {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "category" "date" "account" "mode";
+  }
+
+  .txn-fields[data-kind="transfer"] {
+    grid-template-areas: "account" "to" "date";
   }
 
   .sheet {
@@ -2417,7 +2506,7 @@ mark {
 
 .defaults-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem 1rem;
 }
 
@@ -3119,6 +3208,10 @@ html[data-lang-loading] body {
   color: var(--ink-soft);
   font-size: 0.8125rem;
   font-weight: 500;
+}
+
+.acct-entries-link {
+  margin-bottom: 0;
 }
 
 .opening-total {
