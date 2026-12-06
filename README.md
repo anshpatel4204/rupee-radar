@@ -13,6 +13,8 @@ A personal budget tracker built with plain HTML, CSS and JavaScript (ES modules)
 | v1.2 | Custom categories | ✅ Built |
 | v1.3 | Spending by category, 12-month trend | ✅ Built |
 | v1.4 | Search across all months, export to CSV / JSON | ✅ Built |
+| v1.5 | 22 built-in money-out categories | ✅ Built |
+| v1.6 | 15 built-in money-in categories | ✅ Built |
 
 Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 
@@ -27,6 +29,7 @@ Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 - Starting balance: the money you had when you started tracking (can be negative)
 - Balance (brought forward + money in − money out), and how much of the month's income is spent
 - Filter by type and category
+- Built-in categories, each with its own colour. Money out (22): Food, Groceries, Transport, Fuel & vehicle, Travel, Rent, Household, Bills, Subscriptions, Shopping, Personal care, Health, Insurance, Education, Entertainment, Family & pets, Gifts & donations, Loans & EMI, Taxes & fees, Savings & investments, Cash withdrawal, Other. Money in (15): Salary, Bonus & commission, Freelance, Interest, Investment returns, Rental income, Pension, Scholarships & grants, Pocket money, Alimony & child support, Gift, Refund, Loan received, Transfer in, Other
 - Categories page: add your own categories with a name and colour, rename or recolour them, and see how many transactions use each
 - Deleting a category that's in use moves its transactions to another category of the same type first, in one database transaction
 - **Where your money went:** the month's money out ranked by category, with each category's amount, share and bar, plus a colour strip of the split. Click a category to see its transactions
@@ -76,7 +79,7 @@ rupee-radar/
 4. Open **SQL Editor → New query**, paste [`supabase/schema.sql`](supabase/schema.sql) and click **Run**.
 5. Run [`supabase/seed.sql`](supabase/seed.sql) the same way to add the default categories.
 
-**Already set up with an earlier version?** Don't rerun `schema.sql`. Run the files in [`supabase/migrations/`](supabase/migrations/) that are newer than your setup, in order. Coming from v1.0, that's `v1.1_user_settings.sql`, `v1.2_categories.sql`, then `v1.4_search.sql`.
+**Already set up with an earlier version?** Don't rerun `schema.sql`. Run the files in [`supabase/migrations/`](supabase/migrations/) that are newer than your setup, in order. Coming from v1.0, that's `v1.1_user_settings.sql`, `v1.2_categories.sql`, `v1.4_search.sql`, `v1.5_more_categories.sql`, then `v1.6_more_income_categories.sql`.
 
 Free projects pause after a week with no database activity. Using the app regularly keeps it awake; a paused project can be resumed from the dashboard with its data intact.
 

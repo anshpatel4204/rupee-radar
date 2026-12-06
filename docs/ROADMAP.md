@@ -41,11 +41,21 @@ Ship each step, use it for real, then move on.
 - [x] Export this month or everything as CSV (Excel-ready: UTF-8 BOM, CRLF, formula injection neutralised) or JSON (exact paise, starting balance)
 - [x] Everything export fetches page by page, so it isn't capped at Supabase's 1,000-row limit
 
+### v1.5: more built-in categories ✅
+- [x] 12 new built-in money-out categories, chosen by comparing 12 budget apps (Paytm, Jupiter, Walnut, Wallet, Monarch, PocketSmith, Monzo, Wise, Plum, Lunch Money, Money Lover, Monefy): Groceries, Fuel & vehicle, Travel, Household, Personal care, Insurance, Family & pets, Gifts & donations, Loans & EMI, Taxes & fees, Savings & investments, Cash withdrawal
+- [x] Each of the 22 money-out categories has its own colour (no two closer than OKLab ΔE 8.5); Subscriptions moved off the grey it shared with Other
+- [x] Migration merges a user's own category into a built-in with the same name, so no name is listed twice
+
+### v1.6: more built-in money-in categories ✅
+- [x] 9 new built-in money-in categories from the same comparison (Monarch, PocketSmith, Money Lover, Spiir, Jenius, Plaid, Cashify, Vertex42, MISA, ANZ): Bonus & commission, Investment returns, Rental income, Pension, Scholarships & grants, Pocket money, Alimony & child support, Loan received, Transfer in
+- [x] Each of the 15 money-in categories has its own colour (no two closer than OKLab ΔE 8.6)
+
 **v1 is complete.** Before calling it done in daily use: log a full real month, check the totals against your own count, and export once.
 
 ## v2
 - Monthly budget limit per category, with an alert when you overspend
 - Multiple accounts / wallets (cash, bank, UPI wallet) and transfers between them
+- Once accounts exist, decide whether Cash withdrawal, Savings & investments and Transfer in become transfers (money moving between your own accounts), and whether Loan received becomes a debt, instead of counting as spending or income
 
 ## v3
 - Recurring transactions (rent, subscriptions, salary)

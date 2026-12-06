@@ -310,10 +310,12 @@ function renderInsights() {
   const rows = expenseByCategory(state.transactions);
   const spent = rows.reduce((sum, r) => sum + r.amount, 0);
   ui.breakdownSub.textContent = spent ? `${formatPaise(spent)} out in ${monthName}` : monthName;
+  setBreakdownExpanded(false);
   renderBreakdown(ui.breakdown, {
     rows,
     emptyText: `No money out in ${monthName} yet. Once you add some, you'll see which categories it went to.`,
     onPick: showCategoryTransactions,
+    onToggle: setBreakdownExpanded,
   });
 
   const months = trendMonths();
@@ -325,6 +327,13 @@ function renderInsights() {
     (top.expense > 0 ? ` Highest money out: ${formatMonth(top.key)}, ${rupeesCompact(top.expense)}.` : '');
   drawTrend();
   if (!ui.trendTable.hidden) renderTrendTable(ui.trendTable, months);
+}
+
+// Showing every category makes the breakdown much taller than the chart.
+// Keep the chart at the height it had instead of stretching it to match.
+function setBreakdownExpanded(expanded) {
+  ui.trend.style.height = expanded ? `${ui.trend.offsetHeight}px` : '';
+  ui.insights.classList.toggle('is-expanded', expanded);
 }
 
 function drawTrend() {
