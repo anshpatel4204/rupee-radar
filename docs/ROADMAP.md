@@ -53,7 +53,19 @@ Ship each step, use it for real, then move on.
 **v1 is complete.** Before calling it done in daily use: log a full real month, check the totals against your own count, and export once.
 
 ## v2
+
+### v2.0: profile
+Opened from an avatar menu in the header (Profile, Sign out). Scope chosen after comparing the profile and settings pages of Monarch, YNAB, Money Lover, Money Manager, Wallet, Finly, Fold, Monize, Lunch Money and Expensify.
+- [ ] **You:** name (shown in the header and a greeting; asked at sign-up too), avatar, member since, small stats (transactions logged, months tracked)
+- [ ] **Sign-in & security:** change email (confirmation link), change password (asks for the current one), sign out everywhere
+- [ ] **Preferences:** number format (Indian / international), date format, light / dark / device theme, language, timezone, starting balance + tracking since (moved from the dashboard), default payment mode and category for new transactions
+- [ ] **Notifications:** daily "log your spending" reminder
+- [ ] **Your data:** export everything, start fresh (delete transactions, keep the account), delete account permanently
+
+### v2.1: budgets
 - Monthly budget limit per category, with an alert when you overspend
+
+### v2.2: accounts
 - Multiple accounts / wallets (cash, bank, UPI wallet) and transfers between them
 - Once accounts exist, decide whether Cash withdrawal, Savings & investments and Transfer in become transfers (money moving between your own accounts), and whether Loan received becomes a debt, instead of counting as spending or income
 
@@ -68,3 +80,15 @@ Ship each step, use it for real, then move on.
 ## v5
 - Import bank statement CSV
 - Auto-categorise transactions from their description
+
+## Later versions (backlog)
+Deferred on purpose. Review this list at the start of every main version and pick what goes in.
+- Two-step verification (authenticator app + backup codes); v4 already lists it, could come sooner
+- App lock / passcode
+- Privacy mode (hide or blur amounts)
+- Month start day (e.g. a month that runs from payday)
+- First day of week
+- Weekly summary email
+- Restore from a Rupee Radar backup (bank statement import is v5)
+- More currencies
+- List of signed-in devices
