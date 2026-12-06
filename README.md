@@ -15,7 +15,7 @@ A personal budget tracker built with plain HTML, CSS and JavaScript (ES modules)
 | v1.4 | Search across all months, export to CSV / JSON | ✅ Built |
 | v1.5 | 22 built-in money-out categories | ✅ Built |
 | v1.6 | 15 built-in money-in categories | ✅ Built |
-| v2.0 | Profile: name, security, defaults, your data (display preferences and languages coming next) | 🚧 In progress |
+| v2.0 | Profile: name, security, defaults, display & region (theme, number and date format, time zone), your data (languages coming next) | 🚧 In progress |
 
 Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 
@@ -37,7 +37,7 @@ Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 - **Last 12 months:** money in and money out as two lines. Hover or use the arrow keys to read any month, click to open it, or show the same numbers as a table
 - **Search** notes, category names and amounts across every month (press `/` to jump to it). Matches are highlighted, and the type / category filters still apply
 - **Export** a month or everything as CSV (opens in Excel / Google Sheets) or JSON (full backup with your starting balance). Files are made in the browser; nothing is uploaded
-- **Profile** (avatar menu, top right): your name and initials avatar, member since and stats; change email or password (asks for your current password; a new password signs out your other devices); sign out everywhere; starting balance; defaults for new transactions (payment mode, money-out and money-in category); export everything; start fresh (delete all transactions, keep the account); delete account permanently
+- **Profile** (avatar menu, top right): your name and initials avatar, member since and stats; change email or password (asks for your current password; a new password signs out your other devices); sign out everywhere; starting balance; defaults for new transactions (payment mode, money-out and money-in category); display & region (light, dark or match-device theme; Indian or international number grouping; date format; time zone); export everything; start fresh (delete all transactions, keep the account); delete account permanently
 - Each user sees only their own data (Postgres Row Level Security)
 
 ## Project structure
@@ -46,7 +46,7 @@ Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 rupee-radar/
 ├── index.html               Dashboard (signed-in only)
 ├── categories.html          Manage categories (signed-in only)
-├── profile.html             Profile, security, defaults, your data (signed-in only)
+├── profile.html             Profile, security, defaults, display, your data (signed-in only)
 ├── login.html
 ├── register.html
 ├── forgot-password.html
@@ -57,6 +57,8 @@ rupee-radar/
 │   ├── config.js            Supabase URL + publishable key
 │   ├── supabaseClient.js
 │   ├── auth.js              Route guards, sign out, auth error messages
+│   ├── theme-init.js        Puts the saved theme on the page before it paints (plain script)
+│   ├── prefs.js             Display preferences: theme, number / date format, time zone
 │   ├── services/            Database calls (categories, transactions, settings, profile)
 │   ├── ui/                  Shared pieces of the page (account menu)
 │   ├── charts/              Category breakdown and 12-month trend (SVG, no chart library)

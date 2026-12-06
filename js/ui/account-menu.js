@@ -3,6 +3,7 @@
 
 import { signOut } from '../auth.js?v=__ASSET_VERSION__';
 import { getProfile } from '../services/profile.js?v=__ASSET_VERSION__';
+import { applyPrefs } from '../prefs.js?v=__ASSET_VERSION__';
 import { el } from '../utils/dom.js?v=__ASSET_VERSION__';
 import {
   displayNameOf,
@@ -123,9 +124,12 @@ export function mountAccountMenu(container, user, { profile, current } = {}) {
 
   render();
 
-  // Refresh the name from the database (it may have changed on another device).
+  // Refresh the name and display preferences from the database (they may
+  // have changed on another device). Every signed-in page mounts this menu,
+  // so this is where saved preferences reach each page.
   Promise.resolve(profile ?? getProfile())
     .then((p) => {
+      if (p) applyPrefs(p);
       const fresh = displayNameOf(p, user);
       cacheName(user.id, fresh);
       if (fresh !== name) {

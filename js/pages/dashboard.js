@@ -1,6 +1,7 @@
 import { requireAuth } from '../auth.js?v=__ASSET_VERSION__';
 import { mountAccountMenu } from '../ui/account-menu.js?v=__ASSET_VERSION__';
 import { getProfile } from '../services/profile.js?v=__ASSET_VERSION__';
+import { onPrefsChange } from '../prefs.js?v=__ASSET_VERSION__';
 import { listCategories } from '../services/categories.js?v=__ASSET_VERSION__';
 import { getSettings, saveSettings } from '../services/settings.js?v=__ASSET_VERSION__';
 import {
@@ -51,6 +52,7 @@ const state = {
   userId: null,
   editing: null, // transaction being edited, or null when adding
   loadToken: 0,
+  loaded: false, // true once the first month has been shown
   // Search across all months. results is null when not searching.
   search: { query: '', results: null, truncated: false, token: 0 },
 };
@@ -145,6 +147,21 @@ async function start(session) {
     renderLedger();
   });
 
+  // A new number format, date format, time zone or language from the
+  // profile (loaded just now, or changed in another tab) redraws the page.
+  onPrefsChange((prefs, changed) => {
+    const onCurrentMonth = !new URLSearchParams(window.location.search).has('month');
+    if (changed.includes('timezone') && onCurrentMonth && state.month !== currentMonthKey()) {
+      goToMonth(currentMonthKey()); // "today" moved to another month
+      return;
+    }
+    renderMonthNav();
+    if (!state.loaded) return;
+    renderSummary();
+    renderInsights();
+    renderLedger();
+  });
+
   ui.addButton.addEventListener('click', () => openDialog(null));
   wireDialog();
   wireOpeningDialog();
@@ -195,6 +212,7 @@ async function loadMonth() {
     if (token !== state.loadToken) return; // a newer month was requested
     state.transactions = transactions;
     state.monthlyTotals = monthlyTotals;
+    state.loaded = true;
     renderSummary();
     renderInsights();
     renderLedger();

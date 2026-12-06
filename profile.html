@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&display=swap">
+  <script src="js/theme-init.js?v=__ASSET_VERSION__"></script>
   <link rel="stylesheet" href="css/styles.css?v=__ASSET_VERSION__">
   <script type="module" src="js/pages/profile.js?v=__ASSET_VERSION__"></script>
 </head>
@@ -64,6 +65,86 @@
         </div>
         <p class="form-error settings-error" id="name-error" role="alert" hidden></p>
       </form>
+    </section>
+
+    <section class="settings-group" aria-labelledby="display-title">
+      <h2 class="settings-title" id="display-title">Display &amp; region</h2>
+      <div class="settings-row settings-row-wide">
+        <div class="settings-label">
+          <h3 class="settings-name" id="theme-title">Theme</h3>
+          <p class="settings-hint" id="theme-hint">Match device follows your phone or computer, so it turns dark when they do.</p>
+        </div>
+        <div class="theme-picker" id="theme-picker" role="radiogroup" aria-labelledby="theme-title" aria-describedby="theme-hint">
+          <label class="theme-option">
+            <input type="radio" name="theme" value="light">
+            <span class="theme-preview tp-light" aria-hidden="true">
+              <span class="tp-bar"><span class="tp-dot"></span><span class="tp-nav"></span></span>
+              <span class="tp-card"><span class="tp-line"></span><span class="tp-line tp-short"></span><span class="tp-amounts"><span class="tp-in"></span><span class="tp-out"></span></span></span>
+            </span>
+            <span class="theme-option-name">Light</span>
+          </label>
+          <label class="theme-option">
+            <input type="radio" name="theme" value="dark">
+            <span class="theme-preview tp-dark" aria-hidden="true">
+              <span class="tp-bar"><span class="tp-dot"></span><span class="tp-nav"></span></span>
+              <span class="tp-card"><span class="tp-line"></span><span class="tp-line tp-short"></span><span class="tp-amounts"><span class="tp-in"></span><span class="tp-out"></span></span></span>
+            </span>
+            <span class="theme-option-name">Dark</span>
+          </label>
+          <label class="theme-option">
+            <input type="radio" name="theme" value="system">
+            <span class="theme-preview-split" aria-hidden="true">
+              <span class="theme-preview tp-light" aria-hidden="true">
+              <span class="tp-bar"><span class="tp-dot"></span><span class="tp-nav"></span></span>
+              <span class="tp-card"><span class="tp-line"></span><span class="tp-line tp-short"></span><span class="tp-amounts"><span class="tp-in"></span><span class="tp-out"></span></span></span>
+            </span>
+              <span class="theme-preview tp-dark" aria-hidden="true">
+              <span class="tp-bar"><span class="tp-dot"></span><span class="tp-nav"></span></span>
+              <span class="tp-card"><span class="tp-line"></span><span class="tp-line tp-short"></span><span class="tp-amounts"><span class="tp-in"></span><span class="tp-out"></span></span></span>
+            </span>
+            </span>
+            <span class="theme-option-name">Match device</span>
+          </label>
+        </div>
+      </div>
+      <div class="settings-row">
+        <div class="settings-label">
+          <label class="settings-name" for="pref-number">Numbers</label>
+          <p class="settings-hint" id="pref-number-hint">How amounts are grouped everywhere in the app.</p>
+        </div>
+        <div class="settings-control">
+          <select class="settings-select" id="pref-number" name="number_format" aria-describedby="pref-number-hint">
+            <option value="indian">Indian (lakh, crore)</option>
+            <option value="international">International (thousand, million)</option>
+          </select>
+        </div>
+      </div>
+      <div class="settings-row">
+        <div class="settings-label">
+          <label class="settings-name" for="pref-date">Dates</label>
+          <p class="settings-hint" id="pref-date-hint">Used for the days in your transaction list. Downloads always use <span class="nowrap">year-month-day</span>.</p>
+        </div>
+        <div class="settings-control">
+          <select class="settings-select" id="pref-date" name="date_format" aria-describedby="pref-date-hint">
+            <option value="d_mon_yyyy">4 Dec 2026</option>
+            <option value="dd_mm_yyyy">04/12/2026 (day/month/year)</option>
+            <option value="yyyy_mm_dd">2026-12-04 (year-month-day)</option>
+          </select>
+        </div>
+      </div>
+      <div class="settings-row">
+        <div class="settings-label">
+          <label class="settings-name" for="pref-timezone">Time zone</label>
+          <p class="settings-hint" id="pref-timezone-hint">Decides when your day and month begin, for “Today” and this month’s totals.</p>
+          <p class="settings-hint tz-suggest" id="tz-suggest" hidden>
+            <span id="tz-suggest-text"></span>
+            <button type="button" class="btn-text" id="tz-use-device">Use it</button>
+          </p>
+        </div>
+        <div class="settings-control">
+          <select class="settings-select" id="pref-timezone" name="timezone" aria-describedby="pref-timezone-hint"></select>
+        </div>
+      </div>
     </section>
 
     <section class="settings-group" aria-labelledby="security-title">

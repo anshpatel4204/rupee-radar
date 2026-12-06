@@ -59,7 +59,7 @@ Opened from an avatar menu in the header (Profile, Sign out). Scope chosen after
 - [x] **You:** name (shown in the header; asked at sign-up too), initials avatar in a colour circle, member since, small stats (transactions logged, months tracked)
 - [x] **Sign-in & security:** change email (confirmation link), change password (asks for the current one; signs out other devices), sign out everywhere. Plain "Sign out" now signs out only this device
 - [x] **Money:** starting balance + tracking since (the dashboard keeps its shortcut), default payment mode and money-out / money-in category for new transactions
-- [ ] **Preferences:** number format (Indian / international), date format, light / dark / device theme, timezone
+- [x] **Display & region:** light / dark / match-device theme (with live previews, no flash on load), number format (Indian ₹12,34,567 / international ₹1,234,567, also on chart axes), date format (4 Dec 2026 / 04/12/2026 / 2026-12-04), time zone (decides "today" and the current month; offers the device's zone when it differs). Saved to the profile so they follow you to every device; exports stay ISO
 - [ ] **Languages:** English, Hindi, Gujarati
 - [x] **Your data:** export everything, start fresh (delete transactions, keep the account), delete account permanently (both ask for your password)
 

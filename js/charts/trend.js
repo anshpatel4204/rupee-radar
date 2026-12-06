@@ -8,7 +8,7 @@
 // money in #008C7A (teal), money out #D9483B (red-orange).
 
 import { el } from '../utils/dom.js?v=__ASSET_VERSION__';
-import { formatPaise, formatMonth } from '../utils/format.js?v=__ASSET_VERSION__';
+import { formatPaise, formatMonth, formatMonthShort, formatCompactPaise } from '../utils/format.js?v=__ASSET_VERSION__';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const SERIES = [
@@ -16,8 +16,6 @@ const SERIES = [
   { key: 'expense', label: 'Money out', className: 'line-out' },
 ];
 
-const compact = new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 1 });
-const monthShort = new Intl.DateTimeFormat('en-IN', { month: 'short' });
 const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 let animatedOnce = false;
@@ -28,8 +26,9 @@ function svg(tag, attrs = {}) {
   return node;
 }
 
+// ₹50K / ₹1.5L (Indian) or ₹150K / ₹2M (international), from the profile
 export function rupeesCompact(paise) {
-  return `₹${compact.format(Math.round(paise / 100))}`;
+  return formatCompactPaise(paise);
 }
 
 // A round axis maximum with ~4 steps: 0 / 10K / 20K / 30K / 40K
@@ -43,8 +42,7 @@ function niceScale(maxValue) {
 }
 
 function monthName(key) {
-  const [y, m] = key.split('-').map(Number);
-  return monthShort.format(new Date(y, m - 1, 1));
+  return formatMonthShort(key);
 }
 
 const yearOf = (key) => `’${key.slice(2, 4)}`;

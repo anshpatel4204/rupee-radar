@@ -14,7 +14,20 @@ import { listAllTransactions } from '../services/transactions.js?v=__ASSET_VERSI
 import { mountAccountMenu, avatar } from '../ui/account-menu.js?v=__ASSET_VERSION__';
 import { displayNameOf, cacheName } from '../utils/person.js?v=__ASSET_VERSION__';
 import {
+  getPrefs,
+  applyPrefs,
+  onPrefsChange,
+  listTimeZones,
+  utcOffsetLabel,
+  cityOf,
+  regionOf,
+  deviceTimeZone,
+} from '../prefs.js?v=__ASSET_VERSION__';
+import {
   formatPaise,
+  formatPaiseAs,
+  formatCount,
+  formatDate,
   formatMonth,
   currentMonthKey,
   isValidMonthKey,
@@ -55,7 +68,35 @@ const ui = {
   defaultExpense: $('#default-expense'),
   defaultIncome: $('#default-income'),
   freshHint: $('#fresh-hint'),
+  themePicker: $('#theme-picker'),
+  prefNumber: $('#pref-number'),
+  prefDate: $('#pref-date'),
+  prefTimezone: $('#pref-timezone'),
+  tzSuggest: $('#tz-suggest'),
+  tzSuggestText: $('#tz-suggest-text'),
+  tzUseDevice: $('#tz-use-device'),
 };
+
+// Display & region (declared before the top-level await below uses them)
+const REGION_NAMES = {
+  Africa: 'Africa',
+  America: 'Americas',
+  Antarctica: 'Antarctica',
+  Arctic: 'Arctic',
+  Asia: 'Asia',
+  Atlantic: 'Atlantic Ocean',
+  Australia: 'Australia',
+  Europe: 'Europe',
+  Indian: 'Indian Ocean',
+  Pacific: 'Pacific',
+  Other: 'Other',
+};
+
+const EXAMPLE_PAISE = 123_456_700; // ₹12,34,567.00
+
+let zonesBuilt = false;
+// One save in flight per preference; only the newest result counts.
+const prefSaves = {};
 
 initPasswordToggles();
 
@@ -73,6 +114,8 @@ async function start(session) {
   renderPendingEmail();
 
   wireName();
+  wirePreferences();
+  renderPreferences();
   wireEmail();
   wirePassword();
   wireSignOutEverywhere();
@@ -104,6 +147,14 @@ async function start(session) {
   renderStats();
   renderOpening();
   renderDefaults();
+  renderPreferences();
+
+  // Amounts, counts and dates on this page follow the display preferences.
+  onPrefsChange(() => {
+    renderStats();
+    renderOpening();
+    renderPreferences();
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -126,11 +177,11 @@ function renderIdentity() {
 function renderStats() {
   const since = state.user.created_at ? state.user.created_at.slice(0, 7) : null;
   ui.statSince.textContent = since && isValidMonthKey(since) ? formatMonth(since) : '—';
-  ui.statTransactions.textContent = state.stats.transactions.toLocaleString('en-IN');
-  ui.statMonths.textContent = state.stats.months.toLocaleString('en-IN');
+  ui.statTransactions.textContent = formatCount(state.stats.transactions);
+  ui.statMonths.textContent = formatCount(state.stats.months);
   const n = state.stats.transactions;
   ui.freshHint.textContent = n
-    ? `Deletes all ${n === 1 ? '1 transaction' : `${n.toLocaleString('en-IN')} transactions`}. Your categories, starting balance and account stay.`
+    ? `Deletes all ${n === 1 ? '1 transaction' : `${formatCount(n)} transactions`}. Your categories, starting balance and account stay.`
     : 'You have no transactions yet, so there’s nothing to delete.';
   $('#start-fresh').disabled = n === 0;
 }
@@ -441,6 +492,94 @@ function wireDefaults() {
 }
 
 // ---------------------------------------------------------------------------
+// Display & region: theme, numbers, dates, time zone
+// ---------------------------------------------------------------------------
+
+function buildTimeZoneOptions() {
+  if (zonesBuilt) return;
+  zonesBuilt = true;
+  const groups = new Map();
+  for (const zone of listTimeZones()) {
+    const region = regionOf(zone);
+    if (!groups.has(region)) groups.set(region, el('optgroup', { label: REGION_NAMES[region] || region }));
+    const offset = utcOffsetLabel(zone);
+    const label = zone === 'UTC' ? 'UTC' : `${cityOf(zone)} (${offset})`;
+    groups.get(region).append(el('option', { value: zone, text: label }));
+  }
+  ui.prefTimezone.replaceChildren(...groups.values());
+}
+
+function renderPreferences() {
+  const prefs = getPrefs();
+
+  for (const input of ui.themePicker.querySelectorAll('input[name="theme"]')) {
+    input.checked = input.value === prefs.theme;
+  }
+
+  // Examples use real amounts and today's date, so each choice shows itself.
+  ui.prefNumber.options[0].textContent = `Indian: ${formatPaiseAs(EXAMPLE_PAISE, 'indian')}`;
+  ui.prefNumber.options[1].textContent = `International: ${formatPaiseAs(EXAMPLE_PAISE, 'international')}`;
+  ui.prefNumber.value = prefs.number_format;
+
+  const today = todayISO();
+  const example = (format) => formatDate(today, { format, weekday: false });
+  ui.prefDate.options[0].textContent = example('d_mon_yyyy');
+  ui.prefDate.options[1].textContent = `${example('dd_mm_yyyy')} (day/month/year)`;
+  ui.prefDate.options[2].textContent = `${example('yyyy_mm_dd')} (year-month-day)`;
+  ui.prefDate.value = prefs.date_format;
+
+  buildTimeZoneOptions();
+  if (![...ui.prefTimezone.options].some((o) => o.value === prefs.timezone)) {
+    ui.prefTimezone.prepend(el('option', { value: prefs.timezone, text: cityOf(prefs.timezone) }));
+  }
+  ui.prefTimezone.value = prefs.timezone;
+
+  // Offer the device's zone when it differs, e.g. while travelling.
+  const device = deviceTimeZone();
+  const differs = Boolean(device) && device !== prefs.timezone;
+  ui.tzSuggest.hidden = !differs;
+  if (differs) {
+    ui.tzSuggestText.textContent = `This device is set to ${cityOf(device)} (${utcOffsetLabel(device)}).`;
+    ui.tzUseDevice.setAttribute('aria-label', `Use ${cityOf(device)} as your time zone`);
+  }
+}
+
+async function savePreference(key, value) {
+  const before = getPrefs()[key];
+  if (value === before) return;
+  const token = (prefSaves[key] = (prefSaves[key] || 0) + 1);
+  // Show the change straight away; put it back if the save fails.
+  applyPrefs({ [key]: value }, { local: true, animate: key === 'theme' });
+  try {
+    const profile = await saveProfile(state.user.id, { [key]: value });
+    if (token !== prefSaves[key]) return;
+    state.profile = profile;
+    showToast('Saved');
+  } catch (error) {
+    if (token !== prefSaves[key]) return;
+    console.error(error);
+    applyPrefs({ [key]: before }, { local: true, animate: key === 'theme' });
+    renderPreferences();
+    showToast(`Couldn’t save that. ${friendlyDbError(error)}`);
+  }
+}
+
+function wirePreferences() {
+  ui.themePicker.addEventListener('change', (event) => {
+    if (event.target.name === 'theme') savePreference('theme', event.target.value);
+  });
+  ui.prefNumber.addEventListener('change', () => savePreference('number_format', ui.prefNumber.value));
+  ui.prefDate.addEventListener('change', () => savePreference('date_format', ui.prefDate.value));
+  ui.prefTimezone.addEventListener('change', () => savePreference('timezone', ui.prefTimezone.value));
+  ui.tzUseDevice.addEventListener('click', () => {
+    const device = deviceTimeZone();
+    if (!device) return;
+    savePreference('timezone', device);
+    ui.prefTimezone.focus();
+  });
+}
+
+// ---------------------------------------------------------------------------
 // Export everything
 // ---------------------------------------------------------------------------
 
@@ -496,9 +635,9 @@ function wireStartFresh() {
     openSheet(dialog, { errorBox, busyButtons: [confirm] });
     const n = state.stats.transactions;
     $('#fresh-message').textContent =
-      `This deletes ${n === 1 ? 'your 1 transaction' : `all ${n.toLocaleString('en-IN')} of your transactions`}. ` +
+      `This deletes ${n === 1 ? 'your 1 transaction' : `all ${formatCount(n)} of your transactions`}. ` +
       'Your categories, starting balance and account stay. You can’t undo it, so export first if you might need them.';
-    confirm.textContent = n === 1 ? 'Delete 1 transaction' : `Delete ${n.toLocaleString('en-IN')} transactions`;
+    confirm.textContent = n === 1 ? 'Delete 1 transaction' : `Delete ${formatCount(n)} transactions`;
     form.password.focus();
   });
 
