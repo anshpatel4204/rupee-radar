@@ -12,6 +12,8 @@ export function friendlyDbError(error, overrides = {}) {
     P0002: t('That category can’t be deleted. Built-in categories are shared by everyone.'),
     22023: t('Pick a different category to move the transactions to.'),
     PGRST202: t('This feature isn’t set up on the server yet. Run the latest file in supabase/migrations/ in Supabase.'),
+    PGRST205: t('This feature isn’t set up on the server yet. Run the latest file in supabase/migrations/ in Supabase.'),
+    '42P01': t('This feature isn’t set up on the server yet. Run the latest file in supabase/migrations/ in Supabase.'),
     PGRST301: t('Your session has expired. Sign in again.'),
     PGRST303: t('Your session has expired. Sign in again.'),
   };

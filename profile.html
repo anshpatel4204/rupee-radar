@@ -24,6 +24,7 @@
     </a>
     <nav class="app-nav" aria-label="Main" data-i18n-attr="aria-label">
       <a href="index.html" data-i18n>Dashboard</a>
+      <a href="accounts.html" data-i18n>Accounts</a>
       <a href="categories.html" data-i18n>Categories</a>
     </nav>
     <div class="account" id="account"></div>
@@ -196,9 +197,19 @@
       <h2 class="settings-title" id="money-title" data-i18n>Money</h2>
       <div class="settings-row">
         <div class="settings-label">
-          <h3 class="settings-name" data-i18n>Starting balance</h3>
+          <h3 class="settings-name" data-i18n>Accounts</h3>
+          <p class="settings-value" id="accounts-value">—</p>
+          <p class="settings-hint" data-i18n>Cash, bank accounts, wallets, savings and credit cards.</p>
+        </div>
+        <div class="settings-control">
+          <a class="btn btn-ghost btn-small" href="accounts.html" data-i18n>Manage accounts</a>
+        </div>
+      </div>
+      <div class="settings-row">
+        <div class="settings-label">
+          <h3 class="settings-name" data-i18n>Starting balances</h3>
           <p class="settings-value" id="opening-value">—</p>
-          <p class="settings-hint" data-i18n>What you had when you started tracking. Each month carries forward from here.</p>
+          <p class="settings-hint" data-i18n>What each account held when you started tracking. Every month carries forward from here.</p>
         </div>
         <div class="settings-control">
           <button type="button" class="btn btn-ghost btn-small" id="edit-opening" data-i18n>Change</button>
@@ -247,7 +258,7 @@
       <div class="settings-row">
         <div class="settings-label">
           <h3 class="settings-name" data-i18n>Start fresh</h3>
-          <p class="settings-hint" id="fresh-hint" data-i18n>Deletes all your transactions. Your categories, starting balance and account stay.</p>
+          <p class="settings-hint" id="fresh-hint" data-i18n>Deletes all your transactions. Your accounts, categories and starting balances stay.</p>
         </div>
         <div class="settings-control">
           <button type="button" class="btn btn-ghost btn-small btn-ghost-danger" id="start-fresh" data-i18n>Start fresh</button>
@@ -345,39 +356,6 @@
     </form>
   </dialog>
 
-  <dialog class="sheet" id="opening-dialog" aria-labelledby="opening-dialog-title">
-    <form id="opening-form" novalidate>
-      <header class="sheet-head">
-        <h2 id="opening-dialog-title" data-i18n>Starting balance</h2>
-        <button type="button" class="icon-btn" data-close aria-label="Close" data-i18n-attr="aria-label">
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        </button>
-      </header>
-      <div class="sheet-body stack">
-        <p class="sheet-lede" data-i18n>The money you had when you started tracking, in bank and cash together. Each month's leftover carries into the next month from here.</p>
-        <div class="field">
-          <label for="opening-amount" data-i18n>Amount</label>
-          <div class="amount-input">
-            <span aria-hidden="true">₹</span>
-            <input id="opening-amount" name="amount" type="text" autocomplete="off" placeholder="0.00" aria-describedby="opening-amount-hint" required>
-          </div>
-          <p class="field-hint" id="opening-amount-hint" data-i18n>Put a minus sign in front if you started in debt, like -5000.</p>
-        </div>
-        <div class="field">
-          <label for="opening-month" data-i18n>Tracking since</label>
-          <input id="opening-month" name="month" type="month" aria-describedby="opening-month-hint" required>
-          <p class="field-hint" id="opening-month-hint" data-i18n>Months before this one aren't carried forward.</p>
-        </div>
-        <p class="form-error" id="opening-error" role="alert" hidden></p>
-      </div>
-      <footer class="sheet-foot">
-        <span class="spacer"></span>
-        <button type="button" class="btn btn-ghost" data-close data-i18n>Cancel</button>
-        <button type="submit" class="btn btn-primary" id="save-opening" data-i18n>Save starting balance</button>
-      </footer>
-    </form>
-  </dialog>
-
   <dialog class="sheet" id="fresh-dialog" aria-labelledby="fresh-dialog-title">
     <form id="fresh-form" novalidate>
       <header class="sheet-head">
@@ -387,7 +365,7 @@
         </button>
       </header>
       <div class="sheet-body stack">
-        <p id="fresh-message" data-i18n>This deletes all your transactions. Your categories, starting balance and account stay. You can’t undo it, so export first if you might need them.</p>
+        <p id="fresh-message" data-i18n>This deletes all your transactions. Your accounts, categories and starting balances stay. You can’t undo it, so export first if you might need them.</p>
         <div class="field">
           <label for="fresh-password" data-i18n>Your password</label>
           <input id="fresh-password" name="password" type="password" autocomplete="current-password" required data-password-toggle="Show password">

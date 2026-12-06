@@ -3,7 +3,9 @@ import { mountAccountMenu } from '../ui/account-menu.js?v=__ASSET_VERSION__';
 import { getProfile } from '../services/profile.js?v=__ASSET_VERSION__';
 import { onPrefsChange } from '../prefs.js?v=__ASSET_VERSION__';
 import { listCategories, sortCategories } from '../services/categories.js?v=__ASSET_VERSION__';
-import { getSettings, saveSettings } from '../services/settings.js?v=__ASSET_VERSION__';
+import { getSettings } from '../services/settings.js?v=__ASSET_VERSION__';
+import { listAccounts, openingTotal, accountName } from '../services/accounts.js?v=__ASSET_VERSION__';
+import { openStartingBalances } from '../ui/starting-balances.js?v=__ASSET_VERSION__';
 import {
   listTransactions,
   listAllTransactions,
@@ -17,7 +19,6 @@ import {
   formatPaise,
   formatSigned,
   parseRupeesToPaise,
-  parseSignedRupeesToPaise,
   paiseToInput,
   todayISO,
   currentMonthKey,
@@ -52,7 +53,8 @@ const state = {
   categories: [],
   transactions: [],
   monthlyTotals: [], // [{ month, income_paise, expense_paise }] for carry forward
-  settings: null, // { opening_balance_paise, start_month } or null
+  settings: null, // { start_month } or null (no tracking start month set yet)
+  accounts: [],
   profile: null, // name and defaults for new transactions, or null
   userId: null,
   editing: null, // transaction being edited, or null when adding
@@ -79,10 +81,6 @@ const ui = {
   carryAmount: $('#carry-amount'),
   openingText: $('#opening-text'),
   editOpening: $('#edit-opening'),
-  openingDialog: $('#opening-dialog'),
-  openingForm: $('#opening-form'),
-  openingError: $('#opening-error'),
-  saveOpening: $('#save-opening'),
   insights: $('#insights'),
   breakdown: $('#breakdown'),
   breakdownSub: $('#breakdown-sub'),
@@ -180,13 +178,18 @@ async function start(session) {
 
   ui.addButton.addEventListener('click', () => openDialog(null));
   wireDialog();
-  wireOpeningDialog();
+  ui.editOpening.addEventListener('click', openOpeningDialog);
   wireInsights();
   wireSearch();
   wireExport();
 
   try {
-    [state.categories, state.settings, state.profile] = await Promise.all([listCategories(), getSettings(), profilePromise]);
+    [state.categories, state.settings, state.profile, state.accounts] = await Promise.all([
+      listCategories(),
+      getSettings(),
+      profilePromise,
+      listAccounts(),
+    ]);
   } catch (error) {
     console.error(error);
     showLoadError(t('Couldn’t load your categories and settings.'), friendlyDbError(error));
@@ -258,14 +261,15 @@ function totals(transactions) {
   let expense = 0;
   for (const txn of transactions) {
     if (txn.type === 'income') income += txn.amount_paise;
-    else expense += txn.amount_paise;
+    else if (txn.type === 'expense') expense += txn.amount_paise;
+    // transfers move money between your own accounts: neither in nor out
   }
   return { income, expense, balance: income - expense };
 }
 
 function renderSummary() {
   const { income, expense, balance: net } = totals(state.transactions);
-  const carry = carryForward(state.month, state.monthlyTotals, state.settings);
+  const carry = carryForward(state.month, state.monthlyTotals, carrySettings());
   const closing = carry.broughtForward + net;
 
   // Big number: what you have at the end of the month, carry forward included.
@@ -315,18 +319,27 @@ function balanceCaption(tracked) {
   return t('Balance at the end of {month}', { month: formatMonth(state.month) });
 }
 
+// The tracking start month, and the accounts' starting balances added up:
+// what carry forward starts from.
+function carrySettings() {
+  return {
+    start_month: state.settings?.start_month || null,
+    opening_balance_paise: openingTotal(state.accounts),
+  };
+}
+
 function renderOpeningNote() {
   const s = state.settings;
   if (s) {
     ui.openingText.textContent =
-      t('Starting balance {amount} from {month}.', {
-        amount: formatPaise(Number(s.opening_balance_paise)),
+      t('Starting balances {amount} from {month}.', {
+        amount: formatPaise(openingTotal(state.accounts)),
         month: formatMonth(s.start_month.slice(0, 7)),
       });
     ui.editOpening.textContent = t('Change');
   } else {
-    ui.openingText.textContent = t('Add the money you had before you started tracking so your balance matches your bank and cash.');
-    ui.editOpening.textContent = t('Set starting balance');
+    ui.openingText.textContent = t('Add what each account held when you started, so your balance matches your bank and cash.');
+    ui.editOpening.textContent = t('Set starting balances');
   }
 }
 
@@ -503,12 +516,16 @@ function renderLedger() {
 
   const sections = [];
   for (const [date, items] of groups) {
-    const net = items.reduce((sum, txn) => sum + (txn.type === 'income' ? txn.amount_paise : -txn.amount_paise), 0);
+    // The day's money in minus money out; transfers don't count.
+    const moves = items.filter((txn) => txn.type !== 'transfer');
+    const net = moves.reduce((sum, txn) => sum + (txn.type === 'income' ? txn.amount_paise : -txn.amount_paise), 0);
     sections.push(
       el('section', { className: 'day' },
         el('h3', { className: 'day-head' },
           el('span', { text: formatDay(date) }),
-          el('span', { className: `day-net ${net >= 0 ? 'is-in' : 'is-out'}`, text: formatSigned(net, net >= 0 ? 'income' : 'expense') }),
+          moves.length
+            ? el('span', { className: `day-net ${net >= 0 ? 'is-in' : 'is-out'}`, text: formatSigned(net, net >= 0 ? 'income' : 'expense') })
+            : null,
         ),
         el('ul', { className: 'txn-list' }, items.map(renderRow)),
       ),
@@ -517,7 +534,36 @@ function renderLedger() {
   ui.ledgerBody.replaceChildren(...sections);
 }
 
+// A transfer between two of your own accounts: shown, but neither in nor out.
+function renderTransferRow(txn) {
+  const byId = (id) => state.accounts.find((a) => a.id === id);
+  const from = accountName(byId(txn.account_id)) || '—';
+  const to = accountName(byId(txn.to_account_id)) || '—';
+  const amount = formatPaise(txn.amount_paise);
+  const icon = el('span', { className: 'txn-transfer-icon', 'aria-hidden': 'true' });
+  icon.innerHTML = TRANSFER_ICON;
+  return el('li', {},
+    el('div', {
+      className: 'txn-row is-transfer',
+      role: 'group',
+      'aria-label': t('Transfer from {from} to {to}, {amount}', { from, to, amount }) + (txn.note ? `, ${txn.note}` : ''),
+    },
+      icon,
+      el('span', { className: 'txn-main' },
+        el('span', { className: 'txn-category' }, highlight(`${from} → ${to}`)),
+        txn.note ? el('span', { className: 'txn-note' }, highlight(txn.note)) : null,
+      ),
+      el('span', { className: 'txn-mode', text: t('Transfer') }),
+      el('span', { className: 'txn-amount is-transfer', text: amount }),
+    ),
+  );
+}
+
+const TRANSFER_ICON =
+  '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
 function renderRow(txn) {
+  if (txn.type === 'transfer') return renderTransferRow(txn);
   const category = txn.category || { name: t('Uncategorised'), color: '#7A7486', user_id: 'none' };
   const name = categoryName(category);
   const dot = el('span', { className: 'txn-dot', 'aria-hidden': 'true' });
@@ -742,12 +788,13 @@ async function onExport(event) {
   const base = range === 'month' ? `rupee-radar_${state.month}` : `rupee-radar_all_${todayISO()}`;
   const filename = `${base}.${format}`;
   if (format === 'csv') {
-    downloadFile(filename, 'text/csv;charset=utf-8', transactionsToCsv(sorted));
+    downloadFile(filename, 'text/csv;charset=utf-8', transactionsToCsv(sorted, state.accounts));
   } else {
     downloadFile(filename, 'application/json', transactionsToJson({
       transactions: sorted,
       range: range === 'month' ? { type: 'month', month: state.month } : { type: 'all' },
-      settings: state.settings,
+      startMonth: state.settings?.start_month || null,
+      accounts: state.accounts,
     }));
   }
 
@@ -778,66 +825,18 @@ function showLoadError(title, detail) {
 // Starting balance dialog
 // ---------------------------------------------------------------------------
 
-function wireOpeningDialog() {
-  ui.openingDialog.querySelectorAll('[data-close]').forEach((button) =>
-    button.addEventListener('click', () => ui.openingDialog.close()),
-  );
-  ui.openingDialog.addEventListener('click', (event) => {
-    if (event.target === ui.openingDialog) ui.openingDialog.close();
-  });
-  ui.editOpening.addEventListener('click', openOpeningDialog);
-  ui.openingForm.addEventListener('submit', onSaveOpening);
-}
-
 function openOpeningDialog() {
-  const form = ui.openingForm;
-  form.reset();
-  setFormError(ui.openingError, '');
-  setBusy(ui.saveOpening, false);
-
-  const s = state.settings;
-  // Default "tracking since" to the earliest month that has transactions.
-  const firstMonth = state.monthlyTotals[0]?.month?.slice(0, 7) || currentMonthKey();
-  form.amount.value = s ? paiseToInput(Number(s.opening_balance_paise)) : '';
-  form.month.value = s ? s.start_month.slice(0, 7) : firstMonth;
-
-  ui.openingDialog.showModal();
-  form.amount.focus();
-}
-
-async function onSaveOpening(event) {
-  event.preventDefault();
-  setFormError(ui.openingError, '');
-  const form = ui.openingForm;
-
-  const amount = parseSignedRupeesToPaise(form.amount.value);
-  if (amount === null) {
-    setFormError(ui.openingError, t('Enter an amount like 25000 or -5,000.50. Use 0 if you started with nothing.'));
-    form.amount.focus();
-    return;
-  }
-  if (!isValidMonthKey(form.month.value)) {
-    setFormError(ui.openingError, t('Pick the month you started tracking from.'));
-    form.month.focus();
-    return;
-  }
-
-  setBusy(ui.saveOpening, true, t('Saving…'));
-  try {
-    state.settings = await saveSettings(state.userId, {
-      opening_balance_paise: amount,
-      start_month: `${form.month.value}-01`,
-    });
-  } catch (err) {
-    console.error(err);
-    setBusy(ui.saveOpening, false);
-    setFormError(ui.openingError, friendlyDbError(err));
-    return;
-  }
-
-  ui.openingDialog.close();
-  showToast(t('Starting balance saved'));
-  renderSummary();
+  openStartingBalances({
+    accounts: state.accounts,
+    // Not set yet: suggest the earliest month with entries.
+    startMonth: state.settings?.start_month || state.monthlyTotals[0]?.month || null,
+    onSaved: ({ startMonth, accounts }) => {
+      state.settings = { ...(state.settings || {}), start_month: startMonth };
+      state.accounts = accounts;
+      renderSummary();
+      showToast(t('Starting balances saved'));
+    },
+  });
 }
 
 // ---------------------------------------------------------------------------

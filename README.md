@@ -16,6 +16,7 @@ A personal budget tracker built with plain HTML, CSS and JavaScript (ES modules)
 | v1.5 | 22 built-in money-out categories | ✅ Built |
 | v1.6 | 15 built-in money-in categories | ✅ Built |
 | v2.0 | Profile: name, security, defaults, display & region (language, theme, number and date format, time zone), your data | ✅ Built |
+| v2.1 | Accounts (cash, bank, wallet, savings, credit card) and transfers | 🚧 In progress |
 
 Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 
@@ -27,17 +28,18 @@ Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 - Add, edit and delete transactions: type, amount, category, date, payment mode, note
 - Monthly view with previous / next month and a shareable `?month=2026-12` URL
 - Carry forward: each month opens with what was left at the end of the month before
-- Starting balance: the money you had when you started tracking (can be negative)
+- **Accounts:** cash, bank accounts, wallets, savings & investments and credit cards, each with its own balance. Moving money between your own accounts (an ATM withdrawal, paying a card bill) is a transfer: it isn't counted as money in or out
+- Starting balances: what each account held when you started tracking (can be negative; for a card, what you owed)
 - Balance (brought forward + money in − money out), and how much of the month's income is spent
 - Filter by type and category
-- Built-in categories, each with its own colour. Money out (22): Food, Groceries, Transport, Fuel & vehicle, Travel, Rent, Household, Bills, Subscriptions, Shopping, Personal care, Health, Insurance, Education, Entertainment, Family & pets, Gifts & donations, Loans & EMI, Taxes & fees, Savings & investments, Cash withdrawal, Other. Money in (15): Salary, Bonus & commission, Freelance, Interest, Investment returns, Rental income, Pension, Scholarships & grants, Pocket money, Alimony & child support, Gift, Refund, Loan received, Transfer in, Other
+- Built-in categories, each with its own colour. Money out (21): Food, Groceries, Transport, Fuel & vehicle, Travel, Rent, Household, Bills, Subscriptions, Shopping, Personal care, Health, Insurance, Education, Entertainment, Family & pets, Gifts & donations, Loans & EMI, Taxes & fees, Savings & investments, Other. Money in (14): Salary, Bonus & commission, Freelance, Interest, Investment returns, Rental income, Pension, Scholarships & grants, Pocket money, Alimony & child support, Gift, Refund, Loan received, Other
 - Categories page: add your own categories with a name and colour, rename or recolour them, and see how many transactions use each
 - Deleting a category that's in use moves its transactions to another category of the same type first, in one database transaction
 - **Where your money went:** the month's money out ranked by category, with each category's amount, share and bar, plus a colour strip of the split. Click a category to see its transactions
 - **Last 12 months:** money in and money out as two lines. Hover or use the arrow keys to read any month, click to open it, or show the same numbers as a table
 - **Search** notes, category names and amounts across every month (press `/` to jump to it). Matches are highlighted, and the type / category filters still apply
-- **Export** a month or everything as CSV (opens in Excel / Google Sheets) or JSON (full backup with your starting balance). Files are made in the browser; nothing is uploaded
-- **Profile** (avatar menu, top right): your name and initials avatar, member since and stats; change email or password (asks for your current password; a new password signs out your other devices); sign out everywhere; starting balance; defaults for new transactions (payment mode, money-out and money-in category); display & region (English, Hindi or Gujarati; light, dark or match-device theme; Indian or international number grouping; date format; time zone); export everything; start fresh (delete all transactions, keep the account); delete account permanently
+- **Export** a month or everything as CSV (opens in Excel / Google Sheets) or JSON (full backup with your accounts and starting balances). Files are made in the browser; nothing is uploaded
+- **Profile** (avatar menu, top right): your name and initials avatar, member since and stats; change email or password (asks for your current password; a new password signs out your other devices); sign out everywhere; accounts and starting balances; defaults for new transactions (payment mode, money-out and money-in category); display & region (English, Hindi or Gujarati; light, dark or match-device theme; Indian or international number grouping; date format; time zone); export everything; start fresh (delete all transactions, keep the account); delete account permanently
 - **Languages:** English, हिन्दी and ગુજરાતી for every page, message and built-in category (pick one on the sign-in pages or the profile). Your notes and your own category names stay as typed; amounts keep ₹ and Latin digits; exports stay in English
 - Each user sees only their own data (Postgres Row Level Security)
 
@@ -46,6 +48,7 @@ Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 ```
 rupee-radar/
 ├── index.html               Dashboard (signed-in only)
+├── accounts.html            Accounts, balances, starting balances (signed-in only)
 ├── categories.html          Manage categories (signed-in only)
 ├── profile.html             Profile, security, defaults, display, your data (signed-in only)
 ├── login.html
@@ -62,8 +65,8 @@ rupee-radar/
 │   ├── prefs.js             Display preferences: theme, number / date format, time zone, language
 │   ├── i18n.js              t() and friends: translations, plurals, built-in category names
 │   ├── i18n/                hi.js and gu.js dictionaries (English is the key)
-│   ├── services/            Database calls (categories, transactions, settings, profile)
-│   ├── ui/                  Shared pieces of the page (account menu, language switch)
+│   ├── services/            Database calls (accounts, categories, transactions, settings, profile)
+│   ├── ui/                  Shared pieces of the page (account menu, language switch, account icons, starting balances dialog)
 │   ├── charts/              Category breakdown and 12-month trend (SVG, no chart library)
 │   ├── utils/               Formatting, carry forward, export, error messages, DOM helpers
 │   └── pages/               One script per page
@@ -89,7 +92,7 @@ rupee-radar/
 4. Open **SQL Editor → New query**, paste [`supabase/schema.sql`](supabase/schema.sql) and click **Run**.
 5. Run [`supabase/seed.sql`](supabase/seed.sql) the same way to add the default categories.
 
-**Already set up with an earlier version?** Don't rerun `schema.sql`. Run the files in [`supabase/migrations/`](supabase/migrations/) that are newer than your setup, in order. Coming from v1.0, that's `v1.1_user_settings.sql`, `v1.2_categories.sql`, `v1.4_search.sql`, `v1.5_more_categories.sql`, `v1.6_more_income_categories.sql`, then `v2.0_profile.sql`.
+**Already set up with an earlier version?** Don't rerun `schema.sql`. Run the files in [`supabase/migrations/`](supabase/migrations/) that are newer than your setup, in order. Coming from v1.0, that's `v1.1_user_settings.sql`, `v1.2_categories.sql`, `v1.4_search.sql`, `v1.5_more_categories.sql`, `v1.6_more_income_categories.sql`, `v2.0_profile.sql`, then `v2.1_accounts.sql`.
 
 Free projects pause after a week with no database activity. Using the app regularly keeps it awake; a paused project can be resumed from the dashboard with its data intact.
 
@@ -151,12 +154,14 @@ It lists missing translations, mismatched `{placeholders}`, unused entries and J
 ## Security notes
 
 - **Row Level Security** is on for every table. Policies use `auth.uid()`, so a user can only read and change their own rows.
-- Transaction insert/update policies also check the category: it must be a default or the user's own, and its type must match. A foreign key alone ignores RLS, so without this check a user could attach someone else's category ID.
-- `monthly_totals` and `category_usage` are created with `security_invoker = true`. Without it, a view runs as its owner and would expose every user's data.
+- Transaction insert/update policies also check the category: it must be a default or the user's own, and its type must match. A foreign key alone ignores RLS, so without this check a user could attach someone else's category ID. The same goes for accounts: an entry's account, and a transfer's second account, must be your own.
+- A check constraint keeps every row's shape right: money in / out has a category and a payment mode, a transfer has a second, different account and no category.
+- `monthly_totals`, `category_usage` and `account_monthly` are created with `security_invoker = true`. Without it, a view runs as its owner and would expose every user's data.
 - `delete_category()` runs with the caller's rights (`security invoker`), so RLS still decides which transactions it can move and which category it can delete. Built-in categories can't be deleted.
 - `search_transactions()` is also `security invoker`, so it only ever sees your own rows. `%` and `_` in a search are escaped and match literally, and results are capped at 500.
 - `profiles` has the same per-user RLS, and its default categories must be ones you can see, of the right type. `start_fresh()` is `security invoker`. `delete_my_account()` has to be `security definer` (only the database owner may delete from `auth.users`), so it takes no arguments and only ever deletes the caller's own rows. The page also asks for your password before either one runs, and before an email or password change.
-- Name and preferences live in `profiles`, not `user_settings`: a `user_settings` row means the starting balance was set, so saving a name must not create one.
+- Name and preferences live in `profiles`, not `user_settings`: a `user_settings` row means the tracking start month was set, so saving a name must not create one.
+- `set_starting_balances()` and `remove_account()` are `security invoker`: they only touch your own accounts, and fail as a whole if any part does.
 - CSV exports neutralise spreadsheet formulas: a note starting with `=`, `+`, `-` or `@` gets a leading `'`, so opening the file can't run it (CSV injection).
 - The `anon` role has no access to the tables. Everything needs a signed-in user.
 - User text (notes, category names) is rendered with `textContent`, never `innerHTML`, so it can't inject HTML or scripts.

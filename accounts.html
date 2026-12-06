@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co; img-src 'self' data:; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title data-i18n>Accounts · Rupee Radar</title>
+  <link rel="icon" href="assets/logo.svg?v=__ASSET_VERSION__" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&family=Anek+Devanagari:wdth,wght@75..125,100..800&family=Anek+Gujarati:wdth,wght@75..125,100..800&display=swap">
+  <script src="js/theme-init.js?v=__ASSET_VERSION__"></script>
+  <link rel="stylesheet" href="css/styles.css?v=__ASSET_VERSION__">
+  <script type="module" src="js/pages/accounts.js?v=__ASSET_VERSION__"></script>
+</head>
+<body class="app" data-auth="pending">
+  <a class="skip-link" href="#account-lists" data-i18n>Skip to accounts</a>
+
+  <header class="app-header">
+    <a class="wordmark" href="index.html">
+      <img src="assets/logo.svg?v=__ASSET_VERSION__" alt="" width="28" height="28">
+      <span>Rupee Radar</span>
+    </a>
+    <nav class="app-nav" aria-label="Main" data-i18n-attr="aria-label">
+      <a href="index.html" data-i18n>Dashboard</a>
+      <a href="accounts.html" aria-current="page" data-i18n>Accounts</a>
+      <a href="categories.html" data-i18n>Categories</a>
+    </nav>
+    <div class="account" id="account"></div>
+  </header>
+
+  <main class="app-main">
+    <div class="page-head">
+      <div>
+        <h1 class="page-title" data-i18n>Accounts</h1>
+        <p class="page-lede" data-i18n>Where your money sits. Moving money between your own accounts, like an ATM withdrawal, is a transfer: not spending, not income.</p>
+      </div>
+      <button type="button" class="btn btn-primary" id="add-account" data-i18n>Add account</button>
+    </div>
+
+    <section class="acct-hero" aria-labelledby="acct-total-caption">
+      <p class="acct-total" id="acct-total" aria-describedby="acct-total-caption">—</p>
+      <p class="balance-caption" id="acct-total-caption" data-i18n>Total across your accounts</p>
+      <dl class="flow" id="acct-figures">
+        <div class="flow-item flow-available">
+          <dt data-i18n>Cash, bank and wallets</dt>
+          <dd id="acct-available">—</dd>
+        </div>
+        <div class="flow-item flow-savings" id="acct-savings-item" hidden>
+          <dt data-i18n>Savings &amp; investments</dt>
+          <dd id="acct-savings">—</dd>
+        </div>
+        <div class="flow-item flow-out" id="acct-dues-item" hidden>
+          <dt data-i18n>Owed on cards</dt>
+          <dd id="acct-dues">—</dd>
+        </div>
+      </dl>
+      <p class="opening-note">
+        <span id="acct-opening-text"></span>
+        <button type="button" class="btn-text" id="acct-edit-opening" data-i18n>Set starting balances</button>
+      </p>
+    </section>
+
+    <div class="acct-lists" id="account-lists" tabindex="-1" aria-live="polite" aria-busy="true">
+      <p class="loading" data-i18n>Loading accounts…</p>
+    </div>
+  </main>
+
+  <dialog class="sheet" id="account-dialog" aria-labelledby="account-dialog-title">
+    <form id="account-form" novalidate>
+      <header class="sheet-head">
+        <h2 id="account-dialog-title" data-i18n>Add account</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close" data-i18n-attr="aria-label">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+
+      <div class="sheet-body stack">
+        <fieldset class="acct-types" id="account-type">
+          <legend data-i18n>Type</legend>
+          <div class="acct-type-grid" id="account-type-options"></div>
+        </fieldset>
+
+        <div class="field">
+          <label for="account-name" data-i18n>Name</label>
+          <input id="account-name" name="name" type="text" maxlength="40" autocomplete="off" required>
+        </div>
+
+        <div class="field">
+          <label for="account-opening" id="account-opening-label" data-i18n>Starting balance</label>
+          <div class="amount-input">
+            <span aria-hidden="true">₹</span>
+            <input id="account-opening" name="opening" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-describedby="account-opening-hint">
+          </div>
+          <p class="field-hint" id="account-opening-hint"></p>
+        </div>
+
+        <div class="field" id="limit-field" hidden>
+          <label for="account-limit"><span data-i18n>Credit limit</span> <span class="optional" data-i18n>(optional)</span></label>
+          <div class="amount-input amount-input-sm">
+            <span aria-hidden="true">₹</span>
+            <input id="account-limit" name="limit" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00">
+          </div>
+        </div>
+
+        <fieldset class="swatches-field">
+          <legend data-i18n>Colour</legend>
+          <div class="swatches" id="account-swatches"></div>
+        </fieldset>
+
+        <p class="form-error" id="account-error" role="alert" hidden></p>
+      </div>
+
+      <footer class="sheet-foot">
+        <button type="button" class="btn btn-ghost btn-ghost-danger" id="account-delete" hidden data-i18n>Delete</button>
+        <button type="button" class="btn btn-ghost" id="account-archive" hidden></button>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-ghost" data-close data-i18n>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="save-account" data-i18n>Add account</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="sheet" id="remove-dialog" aria-labelledby="remove-dialog-title">
+    <form id="remove-form" novalidate>
+      <header class="sheet-head">
+        <h2 id="remove-dialog-title" data-i18n>Delete account</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close" data-i18n-attr="aria-label">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+
+      <div class="sheet-body stack">
+        <p id="remove-message"></p>
+        <div class="field" id="remove-move-field" hidden>
+          <label for="remove-move-to" data-i18n>Move them to</label>
+          <select id="remove-move-to" name="move_to"></select>
+        </div>
+        <p class="form-error" id="remove-error" role="alert" hidden></p>
+      </div>
+
+      <footer class="sheet-foot">
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-ghost" data-close data-i18n>Keep it</button>
+        <button type="submit" class="btn btn-danger" id="confirm-remove" data-i18n>Delete account</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
