@@ -4,7 +4,7 @@ Track every rupee: where it comes from and where it goes.
 
 A personal budget tracker built with plain HTML, CSS and JavaScript (ES modules), [Supabase](https://supabase.com) for auth and the database, and GitHub Pages for hosting. No build step.
 
-## Status: v1.3
+## Status: v1 complete (v1.4)
 
 | Step | Scope | Status |
 |---|---|---|
@@ -12,7 +12,7 @@ A personal budget tracker built with plain HTML, CSS and JavaScript (ES modules)
 | v1.1 | Carry forward + starting balance, show / hide password | ✅ Built |
 | v1.2 | Custom categories | ✅ Built |
 | v1.3 | Spending by category, 12-month trend | ✅ Built |
-| v1.4 | Search, export to CSV / JSON | ⏳ Next |
+| v1.4 | Search across all months, export to CSV / JSON | ✅ Built |
 
 Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 
@@ -31,6 +31,8 @@ Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 - Deleting a category that's in use moves its transactions to another category of the same type first, in one database transaction
 - **Where your money went:** the month's money out ranked by category, with each category's amount, share and bar, plus a colour strip of the split. Click a category to see its transactions
 - **Last 12 months:** money in and money out as two lines. Hover or use the arrow keys to read any month, click to open it, or show the same numbers as a table
+- **Search** notes, category names and amounts across every month (press `/` to jump to it). Matches are highlighted, and the type / category filters still apply
+- **Export** a month or everything as CSV (opens in Excel / Google Sheets) or JSON (full backup with your starting balance). Files are made in the browser; nothing is uploaded
 - Each user sees only their own data (Postgres Row Level Security)
 
 ## Project structure
@@ -51,7 +53,7 @@ rupee-radar/
 │   ├── auth.js              Route guards, sign out, auth error messages
 │   ├── services/            Database calls (categories, transactions, settings)
 │   ├── charts/              Category breakdown and 12-month trend (SVG, no chart library)
-│   ├── utils/               Formatting, carry forward, error messages, DOM helpers
+│   ├── utils/               Formatting, carry forward, export, error messages, DOM helpers
 │   └── pages/               One script per page
 ├── supabase/
 │   ├── schema.sql           Full schema: tables, RLS policies, monthly_totals view
@@ -74,7 +76,7 @@ rupee-radar/
 4. Open **SQL Editor → New query**, paste [`supabase/schema.sql`](supabase/schema.sql) and click **Run**.
 5. Run [`supabase/seed.sql`](supabase/seed.sql) the same way to add the default categories.
 
-**Already set up with an earlier version?** Don't rerun `schema.sql`. Run the files in [`supabase/migrations/`](supabase/migrations/) that are newer than your setup, in order. Coming from v1.0, that's `v1.1_user_settings.sql`, then `v1.2_categories.sql`.
+**Already set up with an earlier version?** Don't rerun `schema.sql`. Run the files in [`supabase/migrations/`](supabase/migrations/) that are newer than your setup, in order. Coming from v1.0, that's `v1.1_user_settings.sql`, `v1.2_categories.sql`, then `v1.4_search.sql`.
 
 Free projects pause after a week with no database activity. Using the app regularly keeps it awake; a paused project can be resumed from the dashboard with its data intact.
 
@@ -127,6 +129,8 @@ The site goes live at `https://anshpatel4204.github.io/rupee-radar/`.
 - Transaction insert/update policies also check the category: it must be a default or the user's own, and its type must match. A foreign key alone ignores RLS, so without this check a user could attach someone else's category ID.
 - `monthly_totals` and `category_usage` are created with `security_invoker = true`. Without it, a view runs as its owner and would expose every user's data.
 - `delete_category()` runs with the caller's rights (`security invoker`), so RLS still decides which transactions it can move and which category it can delete. Built-in categories can't be deleted.
+- `search_transactions()` is also `security invoker`, so it only ever sees your own rows. `%` and `_` in a search are escaped and match literally, and results are capped at 500.
+- CSV exports neutralise spreadsheet formulas: a note starting with `=`, `+`, `-` or `@` gets a leading `'`, so opening the file can't run it (CSV injection).
 - The `anon` role has no access to the tables. Everything needs a signed-in user.
 - User text (notes, category names) is rendered with `textContent`, never `innerHTML`, so it can't inject HTML or scripts.
 - Each page sets a Content Security Policy that only allows scripts from this site and `cdn.jsdelivr.net`, and network calls only to Supabase.

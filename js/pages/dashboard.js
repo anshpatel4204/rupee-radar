@@ -3,6 +3,8 @@ import { listCategories } from '../services/categories.js?v=__ASSET_VERSION__';
 import { getSettings, saveSettings } from '../services/settings.js?v=__ASSET_VERSION__';
 import {
   listTransactions,
+  listAllTransactions,
+  searchTransactions,
   listMonthlyTotals,
   createTransaction,
   updateTransaction,
@@ -23,6 +25,7 @@ import {
   formatDay,
 } from '../utils/format.js?v=__ASSET_VERSION__';
 import { carryForward } from '../utils/balance.js?v=__ASSET_VERSION__';
+import { transactionsToCsv, transactionsToJson, downloadFile } from '../utils/export.js?v=__ASSET_VERSION__';
 import { expenseByCategory, renderBreakdown } from '../charts/breakdown.js?v=__ASSET_VERSION__';
 import { renderTrend, renderTrendTable, rupeesCompact } from '../charts/trend.js?v=__ASSET_VERSION__';
 import { el, $, setBusy, setFormError, showToast } from '../utils/dom.js?v=__ASSET_VERSION__';
@@ -45,6 +48,8 @@ const state = {
   userId: null,
   editing: null, // transaction being edited, or null when adding
   loadToken: 0,
+  // Search across all months. results is null when not searching.
+  search: { query: '', results: null, truncated: false, token: 0 },
 };
 
 const ui = {
@@ -81,6 +86,18 @@ const ui = {
   typeFilter: $('#type-filter'),
   categoryFilter: $('#category-filter'),
   ledgerBody: $('#ledger-body'),
+  ledgerTitle: $('#ledger-title'),
+  search: $('#search'),
+  searchStatus: $('#search-status'),
+  searchStatusText: $('#search-status-text'),
+  searchClear: $('#search-clear'),
+  exportOpen: $('#export-open'),
+  exportDialog: $('#export-dialog'),
+  exportForm: $('#export-form'),
+  exportMonthTitle: $('#export-month-title'),
+  exportMonthText: $('#export-month-text'),
+  exportError: $('#export-error'),
+  exportDownload: $('#export-download'),
   dialog: $('#txn-dialog'),
   form: $('#txn-form'),
   dialogTitle: $('#txn-dialog-title'),
@@ -129,6 +146,8 @@ async function start(session) {
   wireDialog();
   wireOpeningDialog();
   wireInsights();
+  wireSearch();
+  wireExport();
 
   try {
     [state.categories, state.settings] = await Promise.all([listCategories(), getSettings()]);
@@ -376,8 +395,13 @@ function categoryOptions(categories, groupByType) {
   ];
 }
 
+function isSearching() {
+  return state.search.results !== null;
+}
+
 function filteredTransactions() {
-  return state.transactions.filter(
+  const source = isSearching() ? state.search.results : state.transactions;
+  return source.filter(
     (t) =>
       (state.typeFilter === 'all' || t.type === state.typeFilter) &&
       (state.categoryFilter === 'all' || t.category_id === state.categoryFilter),
@@ -386,8 +410,20 @@ function filteredTransactions() {
 
 function renderLedger() {
   const monthName = formatMonth(state.month);
+  renderSearchStatus();
 
-  if (state.transactions.length === 0) {
+  if (isSearching() && state.search.results.length === 0) {
+    ui.ledgerBody.replaceChildren(
+      el('div', { className: 'empty' },
+        el('p', { className: 'empty-title', text: `Nothing matches “${state.search.query}”.` }),
+        el('p', { text: 'Search looks at notes, category names and amounts in every month. Try a shorter word or a different amount.' }),
+        el('button', { type: 'button', className: 'btn btn-ghost', text: 'Clear search', onclick: () => clearSearch({ focus: true }) }),
+      ),
+    );
+    return;
+  }
+
+  if (!isSearching() && state.transactions.length === 0) {
     ui.ledgerBody.replaceChildren(
       el('div', { className: 'empty' },
         el('p', { className: 'empty-title', text: `Nothing logged for ${monthName}.` }),
@@ -448,13 +484,214 @@ function renderRow(t) {
     },
       dot,
       el('span', { className: 'txn-main' },
-        el('span', { className: 'txn-category', text: category.name }),
-        t.note ? el('span', { className: 'txn-note', text: t.note }) : null,
+        el('span', { className: 'txn-category' }, highlight(category.name)),
+        t.note ? el('span', { className: 'txn-note' }, highlight(t.note)) : null,
       ),
       el('span', { className: 'txn-mode', text: PAYMENT_MODES[t.payment_mode] || '' }),
       el('span', { className: `txn-amount ${t.type === 'income' ? 'is-in' : 'is-out'}`, text: formatSigned(t.amount_paise, t.type) }),
     ),
   );
+}
+
+// ---------------------------------------------------------------------------
+// Search (all months)
+// ---------------------------------------------------------------------------
+
+// Wrap each case-insensitive match of the search query in <mark>. Built from
+// text nodes, so user text is never parsed as HTML.
+function highlight(text) {
+  const query = isSearching() ? state.search.query.toLowerCase() : '';
+  if (!query) return [text];
+  const lower = text.toLowerCase();
+  const parts = [];
+  let from = 0;
+  for (let at = lower.indexOf(query); at !== -1; at = lower.indexOf(query, from)) {
+    if (at > from) parts.push(text.slice(from, at));
+    parts.push(el('mark', { text: text.slice(at, at + query.length) }));
+    from = at + query.length;
+  }
+  parts.push(text.slice(from));
+  return parts;
+}
+
+function setSearchStatus(text) {
+  ui.searchStatusText.textContent = text;
+  ui.searchStatus.hidden = !text;
+}
+
+function renderSearchStatus() {
+  ui.ledgerTitle.textContent = isSearching() ? 'Search results' : 'Transactions';
+  if (!isSearching()) {
+    setSearchStatus('');
+    return;
+  }
+  const { query, results, truncated } = state.search;
+  const shown = filteredTransactions().length;
+  const count = (n) => (n === 1 ? '1 transaction' : `${n} transactions`);
+  let text;
+  if (truncated) text = `Showing the ${results.length} most recent matches for “${query}”. Add more to your search to narrow it down.`;
+  else text = `${count(results.length)} in all months ${results.length === 1 ? 'matches' : 'match'} “${query}”.`;
+  if (shown !== results.length) text += ` ${shown} shown with your filters.`;
+  setSearchStatus(text);
+}
+
+function wireSearch() {
+  let timer;
+  ui.search.addEventListener('input', () => {
+    clearTimeout(timer);
+    if (!ui.search.value.trim()) {
+      clearSearch();
+      return;
+    }
+    timer = setTimeout(() => runSearch(ui.search.value), 300);
+  });
+  ui.search.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      clearTimeout(timer);
+      runSearch(ui.search.value);
+    } else if (event.key === 'Escape' && ui.search.value) {
+      event.preventDefault();
+      clearTimeout(timer);
+      clearSearch({ focus: true });
+    }
+  });
+  ui.searchClear.addEventListener('click', () => clearSearch({ focus: true }));
+
+  // Press "/" anywhere on the page to jump to search.
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
+    const active = document.activeElement;
+    if (active?.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(active?.tagName)) return;
+    if (document.querySelector('dialog[open]')) return;
+    event.preventDefault();
+    ui.search.focus();
+    ui.search.select();
+  });
+}
+
+async function runSearch(raw) {
+  const query = raw.trim();
+  if (!query) {
+    clearSearch();
+    return;
+  }
+  const token = ++state.search.token;
+  ui.ledgerTitle.textContent = 'Search results';
+  setSearchStatus(`Searching all months for “${query}”…`);
+  ui.ledgerBody.setAttribute('aria-busy', 'true');
+  try {
+    const { rows, truncated } = await searchTransactions(query);
+    if (token !== state.search.token) return; // a newer search started
+    state.search = { ...state.search, query, results: rows, truncated };
+    renderLedger();
+  } catch (err) {
+    if (token !== state.search.token) return;
+    console.error(err);
+    setSearchStatus(`Search didn’t work. ${friendlyDbError(err)}`);
+  } finally {
+    if (token === state.search.token) ui.ledgerBody.setAttribute('aria-busy', 'false');
+  }
+}
+
+function clearSearch({ focus = false } = {}) {
+  state.search = { query: '', results: null, truncated: false, token: state.search.token + 1 };
+  ui.search.value = '';
+  ui.ledgerBody.setAttribute('aria-busy', 'false');
+  renderLedger();
+  if (focus) ui.search.focus();
+}
+
+// After a change, show fresh results for the current search too.
+async function refreshAfterChange() {
+  await loadMonth();
+  if (isSearching()) await runSearch(state.search.query);
+}
+
+// ---------------------------------------------------------------------------
+// Export
+// ---------------------------------------------------------------------------
+
+function wireExport() {
+  ui.exportOpen.addEventListener('click', openExportDialog);
+  ui.exportDialog.querySelectorAll('[data-close]').forEach((button) =>
+    button.addEventListener('click', () => ui.exportDialog.close()),
+  );
+  ui.exportDialog.addEventListener('click', (event) => {
+    if (event.target === ui.exportDialog) ui.exportDialog.close();
+  });
+  ui.exportForm.addEventListener('change', () => {
+    setFormError(ui.exportError, '');
+    updateExportButton();
+  });
+  ui.exportForm.addEventListener('submit', onExport);
+}
+
+function exportChoice(name) {
+  return ui.exportForm.querySelector(`input[name="${name}"]:checked`).value;
+}
+
+function updateExportButton() {
+  ui.exportDownload.textContent = `Download ${exportChoice('format').toUpperCase()}`;
+}
+
+function openExportDialog() {
+  setFormError(ui.exportError, '');
+  setBusy(ui.exportDownload, false);
+  const n = state.transactions.length;
+  ui.exportMonthTitle.textContent = formatMonth(state.month);
+  ui.exportMonthText.textContent = n
+    ? `${n === 1 ? '1 transaction' : `${n} transactions`} from this month.`
+    : 'No transactions in this month yet.';
+  updateExportButton();
+  ui.exportDialog.showModal();
+  ui.exportForm.querySelector('input[name="range"]:checked').focus();
+}
+
+function oldestFirst(a, b) {
+  return a.date.localeCompare(b.date) || String(a.created_at).localeCompare(String(b.created_at));
+}
+
+async function onExport(event) {
+  event.preventDefault();
+  setFormError(ui.exportError, '');
+  const range = exportChoice('range');
+  const format = exportChoice('format');
+
+  setBusy(ui.exportDownload, true, 'Preparing file…');
+  let transactions;
+  try {
+    transactions = range === 'month' ? state.transactions : await listAllTransactions();
+  } catch (err) {
+    console.error(err);
+    setBusy(ui.exportDownload, false);
+    setFormError(ui.exportError, friendlyDbError(err));
+    return;
+  }
+
+  if (transactions.length === 0) {
+    setBusy(ui.exportDownload, false);
+    setFormError(ui.exportError, range === 'month'
+      ? `There’s nothing to export for ${formatMonth(state.month)}. Pick Everything or another month.`
+      : 'There are no transactions to export yet.');
+    return;
+  }
+
+  const sorted = [...transactions].sort(oldestFirst);
+  const base = range === 'month' ? `rupee-radar_${state.month}` : `rupee-radar_all_${todayISO()}`;
+  const filename = `${base}.${format}`;
+  if (format === 'csv') {
+    downloadFile(filename, 'text/csv;charset=utf-8', transactionsToCsv(sorted));
+  } else {
+    downloadFile(filename, 'application/json', transactionsToJson({
+      transactions: sorted,
+      range: range === 'month' ? { type: 'month', month: state.month } : { type: 'all' },
+      settings: state.settings,
+    }));
+  }
+
+  setBusy(ui.exportDownload, false);
+  ui.exportDialog.close();
+  showToast(`Exported ${sorted.length === 1 ? '1 transaction' : `${sorted.length} transactions`} to ${filename}`);
 }
 
 function clearFilters() {
@@ -681,7 +918,7 @@ async function onSave(event) {
     (editing ? 'Changes saved' : 'Transaction added') +
       (otherMonth ? ` to ${formatMonth(data.date.slice(0, 7))}` : ''),
   );
-  await loadMonth();
+  await refreshAfterChange();
 }
 
 async function onDelete() {
@@ -698,5 +935,5 @@ async function onDelete() {
   }
   ui.dialog.close();
   showToast('Transaction deleted');
-  await loadMonth();
+  await refreshAfterChange();
 }
