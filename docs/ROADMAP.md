@@ -79,7 +79,7 @@ Chosen 6 Dec 2026, before budgets: budgets need spending to be right first, and 
 - [x] `v2.1_accounts.sql` run on the live project (6 Dec 2026)
 - [x] Final polish and visual review: light and dark, Hindi and Gujarati, phone and desktop
 - [x] **Split payment** (asked for 7 Dec 2026): one purchase paid two to five ways (₹200 cash + ₹300 UPI), or money received two ways. Saved as linked entries (one per account, same category, date and note) and listed as one row with its parts; the last part fills itself with what's left; edit, delete, or turn it back into one entry; search finds a split by its total; exports mark the parts with a shared Split value; counted once in the profile stats
-- [ ] Run `v2.1_split_payments.sql` on the live project before this is merged
+- [x] `v2.1_split_payments.sql` run on the live project (7 Dec 2026)
 
 ### v2.2: recurring payments and income
 - Rent, salary, subscriptions, EMIs: a rule with amount (fixed or varies), category, account, how often, start and end
