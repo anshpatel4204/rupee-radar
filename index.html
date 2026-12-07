@@ -176,6 +176,7 @@
             <span aria-hidden="true">₹</span>
             <input id="txn-amount" name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" required>
           </div>
+          <button type="button" class="btn-text split-toggle" id="split-toggle" aria-controls="split-box" aria-expanded="false" data-i18n>Split payment</button>
         </div>
 
         <!-- Money in / out: category, date, account, payment mode.
@@ -207,6 +208,17 @@
             </select>
           </div>
         </div>
+
+        <!-- Split payment: the parts of one purchase, each with its own
+             amount, account and payment mode. Rows are built in dashboard.js. -->
+        <fieldset class="split-box" id="split-box" hidden>
+          <legend id="split-legend" data-i18n>How you paid</legend>
+          <ol class="split-parts" id="split-parts"></ol>
+          <div class="split-foot">
+            <button type="button" class="btn-text" id="split-add" data-i18n>Add another way</button>
+            <p class="split-status" id="split-status" aria-live="polite"></p>
+          </div>
+        </fieldset>
 
         <div class="field">
           <label for="txn-note"><span data-i18n>Note</span> <span class="optional" data-i18n>(optional)</span></label>

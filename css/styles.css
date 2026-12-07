@@ -329,7 +329,8 @@ a.btn-ghost:hover {
 
 .field input,
 .field select,
-.select-inline select {
+.select-inline select,
+.split-part select {
   width: 100%;
   min-height: 46px;
   padding: 0.55rem 0.8rem;
@@ -339,13 +340,15 @@ a.btn-ghost:hover {
 }
 
 .field input:hover,
-.field select:hover {
+.field select:hover,
+.split-part select:hover {
   border-color: var(--ink-soft);
 }
 
 .field input:focus-visible,
 .field select:focus-visible,
-.select-inline select:focus-visible {
+.select-inline select:focus-visible,
+.split-part select:focus-visible {
   border-color: var(--lavender);
 }
 
@@ -509,6 +512,111 @@ a.btn-ghost:hover {
 .txn-fields[data-kind="transfer"] .txn-f-category,
 .txn-fields[data-kind="transfer"] .txn-f-mode {
   display: none;
+}
+
+/* ---------- Split payment ---------- */
+.split-toggle {
+  justify-self: end;
+  margin-top: 0.15rem;
+  font-size: var(--step--1);
+}
+
+.txn-fields[data-kind="split"] {
+  grid-template-areas: "category date";
+}
+
+.txn-fields[data-kind="split"] .txn-f-account,
+.txn-fields[data-kind="split"] .txn-f-mode,
+.txn-fields[data-kind="split"] .txn-f-to {
+  display: none;
+}
+
+.split-box {
+  margin-inline: 0;
+  padding: 0.9rem 1rem 0.75rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+  min-inline-size: 0;
+}
+
+.split-box legend {
+  padding: 0 0.35rem;
+  margin-left: -0.35rem;
+  font-weight: 600;
+}
+
+.split-parts {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.split-part {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, 7.5rem) minmax(0, 1.25fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.split-part select {
+  min-height: 44px;
+  padding-inline: 0.6rem;
+}
+
+.split-remove {
+  width: 36px;
+  height: 36px;
+}
+
+.split-remove:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.split-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-top: 0.6rem;
+}
+
+.split-status {
+  margin: 0;
+  font-size: var(--step--1);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+.split-status.is-left { color: var(--warn); }
+.split-status.is-over { color: var(--expense); }
+.split-status.is-ok { color: var(--income); }
+
+/* Ledger: the parts of a split under its category */
+.txn-parts {
+  flex: none;
+  max-width: 70%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.txn-parts + .txn-note {
+  padding-left: 0.5rem;
+  border-left: 1px solid var(--rule-strong);
+}
+
+.txn-mode.is-split {
+  border-style: dashed;
 }
 
 .stack > .txn-transfer-hint {
@@ -1400,6 +1508,28 @@ body[data-auth="pending"] .account {
   .txn-fields[data-kind="transfer"] {
     grid-template-areas: "account" "to" "date";
   }
+
+  .txn-fields[data-kind="split"] {
+    grid-template-areas: "category" "date";
+  }
+
+  .split-box {
+    padding-inline: 0.75rem;
+  }
+
+  .split-part {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-areas:
+      "amount amount remove"
+      "account mode mode";
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .split-part .amount-input { grid-area: amount; }
+  .split-part .split-account { grid-area: account; }
+  .split-part .split-mode { grid-area: mode; }
+  .split-part .split-remove { grid-area: remove; }
 
   .sheet {
     width: 100vw;

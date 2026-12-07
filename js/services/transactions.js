@@ -1,7 +1,7 @@
 import { supabase } from '../supabaseClient.js?v=__ASSET_VERSION__';
 
 const COLUMNS =
-  'id, type, amount_paise, date, payment_mode, note, created_at, category_id, account_id, to_account_id, category:categories(id, user_id, name, color, type)';
+  'id, type, amount_paise, date, payment_mode, note, created_at, category_id, account_id, to_account_id, split_id, category:categories(id, user_id, name, color, type)';
 
 // All of the signed-in user's transactions with from <= date < to.
 export async function listTransactions({ from, to }) {
@@ -123,5 +123,27 @@ export async function updateTransaction(id, input) {
 
 export async function deleteTransaction(id) {
   const { error } = await supabase.from('transactions').delete().eq('id', id);
+  if (error) throw error;
+}
+
+// Save one entry, or the 2 to 5 parts of a split payment, in place of an
+// existing entry (replaceId) or split (replaceSplit), in one go on the
+// server: everything is saved or nothing changes.
+// rows: [{ type, amount_paise, category_id, account_id, to_account_id,
+//          payment_mode, date, note }]
+// Returns the split's id, or null for a single entry.
+export async function saveEntries(rows, { replaceSplit = null, replaceId = null } = {}) {
+  const { data, error } = await supabase.rpc('save_entries', {
+    p_rows: rows,
+    p_replace_split: replaceSplit,
+    p_replace_id: replaceId,
+  });
+  if (error) throw error;
+  return data || null;
+}
+
+// Deletes every part of a split payment.
+export async function deleteSplit(splitId) {
+  const { error } = await supabase.from('transactions').delete().eq('split_id', splitId);
   if (error) throw error;
 }

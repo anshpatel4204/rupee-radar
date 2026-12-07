@@ -29,6 +29,7 @@ Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 - Monthly view with previous / next month and a shareable `?month=2026-12` URL
 - Carry forward: each month opens with what was left at the end of the month before
 - **Accounts:** cash, bank accounts, wallets, savings & investments and credit cards, each with its own balance. Every entry belongs to an account, picked in the form (it follows the payment mode: cash → Cash, a card account → card). Moving money between your own accounts (an ATM withdrawal, paying a card bill) is a transfer: it isn't counted as money in or out. Filter the list by account or show only transfers
+- **Split payment:** one purchase paid two to five ways (₹200 cash + ₹300 UPI), or money received two ways. Each part goes to its own account; the list shows one row with its parts
 - Starting balances: what each account held when you started tracking (can be negative; for a card, what you owed)
 - Balance (brought forward + money in − money out), and how much of the month's income is spent
 - Filter by type and category
@@ -92,7 +93,7 @@ rupee-radar/
 4. Open **SQL Editor → New query**, paste [`supabase/schema.sql`](supabase/schema.sql) and click **Run**.
 5. Run [`supabase/seed.sql`](supabase/seed.sql) the same way to add the default categories.
 
-**Already set up with an earlier version?** Don't rerun `schema.sql`. Run the files in [`supabase/migrations/`](supabase/migrations/) that are newer than your setup, in order. Coming from v1.0, that's `v1.1_user_settings.sql`, `v1.2_categories.sql`, `v1.4_search.sql`, `v1.5_more_categories.sql`, `v1.6_more_income_categories.sql`, `v2.0_profile.sql`, then `v2.1_accounts.sql`.
+**Already set up with an earlier version?** Don't rerun `schema.sql`. Run the files in [`supabase/migrations/`](supabase/migrations/) that are newer than your setup, in order. Coming from v1.0, that's `v1.1_user_settings.sql`, `v1.2_categories.sql`, `v1.4_search.sql`, `v1.5_more_categories.sql`, `v1.6_more_income_categories.sql`, `v2.0_profile.sql`, `v2.1_accounts.sql`, then `v2.1_split_payments.sql`.
 
 Free projects pause after a week with no database activity. Using the app regularly keeps it awake; a paused project can be resumed from the dashboard with its data intact.
 
@@ -162,6 +163,7 @@ It lists missing translations, mismatched `{placeholders}`, unused entries and J
 - `profiles` has the same per-user RLS, and its default categories must be ones you can see, of the right type. `start_fresh()` is `security invoker`. `delete_my_account()` has to be `security definer` (only the database owner may delete from `auth.users`), so it takes no arguments and only ever deletes the caller's own rows. The page also asks for your password before either one runs, and before an email or password change.
 - Name and preferences live in `profiles`, not `user_settings`: a `user_settings` row means the tracking start month was set, so saving a name must not create one.
 - `set_starting_balances()` and `remove_account()` are `security invoker`: they only touch your own accounts, and fail as a whole if any part does.
+- `save_entries()` (split payments) is `security invoker` too: every part goes through the same row checks as any entry, a split can only replace your own entries, and it saves all parts or none.
 - CSV exports neutralise spreadsheet formulas: a note starting with `=`, `+`, `-` or `@` gets a leading `'`, so opening the file can't run it (CSV injection).
 - The `anon` role has no access to the tables. Everything needs a signed-in user.
 - User text (notes, category names) is rendered with `textContent`, never `innerHTML`, so it can't inject HTML or scripts.

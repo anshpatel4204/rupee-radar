@@ -30,10 +30,15 @@ const accountNamer = (accounts = []) => {
   return (id) => (id ? names.get(id) || '' : '');
 };
 
+// Lines that belong to one split payment (₹200 cash + ₹300 UPI) share a
+// short split id, the same in every export.
+const splitLabel = (id) => (id ? String(id).replace(/-/g, '').slice(0, 8) : '');
+
 // A transfer's Account is where the money left, To account where it went.
+// A split payment is one line per part, with the same Split value.
 export function transactionsToCsv(transactions, accounts = []) {
   const nameOf = accountNamer(accounts);
-  const header = ['Date', 'Type', 'Category', 'Amount (INR)', 'Account', 'To account', 'Payment mode', 'Note'];
+  const header = ['Date', 'Type', 'Category', 'Amount (INR)', 'Account', 'To account', 'Payment mode', 'Note', 'Split'];
   const lines = [header.map((h) => csvCell(h)).join(',')];
   for (const t of transactions) {
     lines.push([
@@ -45,6 +50,7 @@ export function transactionsToCsv(transactions, accounts = []) {
       csvCell(nameOf(t.to_account_id)),
       csvCell(PAYMENT_MODES[t.payment_mode] || t.payment_mode || ''),
       csvCell(t.note || ''),
+      csvCell(splitLabel(t.split_id)),
     ].join(','));
   }
   // BOM so Excel reads the file as UTF-8 (₹, Hindi notes, emoji…); CRLF per RFC 4180.
@@ -60,7 +66,7 @@ export function transactionsToJson({ transactions, range, startMonth = null, acc
     exported_at: new Date().toISOString(),
     range,
     currency: 'INR',
-    note: 'amount_paise is the exact amount in paise (₹1 = 100 paise); amount is the same in rupees. A credit card\'s negative balance is money owed.',
+    note: 'amount_paise is the exact amount in paise (₹1 = 100 paise); amount is the same in rupees. A credit card\'s negative balance is money owed. Entries with the same split are the parts of one payment.',
     tracking_start_month: startMonth,
     accounts: accounts.map((a) => ({
       name: a.name,
@@ -81,6 +87,7 @@ export function transactionsToJson({ transactions, range, startMonth = null, acc
       to_account: nameOf(t.to_account_id) || null,
       payment_mode: t.payment_mode || null,
       note: t.note || null,
+      split: splitLabel(t.split_id) || null,
       created_at: t.created_at,
     })),
   };
