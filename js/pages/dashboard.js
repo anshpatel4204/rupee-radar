@@ -14,6 +14,8 @@ import {
   createTransaction,
   updateTransaction,
   deleteTransaction,
+  saveEntries,
+  deleteSplit,
 } from '../services/transactions.js?v=__ASSET_VERSION__';
 import {
   formatPaise,
@@ -46,6 +48,19 @@ const friendlyDbError = (error) =>
 // i18n: English keys, translated where shown
 const PAYMENT_MODES = { upi: 'UPI', cash: 'Cash', card: 'Card', bank: 'Bank transfer' };
 const modeName = (mode) => (PAYMENT_MODES[mode] ? t(PAYMENT_MODES[mode]) : '');
+
+// Split payment: at most this many parts.
+const MAX_PARTS = 5;
+
+// Labels of each part's fields for screen readers.
+// i18n: English keys, translated where shown
+const PART_LABELS = {
+  amount: 'Amount, part {n}',
+  account: 'Account, part {n}',
+  paid: 'Paid with, part {n}',
+  received: 'Received via, part {n}',
+  remove: 'Remove part {n}',
+};
 
 const state = {
   month: initialMonth(),
@@ -119,6 +134,12 @@ const ui = {
   mode: $('#txn-mode'),
   modeLabel: $('#txn-mode-label'),
   transferHint: $('#txn-transfer-hint'),
+  splitToggle: $('#split-toggle'),
+  splitBox: $('#split-box'),
+  splitLegend: $('#split-legend'),
+  splitParts: $('#split-parts'),
+  splitAdd: $('#split-add'),
+  splitStatus: $('#split-status'),
   confirmDeleteText: $('#confirm-delete-text'),
   formError: $('#txn-error'),
   save: $('#save-txn'),
@@ -533,12 +554,41 @@ function isSearching() {
 function filteredTransactions() {
   const source = isSearching() ? state.search.results : state.transactions;
   const account = state.accountFilter;
-  return source.filter(
-    (txn) =>
-      (state.typeFilter === 'all' || txn.type === state.typeFilter) &&
-      (state.categoryFilter === 'all' || txn.category_id === state.categoryFilter) &&
-      (account === 'all' || txn.account_id === account || txn.to_account_id === account),
+  const usesAccount = (item) =>
+    (item.parts || [item]).some((txn) => txn.account_id === account || txn.to_account_id === account);
+  return collapseSplits(source).filter(
+    (item) =>
+      (state.typeFilter === 'all' || item.type === state.typeFilter) &&
+      (state.categoryFilter === 'all' || item.category_id === state.categoryFilter) &&
+      (account === 'all' || usesAccount(item)),
   );
+}
+
+// The parts of a split payment become one item: the total, with the parts
+// (oldest first) in item.parts. Everything else stays as it is, in order.
+function collapseSplits(rows) {
+  const items = [];
+  const splits = new Map();
+  for (const txn of rows) {
+    if (!txn.split_id) {
+      items.push(txn);
+      continue;
+    }
+    let item = splits.get(txn.split_id);
+    if (!item) {
+      item = { ...txn, amount_paise: 0, parts: [] };
+      splits.set(txn.split_id, item);
+      items.push(item);
+    }
+    item.parts.push(txn);
+    item.amount_paise += txn.amount_paise;
+  }
+  for (const item of splits.values()) {
+    item.parts.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+    const first = item.parts[0];
+    Object.assign(item, { id: first.id, account_id: first.account_id, payment_mode: first.payment_mode });
+  }
+  return items;
 }
 
 function renderLedger() {
@@ -636,6 +686,7 @@ const TRANSFER_ICON =
 
 function renderRow(txn) {
   if (txn.type === 'transfer') return renderTransferRow(txn);
+  if (txn.parts) return renderSplitRow(txn);
   const category = txn.category || { name: t('Uncategorised'), color: '#7A7486', user_id: 'none' };
   const name = categoryName(category);
   const dot = el('span', { className: 'txn-dot', 'aria-hidden': 'true' });
@@ -663,6 +714,46 @@ function renderRow(txn) {
       el('span', { className: `txn-amount ${txn.type === 'income' ? 'is-in' : 'is-out'}`, text: formatSigned(txn.amount_paise, txn.type) }),
     ),
   );
+}
+
+// One purchase paid several ways (or money received several ways): one row,
+// the parts under the category, like "Cash ₹200 + UPI ₹300".
+function renderSplitRow(item) {
+  const category = item.category || { name: t('Uncategorised'), color: '#7A7486', user_id: 'none' };
+  const name = categoryName(category);
+  const dot = el('span', { className: 'txn-dot', 'aria-hidden': 'true' });
+  if (/^#[0-9a-f]{6}$/i.test(category.color)) dot.style.setProperty('--dot', category.color);
+  const parts = splitPartsText(item.parts);
+  const amountLabel = `${item.type === 'income' ? t('Money in') : t('Money out')} ${formatPaise(item.amount_paise)}`;
+
+  return el('li', {},
+    el('button', {
+      type: 'button',
+      className: 'txn-row is-split',
+      'aria-label': t('{details}. Edit', { details: [name, item.note, amountLabel, t('Split: {parts}', { parts })].filter(Boolean).join(', ') }),
+      onclick: () => openDialog(item),
+    },
+      dot,
+      el('span', { className: 'txn-main' },
+        el('span', { className: 'txn-category' }, highlight(name)),
+        el('span', { className: 'txn-sub' },
+          el('span', { className: 'txn-parts', text: parts }),
+          item.note ? el('span', { className: 'txn-note' }, highlight(item.note)) : null,
+        ),
+      ),
+      el('span', { className: 'txn-mode is-split', text: t('Split') }),
+      el('span', { className: `txn-amount ${item.type === 'income' ? 'is-in' : 'is-out'}`, text: formatSigned(item.amount_paise, item.type) }),
+    ),
+  );
+}
+
+// Each part by its payment mode ("Cash ₹200 + UPI ₹300"), or by its
+// account when two parts were paid the same way.
+function splitPartsText(parts) {
+  const byMode = new Set(parts.map((p) => p.payment_mode)).size === parts.length;
+  return parts
+    .map((p) => `${byMode ? modeName(p.payment_mode) : accountName(accountById(p.account_id))} ${formatPaise(p.amount_paise)}`)
+    .join(' + ');
 }
 
 // ---------------------------------------------------------------------------
@@ -698,14 +789,15 @@ function renderSearchStatus() {
     return;
   }
   const { query, results, truncated } = state.search;
+  const total = collapseSplits(results).length; // a split payment counts once
   const shown = filteredTransactions().length;
   let text;
   if (truncated) {
-    text = t('Showing the {count} most recent matches for “{query}”. Add more to your search to narrow it down.', { count: formatCount(results.length), query });
+    text = t('Showing the {count} most recent matches for “{query}”. Add more to your search to narrow it down.', { count: formatCount(total), query });
   } else {
-    text = tp(results.length, '{count} transaction in all months matches “{query}”.', '{count} transactions in all months match “{query}”.', { count: formatCount(results.length), query });
+    text = tp(total, '{count} transaction in all months matches “{query}”.', '{count} transactions in all months match “{query}”.', { count: formatCount(total), query });
   }
-  if (shown !== results.length) text += ` ${t('{count} shown with your filters.', { count: formatCount(shown) })}`;
+  if (shown !== total) text += ` ${t('{count} shown with your filters.', { count: formatCount(shown) })}`;
   setSearchStatus(text);
 }
 
@@ -821,7 +913,7 @@ function updateExportButton() {
 function openExportDialog() {
   setFormError(ui.exportError, '');
   setBusy(ui.exportDownload, false);
-  const n = state.transactions.length;
+  const n = collapseSplits(state.transactions).length; // a split payment counts once
   ui.exportMonthTitle.textContent = formatMonth(state.month);
   ui.exportMonthText.textContent = n
     ? tp(n, '{count} transaction from this month.', '{count} transactions from this month.', { count: formatCount(n) })
@@ -940,6 +1032,27 @@ function wireDialog() {
 
   ui.form.addEventListener('submit', onSave);
 
+  ui.splitToggle.addEventListener('click', () => {
+    setSplit(!splitOn());
+    if (splitOn()) ui.splitParts.querySelector('input')?.focus();
+    else ui.txnAccount.focus();
+  });
+  // The new part becomes the one that takes what's left; the part that did
+  // so until now is cleared for you to type its amount.
+  ui.splitAdd.addEventListener('click', () => {
+    const previous = readParts().find((p) => p.amountInput.dataset.auto === '1');
+    if (previous) {
+      previous.amountInput.dataset.auto = '';
+      previous.amountInput.value = '';
+    }
+    addPart({ ...nextPartDefaults(), auto: true });
+    refreshSplit();
+    (previous?.amountInput || [...ui.splitParts.querySelectorAll('input')].pop())?.focus();
+  });
+  ui.form.amount.addEventListener('input', () => {
+    if (splitOn()) refreshSplit();
+  });
+
   ui.deleteButton.addEventListener('click', () => {
     ui.confirmDelete.hidden = false;
     ui.deleteButton.hidden = true;
@@ -958,6 +1071,7 @@ function currentType() {
 }
 
 function onTypeChange(type) {
+  if (type === 'transfer' && splitOn()) setSplit(false); // transfers can't be split
   if (type !== 'transfer') {
     const keep = state.categories.find((c) => c.id === ui.category.value)?.type === type;
     fillCategorySelect(type, keep ? ui.category.value : (state.editing ? null : defaultCategoryFor(type)));
@@ -977,20 +1091,28 @@ function onAccountChange() {
 // And the account in step with the payment mode: paying in cash picks a
 // cash account, paying any other way moves off it.
 function onModeChange() {
-  const mode = ui.mode.value;
-  const current = accountById(ui.txnAccount.value);
-  let next = null;
-  if (mode === 'cash' && current?.type !== 'cash') next = openAccounts().find((a) => a.type === 'cash');
-  else if (mode !== 'cash' && current?.type === 'cash') next = nonCashDefault();
+  const next = accountForMode(ui.mode.value, accountById(ui.txnAccount.value));
   if (next) ui.txnAccount.value = next.id;
 }
 
 function syncModeToAccount() {
-  const account = accountById(ui.txnAccount.value);
-  if (!account) return;
-  if (account.type === 'cash') ui.mode.value = 'cash';
-  else if (account.type === 'credit_card') ui.mode.value = 'card';
-  else if (ui.mode.value === 'cash') ui.mode.value = 'upi';
+  ui.mode.value = modeForAccount(accountById(ui.txnAccount.value), ui.mode.value);
+}
+
+// The payment mode that fits an account: cash for a cash account, card for
+// a credit card, anything but cash for the rest.
+function modeForAccount(account, mode) {
+  if (account?.type === 'cash') return 'cash';
+  if (account?.type === 'credit_card') return 'card';
+  return account && mode === 'cash' ? 'upi' : mode;
+}
+
+// The account to move to when the payment mode no longer fits the current
+// one (null: keep it).
+function accountForMode(mode, current) {
+  if (mode === 'cash' && current?.type !== 'cash') return openAccounts().find((a) => a.type === 'cash') || null;
+  if (mode !== 'cash' && current?.type === 'cash') return nonCashDefault();
+  return null;
 }
 
 // Show the fields for money in / out or for a transfer, with matching words.
@@ -1007,8 +1129,20 @@ function showKind(type) {
     : (transfer ? t('Add transfer') : t('Add transaction'));
   ui.save.textContent = editing ? t('Save changes') : (transfer ? t('Add transfer') : t('Add transaction'));
   const original = state.editing?.type === 'transfer';
-  ui.confirmDeleteText.textContent = original ? t('Delete this transfer? This can’t be undone.') : t('Delete this transaction? This can’t be undone.');
+  const parts = state.editing?.parts?.length || 0;
+  ui.confirmDeleteText.textContent = original
+    ? t('Delete this transfer? This can’t be undone.')
+    : parts
+      ? t('Delete this transaction? All {count} parts go with it. This can’t be undone.', { count: formatCount(parts) })
+      : t('Delete this transaction? This can’t be undone.');
   ui.confirmDeleteButton.textContent = original ? t('Delete transfer') : t('Delete transaction');
+  // Money in / out can be split; a transfer can't.
+  ui.splitToggle.hidden = transfer;
+  ui.splitLegend.textContent = type === 'income' ? t('How you received it') : t('How you paid');
+  if (splitOn()) {
+    ui.fields.dataset.kind = 'split';
+    for (const select of ui.splitParts.querySelectorAll('.split-mode')) select.setAttribute('aria-label', partLabel(select, type === 'income' ? PART_LABELS.received : PART_LABELS.paid));
+  }
 }
 
 // The category picked for new transactions of this type on the profile page.
@@ -1086,6 +1220,8 @@ function openDialog(transaction, { type: startType = 'expense' } = {}) {
   setBusy(ui.save, false);
   setBusy(ui.confirmDeleteButton, false);
 
+  ui.splitParts.replaceChildren();
+  setSplit(false);
   const type = transaction?.type || startType;
   form.querySelector(`input[name="type"][value="${type}"]`).checked = true;
   const categoryType = type === 'transfer' ? 'expense' : type;
@@ -1100,6 +1236,9 @@ function openDialog(transaction, { type: startType = 'expense' } = {}) {
     if (transaction.payment_mode) ui.mode.value = transaction.payment_mode;
     else syncModeToAccount();
     if (type === 'transfer') fillToSelect(transaction.to_account_id);
+    if (transaction.parts) {
+      setSplit(true, transaction.parts.map((p) => ({ amount: p.amount_paise, accountId: p.account_id, mode: p.payment_mode })));
+    }
   } else {
     ui.deleteButton.hidden = true;
     // Default the date to today, or the 1st when looking at another month.
@@ -1158,6 +1297,33 @@ function readForm() {
   const category_id = ui.category.value;
   if (!category_id) return { error: t('Pick a category.'), field: ui.category };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: t('Pick a date.'), field: form.date };
+
+  if (splitOn()) {
+    const rows = [];
+    for (const part of readParts()) {
+      if (part.amount === null) return { error: t('Enter an amount for each part, like 200.'), field: part.amountInput };
+      if (!part.accountId) return { error: t('Pick an account for each part.'), field: part.accountSelect };
+      rows.push({
+        type,
+        amount_paise: part.amount,
+        category_id,
+        account_id: part.accountId,
+        to_account_id: null,
+        payment_mode: part.mode,
+        date,
+        note: note || null,
+      });
+    }
+    const sum = rows.reduce((total, row) => total + row.amount_paise, 0);
+    if (sum !== amount) {
+      return {
+        error: t('The parts add up to {sum}, not {total}. Change a part or the amount.', { sum: formatPaise(sum), total: formatPaise(amount) }),
+        field: ui.splitParts.querySelector('input'),
+      };
+    }
+    return { rows, data: { type, date, amount_paise: amount } };
+  }
+
   if (!accountId) return { error: t('Pick an account.'), field: ui.txnAccount };
 
   return {
@@ -1178,7 +1344,7 @@ async function onSave(event) {
   event.preventDefault();
   setFormError(ui.formError, '');
 
-  const { data, error, field } = readForm();
+  const { data, rows, error, field } = readForm();
   if (error) {
     setFormError(ui.formError, error);
     field?.focus();
@@ -1187,9 +1353,19 @@ async function onSave(event) {
 
   const editing = state.editing;
   setBusy(ui.save, true, editing ? t('Saving…') : t('Adding…'));
-  let saved;
+  // A split, or an edit that adds or removes one, is saved in one go on the
+  // server (all parts or nothing). Other entries are a plain insert / update.
+  const viaSplit = Boolean(rows || editing?.split_id);
+  let saved = null;
   try {
-    saved = editing ? await updateTransaction(editing.id, data) : await createTransaction(data);
+    if (viaSplit) {
+      await saveEntries(rows || [data], {
+        replaceSplit: editing?.split_id || null,
+        replaceId: editing && !editing.split_id ? editing.id : null,
+      });
+    } else {
+      saved = editing ? await updateTransaction(editing.id, data) : await createTransaction(data);
+    }
   } catch (err) {
     console.error(err);
     setBusy(ui.save, false);
@@ -1198,7 +1374,7 @@ async function onSave(event) {
   }
 
   ui.dialog.close();
-  if (editing) replaceLocal(editing.id, saved);
+  if (editing) replaceLocal(editing, viaSplit ? null : saved);
   const month = formatMonth(data.date.slice(0, 7));
   const transfer = data.type === 'transfer';
   let message;
@@ -1214,10 +1390,12 @@ async function onSave(event) {
 }
 
 // Show an edit or a delete in the list straight away, so the row can't be
-// opened again with its old values while the month reloads.
-function replaceLocal(id, row) {
+// opened again with its old values while the month reloads. A split's
+// parts are all taken out (row is null) until the reload brings them back.
+function replaceLocal(original, row) {
+  const old = (txn) => (original.split_id ? txn.split_id === original.split_id : txn.id === original.id);
   const swap = (list) => list
-    .map((txn) => (txn.id === id ? row : txn))
+    .map((txn) => (old(txn) ? row : txn))
     .filter((txn) => txn && (list !== state.transactions || txn.date.startsWith(state.month)));
   state.transactions = swap(state.transactions);
   if (isSearching()) state.search = { ...state.search, results: swap(state.search.results) };
@@ -1229,7 +1407,8 @@ async function onDelete() {
   if (!editing) return;
   setBusy(ui.confirmDeleteButton, true, t('Deleting…'));
   try {
-    await deleteTransaction(editing.id);
+    if (editing.split_id) await deleteSplit(editing.split_id);
+    else await deleteTransaction(editing.id);
   } catch (err) {
     console.error(err);
     setBusy(ui.confirmDeleteButton, false);
@@ -1237,7 +1416,174 @@ async function onDelete() {
     return;
   }
   ui.dialog.close();
-  replaceLocal(editing.id, null);
+  replaceLocal(editing, null);
   showToast(editing.type === 'transfer' ? t('Transfer deleted') : t('Transaction deleted'));
   await refreshAfterChange();
 }
+
+// ---------------------------------------------------------------------------
+// Split payment in the form
+// ---------------------------------------------------------------------------
+
+
+function splitOn() {
+  return !ui.splitBox.hidden;
+}
+
+// The type picked in the form (money out until one is picked).
+function currentTypeSafe() {
+  return ui.form.querySelector('input[name="type"]:checked')?.value || 'expense';
+}
+
+// Turn splitting on (with these parts, or the current account and mode
+// plus a second way to pay that takes what's left) or off (the first
+// part's account and mode stay).
+function setSplit(on, parts = null) {
+  if (on) {
+    ui.splitParts.replaceChildren();
+    const first = { accountId: ui.txnAccount.value, mode: ui.mode.value };
+    for (const part of parts || [first, { ...secondPartFor(first), auto: true }]) addPart(part);
+  } else {
+    const first = readParts()[0];
+    if (first?.accountId) {
+      if (![...ui.txnAccount.options].some((o) => o.value === first.accountId)) fillAccountSelect(ui.txnAccount, first.accountId);
+      ui.txnAccount.value = first.accountId;
+      ui.mode.value = first.mode;
+    }
+    ui.splitParts.replaceChildren();
+  }
+  ui.splitBox.hidden = !on;
+  ui.splitToggle.textContent = on ? t('Pay one way') : t('Split payment');
+  ui.splitToggle.setAttribute('aria-expanded', String(on));
+  ui.fields.dataset.kind = on ? 'split' : currentTypeSafe() === 'transfer' ? 'transfer' : 'money';
+  ui.txnAccount.required = !on;
+  if (on) refreshSplit();
+}
+
+
+// The usual second way: UPI from the bank after cash, cash after anything else.
+function secondPartFor(first) {
+  const account = accountById(first.accountId);
+  if (account?.type === 'cash' || first.mode === 'cash') {
+    const other = nonCashDefault();
+    return { accountId: other?.id || null, mode: modeForAccount(other, 'upi') };
+  }
+  const cash = openAccounts().find((a) => a.type === 'cash');
+  return cash ? { accountId: cash.id, mode: 'cash' } : { accountId: first.accountId, mode: 'upi' };
+}
+
+// A new part: an account no other part uses yet, if there is one.
+function nextPartDefaults() {
+  const used = new Set(readParts().map((p) => p.accountId));
+  const account = openAccounts().find((a) => !used.has(a.id)) || accountById(ui.txnAccount.value);
+  return { accountId: account?.id || null, mode: modeForAccount(account, 'upi') };
+}
+
+function partLabel(node, key) {
+  const n = [...ui.splitParts.children].indexOf(node.closest('.split-part')) + 1;
+  return t(key, { n: formatCount(n) });
+}
+
+// One part: amount, account, payment mode, remove. auto: the amount is
+// whatever the other parts leave (once they all have one), until it is
+// typed in.
+function addPart({ amount = null, accountId = null, mode = 'upi', auto = false }) {
+  const amountInput = el('input', {
+    type: 'text',
+    inputMode: 'decimal',
+    autocomplete: 'off',
+    placeholder: '0.00',
+    className: 'split-amount',
+    value: amount ? paiseToInput(amount) : '',
+  });
+  amountInput.dataset.auto = auto ? '1' : '';
+  const accountSelect = el('select', { className: 'split-account' });
+  fillAccountSelect(accountSelect, accountId);
+  const modeSelect = el('select', { className: 'split-mode' },
+    [...ui.mode.options].map((o) => el('option', { value: o.value, text: o.textContent })),
+  );
+  modeSelect.value = mode || modeForAccount(accountById(accountSelect.value), 'upi');
+  const remove = el('button', { type: 'button', className: 'icon-btn split-remove' });
+  remove.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
+  const row = el('li', { className: 'split-part' },
+    el('div', { className: 'amount-input amount-input-sm' }, el('span', { 'aria-hidden': 'true', text: '₹' }), amountInput),
+    accountSelect,
+    modeSelect,
+    remove,
+  );
+  ui.splitParts.append(row);
+
+  amountInput.addEventListener('input', () => {
+    amountInput.dataset.auto = '';
+    refreshSplit();
+  });
+  accountSelect.addEventListener('change', () => {
+    modeSelect.value = modeForAccount(accountById(accountSelect.value), modeSelect.value);
+  });
+  modeSelect.addEventListener('change', () => {
+    const next = accountForMode(modeSelect.value, accountById(accountSelect.value));
+    if (next) accountSelect.value = next.id;
+  });
+  remove.addEventListener('click', () => {
+    const rows = [...ui.splitParts.children];
+    const at = rows.indexOf(row);
+    row.remove();
+    refreshSplit();
+    const focus = ui.splitParts.children[Math.min(at, ui.splitParts.children.length - 1)];
+    focus?.querySelector('input')?.focus();
+  });
+}
+
+function readParts() {
+  return [...ui.splitParts.children].map((row) => {
+    const amountInput = row.querySelector('.split-amount');
+    const accountSelect = row.querySelector('.split-account');
+    return {
+      amountInput,
+      accountSelect,
+      amount: parseRupeesToPaise(amountInput.value),
+      accountId: accountSelect.value,
+      mode: row.querySelector('.split-mode').value,
+    };
+  });
+}
+
+// After any change: fill the automatic part, update the labels, the
+// remove / add buttons, and the "left to assign" line.
+function refreshSplit() {
+  const total = parseRupeesToPaise(ui.form.amount.value);
+  const parts = readParts();
+  const auto = parts.find((p) => p.amountInput.dataset.auto === '1');
+  if (auto) {
+    const others = parts.filter((p) => p !== auto);
+    const ready = total !== null && others.every((p) => p.amount !== null);
+    const rest = ready ? total - others.reduce((sum, p) => sum + p.amount, 0) : 0;
+    auto.amountInput.value = rest > 0 ? paiseToInput(rest) : '';
+    auto.amount = rest > 0 ? rest : null;
+  }
+
+  const type = currentTypeSafe();
+  for (const row of ui.splitParts.children) {
+    row.querySelector('.split-amount').setAttribute('aria-label', partLabel(row, PART_LABELS.amount));
+    row.querySelector('.split-account').setAttribute('aria-label', partLabel(row, PART_LABELS.account));
+    row.querySelector('.split-mode').setAttribute('aria-label', partLabel(row, type === 'income' ? PART_LABELS.received : PART_LABELS.paid));
+    const remove = row.querySelector('.split-remove');
+    remove.setAttribute('aria-label', partLabel(row, PART_LABELS.remove));
+    remove.disabled = parts.length <= 2;
+  }
+  ui.splitAdd.hidden = parts.length >= MAX_PARTS;
+
+  const sum = parts.reduce((total2, p) => total2 + (p.amount || 0), 0);
+  let text = '';
+  let tone = '';
+  if (total !== null) {
+    const diff = total - sum;
+    if (diff > 0) [text, tone] = [t('{amount} left to assign', { amount: formatPaise(diff) }), 'is-left'];
+    else if (diff < 0) [text, tone] = [t('{amount} more than the total', { amount: formatPaise(-diff) }), 'is-over'];
+    else [text, tone] = [t('Adds up to {amount}', { amount: formatPaise(total) }), 'is-ok'];
+  }
+  ui.splitStatus.textContent = text;
+  ui.splitStatus.className = `split-status ${tone}`.trim();
+}
+

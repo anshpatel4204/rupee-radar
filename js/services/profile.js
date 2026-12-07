@@ -31,17 +31,18 @@ export async function saveProfile(userId, changes) {
   return data;
 }
 
-// How many transactions they have logged, in how many different months,
-// and the first month that has any ('YYYY-MM', or null).
+// How many transactions they have logged (a split payment counts once),
+// in how many different months, and the first month that has any
+// ('YYYY-MM', or null).
 export async function getProfileStats() {
-  const [txns, months] = await Promise.all([
-    supabase.from('transactions').select('id', { count: 'exact', head: true }),
+  const [single, splits, months] = await Promise.all([
+    supabase.from('transactions').select('id', { count: 'exact', head: true }).is('split_id', null),
+    supabase.from('transactions').select('split_id').not('split_id', 'is', null),
     supabase.from('monthly_totals').select('month').order('month', { ascending: true }),
   ]);
-  if (txns.error) throw txns.error;
-  if (months.error) throw months.error;
+  for (const result of [single, splits, months]) if (result.error) throw result.error;
   return {
-    transactions: txns.count ?? 0,
+    transactions: (single.count ?? 0) + new Set(splits.data.map((r) => r.split_id)).size,
     months: months.data?.length ?? 0,
     firstMonth: months.data?.[0]?.month?.slice(0, 7) || null,
   };
