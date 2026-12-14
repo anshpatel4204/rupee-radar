@@ -92,7 +92,8 @@ Chosen 14 Dec 2026: ask first by default, a server job adds automatic ones, no s
 - [x] **Expected balance** by the end of the month on the dashboard (this month, and months ahead with a running balance)
 - [x] **"Repeat this"** on an entry: a recurring payment from it, monthly from its next date; an entry a rule added leads to its rule
 - [x] Recurring transfers (SIPs, moving money to savings), and recurring payments in the JSON backup
-- [ ] Polish, review, then run `v2.2_recurring.sql` on the live project
+- [x] Polish and review: light / dark, English / Hindi / Gujarati, phone / desktop; README
+- [ ] Run `v2.2_recurring.sql` on the live project (turns on Supabase Cron), then merge
 
 ### v2.3: budgets
 - Monthly budget limit per category, with an alert when you overspend

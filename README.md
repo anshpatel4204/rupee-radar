@@ -4,7 +4,7 @@ Track every rupee: where it comes from and where it goes.
 
 A personal budget tracker built with plain HTML, CSS and JavaScript (ES modules), [Supabase](https://supabase.com) for auth and the database, and GitHub Pages for hosting. No build step.
 
-## Status: v2.0 complete (profile)
+## Status: v2.2 complete (recurring payments and income)
 
 | Step | Scope | Status |
 |---|---|---|
@@ -16,7 +16,8 @@ A personal budget tracker built with plain HTML, CSS and JavaScript (ES modules)
 | v1.5 | 22 built-in money-out categories | ✅ Built |
 | v1.6 | 15 built-in money-in categories | ✅ Built |
 | v2.0 | Profile: name, security, defaults, display & region (language, theme, number and date format, time zone), your data | ✅ Built |
-| v2.1 | Accounts (cash, bank, wallet, savings, credit card) and transfers | ✅ Built |
+| v2.1 | Accounts (cash, bank, wallet, savings, credit card), transfers and split payments | ✅ Built |
+| v2.2 | Recurring payments, income and transfers | ✅ Built |
 
 Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 
@@ -30,6 +31,9 @@ Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 - Carry forward: each month opens with what was left at the end of the month before
 - **Accounts:** cash, bank accounts, wallets, savings & investments and credit cards, each with its own balance. Every entry belongs to an account, picked in the form (it follows the payment mode: cash → Cash, a card account → card). Moving money between your own accounts (an ATM withdrawal, paying a card bill) is a transfer: it isn't counted as money in or out. Filter the list by account or show only transfers
 - **Split payment:** one purchase paid two to five ways (₹200 cash + ₹300 UPI), or money received two ways. Each part goes to its own account; the list shows one row with its parts
+- **Recurring payments and income:** rent, salary, subscriptions, SIPs. Set one up once: amount (or "changes each time"), category, account, every N days / weeks / months / years from a date (or the last day of the month), until a date, after N times or for ever. Each one is either **asked about first** (a "Due now" card on the dashboard to add it, change this time's amount or skip it) or **added automatically** on its date, by the server every hour and when the app opens. Pause and resume, edit or delete (entries already added stay)
+- **Next 30 days** on the Recurring page, day by day, and the **expected balance** by the end of the month on the dashboard
+- **Repeat this** on any entry makes it a recurring payment, monthly from its next date. Entries a recurring payment added show a ↻ mark
 - Starting balances: what each account held when you started tracking (can be negative; for a card, what you owed)
 - Balance (brought forward + money in − money out), and how much of the month's income is spent
 - Filter by type and category
@@ -39,7 +43,7 @@ Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 - **Where your money went:** the month's money out ranked by category, with each category's amount, share and bar, plus a colour strip of the split. Click a category to see its transactions
 - **Last 12 months:** money in and money out as two lines. Hover or use the arrow keys to read any month, click to open it, or show the same numbers as a table
 - **Search** notes, category names and amounts across every month (press `/` to jump to it). Matches are highlighted, and the type / category filters still apply
-- **Export** a month or everything as CSV (opens in Excel / Google Sheets) or JSON (full backup with your accounts and starting balances). Files are made in the browser; nothing is uploaded
+- **Export** a month or everything as CSV (opens in Excel / Google Sheets) or JSON (full backup with your accounts, starting balances and recurring payments). Files are made in the browser; nothing is uploaded
 - **Profile** (avatar menu, top right): your name and initials avatar, member since and stats; change email or password (asks for your current password; a new password signs out your other devices); sign out everywhere; accounts and starting balances; defaults for new transactions (account, payment mode, money-out and money-in category); display & region (English, Hindi or Gujarati; light, dark or match-device theme; Indian or international number grouping; date format; time zone); export everything; start fresh (delete all transactions, keep the account); delete account permanently
 - **Languages:** English, हिन्दी and ગુજરાતી for every page, message and built-in category (pick one on the sign-in pages or the profile). Your notes and your own category names stay as typed; amounts keep ₹ and Latin digits; exports stay in English
 - Each user sees only their own data (Postgres Row Level Security)
@@ -50,6 +54,7 @@ Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 rupee-radar/
 ├── index.html               Dashboard (signed-in only)
 ├── accounts.html            Accounts, balances, starting balances (signed-in only)
+├── recurring.html           Recurring payments and income, next 30 days (signed-in only)
 ├── categories.html          Manage categories (signed-in only)
 ├── profile.html             Profile, security, defaults, display, your data (signed-in only)
 ├── login.html
@@ -66,10 +71,10 @@ rupee-radar/
 │   ├── prefs.js             Display preferences: theme, number / date format, time zone, language
 │   ├── i18n.js              t() and friends: translations, plurals, built-in category names
 │   ├── i18n/                hi.js and gu.js dictionaries (English is the key)
-│   ├── services/            Database calls (accounts, categories, transactions, settings, profile)
-│   ├── ui/                  Shared pieces of the page (account menu, language switch, account icons, starting balances dialog)
+│   ├── services/            Database calls (accounts, categories, transactions, recurring, settings, profile)
+│   ├── ui/                  Shared pieces of the page (account menu, language switch, account icons, starting balances, recurring form, Due now card)
 │   ├── charts/              Category breakdown and 12-month trend (SVG, no chart library)
-│   ├── utils/               Formatting, carry forward, export, error messages, DOM helpers
+│   ├── utils/               Formatting, carry forward, recurring dates, export, error messages, DOM helpers
 │   └── pages/               One script per page
 ├── supabase/
 │   ├── schema.sql           Full schema: tables, RLS policies, monthly_totals view
@@ -93,7 +98,9 @@ rupee-radar/
 4. Open **SQL Editor → New query**, paste [`supabase/schema.sql`](supabase/schema.sql) and click **Run**.
 5. Run [`supabase/seed.sql`](supabase/seed.sql) the same way to add the default categories.
 
-**Already set up with an earlier version?** Don't rerun `schema.sql`. Run the files in [`supabase/migrations/`](supabase/migrations/) that are newer than your setup, in order. Coming from v1.0, that's `v1.1_user_settings.sql`, `v1.2_categories.sql`, `v1.4_search.sql`, `v1.5_more_categories.sql`, `v1.6_more_income_categories.sql`, `v2.0_profile.sql`, `v2.1_accounts.sql`, then `v2.1_split_payments.sql`.
+**Already set up with an earlier version?** Don't rerun `schema.sql`. Run the files in [`supabase/migrations/`](supabase/migrations/) that are newer than your setup, in order. Coming from v1.0, that's `v1.1_user_settings.sql`, `v1.2_categories.sql`, `v1.4_search.sql`, `v1.5_more_categories.sql`, `v1.6_more_income_categories.sql`, `v2.0_profile.sql`, `v2.1_accounts.sql`, `v2.1_split_payments.sql`, then `v2.2_recurring.sql`.
+
+`v2.2_recurring.sql` (and `schema.sql`) also turns on **Supabase Cron** (the `pg_cron` extension) and schedules the job `rupee-radar-recurring`, which adds automatic recurring entries at 7 minutes past every hour. You can see it under **Integrations → Cron**. Where Cron isn't available the file says so and carries on; automatic entries are then added when the app opens.
 
 Free projects pause after a week with no database activity. Using the app regularly keeps it awake; a paused project can be resumed from the dashboard with its data intact.
 
@@ -164,6 +171,8 @@ It lists missing translations, mismatched `{placeholders}`, unused entries and J
 - Name and preferences live in `profiles`, not `user_settings`: a `user_settings` row means the tracking start month was set, so saving a name must not create one.
 - `set_starting_balances()` and `remove_account()` are `security invoker`: they only touch your own accounts, and fail as a whole if any part does.
 - `save_entries()` (split payments) is `security invoker` too: every part goes through the same row checks as any entry, a split can only replace your own entries, and it saves all parts or none.
+- `recurring_rules` has the same per-user RLS, and its insert/update policies check the category and both accounts the same way as entries do. `handle_due()` (add or skip a due date) and `post_due_recurring()` (add every due automatic entry) are `security invoker`: called from the app they only see your own rules. Each date is added at most once: a unique index on (rule, date) and a row lock on the rule stop a double add from two devices or the hourly job.
+- The hourly Cron job runs `post_due_recurring()` as the database owner, so it covers every user. It takes no arguments, writes each entry with its rule's owner, account and category (all checked when the rule was saved), and works out "today" in each user's own time zone. `anon` can't call it.
 - CSV exports neutralise spreadsheet formulas: a note starting with `=`, `+`, `-` or `@` gets a leading `'`, so opening the file can't run it (CSV injection).
 - The `anon` role has no access to the tables. Everything needs a signed-in user.
 - User text (notes, category names) is rendered with `textContent`, never `innerHTML`, so it can't inject HTML or scripts.
