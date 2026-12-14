@@ -4196,3 +4196,41 @@ html[data-lang-loading] body {
     margin-left: 3.65rem;
   }
 }
+
+/* Add transaction sits in the month row, so it's always in reach without
+   scrolling down to the list. On a phone it's a round + button. */
+.month-nav .add-txn {
+  margin-left: auto;
+}
+
+@media (max-width: 640px) {
+  .month-nav {
+    gap: 0.6rem;
+  }
+
+  /* "Back to this month" wraps under the month; + stays beside it. */
+  .month-nav #this-month {
+    order: 1;
+  }
+
+  .month-nav .add-txn {
+    width: 44px;
+    padding: 0;
+    border-radius: 999px;
+  }
+
+  .month-nav .add-txn svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .add-txn-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}

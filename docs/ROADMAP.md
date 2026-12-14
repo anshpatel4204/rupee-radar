@@ -95,10 +95,13 @@ Chosen 14 Dec 2026: ask first by default, a server job adds automatic ones, no s
 - [x] Polish and review: light / dark, English / Hindi / Gujarati, phone / desktop; README
 - [x] `v2.2_recurring.sql` run on the live project on 14 Dec 2026, with the Supabase Cron job `rupee-radar-recurring` (hourly at :07)
 
-### v2.3: budgets
-- Monthly budget limit per category, with an alert when you overspend
+**v2.2 is complete.**
+
+### v2.3
+To be decided: Ansh's ideas, discussed 14 Dec 2026.
 
 ## v3
+- Monthly budget limit per category, with an alert when you overspend (moved from v2.3 on 14 Dec 2026)
 - Savings goals
 
 ## v4
