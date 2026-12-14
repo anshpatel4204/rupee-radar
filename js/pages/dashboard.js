@@ -5,6 +5,11 @@ import { onPrefsChange } from '../prefs.js?v=__ASSET_VERSION__';
 import { listCategories, sortCategories } from '../services/categories.js?v=__ASSET_VERSION__';
 import { getSettings } from '../services/settings.js?v=__ASSET_VERSION__';
 import { listAccounts, openingTotal, accountName, isCard, isSavings } from '../services/accounts.js?v=__ASSET_VERSION__';
+import { listRules, postDueRecurring } from '../services/recurring.js?v=__ASSET_VERSION__';
+import { renderDueList } from '../ui/due-list.js?v=__ASSET_VERSION__';
+import { openRuleDialog } from '../ui/recurring-dialog.js?v=__ASSET_VERSION__';
+import { plannedEntries, plannedChange } from '../utils/recurring.js?v=__ASSET_VERSION__';
+import { REPEAT_ICON } from '../ui/account-icons.js?v=__ASSET_VERSION__';
 import { openStartingBalances } from '../ui/starting-balances.js?v=__ASSET_VERSION__';
 import {
   listTransactions,
@@ -31,6 +36,8 @@ import {
   formatMonthName,
   formatDay,
   formatCount,
+  formatDate,
+  shiftDay,
 } from '../utils/format.js?v=__ASSET_VERSION__';
 import { carryForward } from '../utils/balance.js?v=__ASSET_VERSION__';
 import { transactionsToCsv, transactionsToJson, downloadFile } from '../utils/export.js?v=__ASSET_VERSION__';
@@ -38,7 +45,7 @@ import { expenseByCategory, renderBreakdown } from '../charts/breakdown.js?v=__A
 import { renderTrend, renderTrendTable, rupeesCompact } from '../charts/trend.js?v=__ASSET_VERSION__';
 import { el, $, setBusy, setFormError, showToast } from '../utils/dom.js?v=__ASSET_VERSION__';
 import { friendlyDbError as dbError } from '../utils/errors.js?v=__ASSET_VERSION__';
-import { t, tp, categoryName, currentLanguage, onLanguageChange } from '../i18n.js?v=__ASSET_VERSION__';
+import { t, tp, tParts, categoryName, currentLanguage, onLanguageChange } from '../i18n.js?v=__ASSET_VERSION__';
 
 // On this page a foreign-key error means the chosen category or account
 // was deleted.
@@ -67,6 +74,7 @@ const state = {
   typeFilter: 'all', // all, income, expense, transfer
   categoryFilter: 'all',
   accountFilter: 'all',
+  rules: [], // recurring rules, for the Due card
   categories: [],
   transactions: [],
   monthlyTotals: [], // [{ month, income_paise, expense_paise }] for carry forward
@@ -75,6 +83,7 @@ const state = {
   profile: null, // name and defaults for new transactions, or null
   userId: null,
   editing: null, // transaction being edited, or null when adding
+  editingSnapshot: '', // the form as it opened, to tell whether it was changed
   loadToken: 0,
   loaded: false, // true once the first month has been shown
   // Search across all months. results is null when not searching.
@@ -89,6 +98,9 @@ const ui = {
   thisMonth: $('#this-month'),
   balance: $('#balance'),
   balanceCaption: $('#balance-caption'),
+  expected: $('#expected'),
+  expectedText: $('#expected-text'),
+  expectedLink: $('#expected-link'),
   totalIn: $('#total-in'),
   totalOut: $('#total-out'),
   meterFill: $('#meter-fill'),
@@ -110,6 +122,7 @@ const ui = {
   typeFilter: $('#type-filter'),
   categoryFilter: $('#category-filter'),
   accountFilter: $('#account-filter'),
+  dueSlot: $('#due-slot'),
   ledgerBody: $('#ledger-body'),
   ledgerTitle: $('#ledger-title'),
   search: $('#search'),
@@ -141,6 +154,9 @@ const ui = {
   splitAdd: $('#split-add'),
   splitStatus: $('#split-status'),
   confirmDeleteText: $('#confirm-delete-text'),
+  repeatRow: $('#repeat-row'),
+  repeatText: $('#repeat-text'),
+  repeatButton: $('#repeat-txn'),
   formError: $('#txn-error'),
   save: $('#save-txn'),
   deleteButton: $('#delete-txn'),
@@ -195,6 +211,7 @@ async function start(session) {
       return;
     }
     renderMonthNav();
+    renderDue();
     if (!state.loaded) return;
     renderSummary();
     renderInsights();
@@ -206,6 +223,7 @@ async function start(session) {
     renderCategoryFilter();
     renderAccountFilter();
     renderMonthNav();
+    renderDue();
     if (!state.loaded) return;
     renderSummary();
     renderInsights();
@@ -219,13 +237,25 @@ async function start(session) {
   wireSearch();
   wireExport();
 
+  // Automatic recurring entries that are due are added first (the server
+  // job does this every hour too), so the month below includes them.
+  const posted = postDueRecurring().catch((error) => {
+    console.error(error);
+    return 0;
+  });
+
   try {
     [state.categories, state.settings, state.profile, state.accounts] = await Promise.all([
       listCategories(),
       getSettings(),
       profilePromise,
       listAccounts(),
+      posted,
     ]);
+    state.rules = await listRules().catch((error) => {
+      console.error(error);
+      return [];
+    });
   } catch (error) {
     console.error(error);
     showLoadError(t('Couldn’t load your categories and settings.'), friendlyDbError(error));
@@ -234,7 +264,112 @@ async function start(session) {
   renderCategoryFilter();
   applyLinkParams();
   renderAccountFilter();
+  renderDue();
   await loadMonth();
+}
+
+// Ask-first recurring payments whose date has come.
+function renderDue() {
+  if (!state.categories.length && !state.rules.length) return;
+  renderDueList(ui.dueSlot, {
+    rules: state.rules,
+    accounts: state.accounts,
+    categories: state.categories,
+    link: true,
+    onToast: showToast,
+    onHandled: async () => {
+      state.rules = await listRules().catch(() => state.rules);
+      renderDue();
+      await refreshAfterChange();
+    },
+  });
+}
+
+// ---------------------------------------------------------------------------
+// "Repeat this": a recurring payment from an entry
+// ---------------------------------------------------------------------------
+
+// Under the form when editing: "Does this come back regularly? Repeat this",
+// or, for an entry a recurring payment added, a way to that payment.
+function renderRepeatRow(txn, justAdded = null) {
+  const rule = justAdded || (txn?.recurring_id ? state.rules.find((r) => r.id === txn.recurring_id) : null);
+  ui.repeatRow.hidden = !txn;
+  if (!txn) return;
+  ui.repeatRow.classList.toggle('is-linked', Boolean(rule));
+  if (justAdded) {
+    ui.repeatText.textContent = t('“{name}” repeats from {date}.', { name: rule.name, date: formatDate(rule.next_due, { sameYearShort: true }) });
+  } else if (rule) {
+    ui.repeatText.textContent = t('Added by “{name}”, a recurring payment.', { name: rule.name });
+  } else {
+    ui.repeatText.textContent = txn.type === 'transfer'
+      ? t('Do you move this regularly?')
+      : t('Does this come back regularly?');
+  }
+  ui.repeatButton.textContent = rule ? t('Edit recurring') : t('Repeat this');
+  ui.repeatButton.onclick = () => (rule ? openRule(rule) : openRule(null, repeatPrefill(txn)));
+}
+
+// A new recurring payment like this entry: monthly, from its next date.
+// A split payment's total is paid from its biggest part's account.
+function repeatPrefill(txn) {
+  const main = txn.parts ? [...txn.parts].sort((a, b) => b.amount_paise - a.amount_paise)[0] : txn;
+  const note = (txn.note || '').trim();
+  const name = note.length <= 60 ? note : '';
+  return {
+    type: txn.type,
+    amount_paise: txn.amount_paise,
+    category_id: txn.category_id,
+    account_id: main.account_id,
+    to_account_id: txn.to_account_id,
+    payment_mode: main.payment_mode,
+    name,
+    note: name ? '' : note,
+    unit: 'month',
+    every: 1,
+    repeat_from: txn.date,
+  };
+}
+
+// The recurring form opens over the entry. Once saved, an unchanged entry
+// form closes; one with changes stays open so nothing typed is lost.
+function openRule(rule, prefill = {}) {
+  openRuleDialog({
+    rule,
+    prefill,
+    accounts: state.accounts,
+    categories: state.categories,
+    profile: state.profile,
+    onSaved: async (saved, info = {}) => {
+      if (info.created) showToast(t('“{name}” added to Recurring', { name: saved.name }));
+      else if (info.paused) showToast(t('“{name}” paused', { name: saved.name }));
+      else if (info.resumed) showToast(t('“{name}” resumed', { name: saved.name }));
+      else showToast(t('Changes saved'));
+      if (ui.dialog.open) {
+        if (formSnapshot() === state.editingSnapshot) ui.dialog.close();
+        else renderRepeatRow(state.editing, info.created ? saved : null);
+      }
+      await afterRulesChange(saved.auto_add);
+    },
+    onDeleted: async () => {
+      showToast(t('Recurring payment deleted'));
+      if (ui.dialog.open) renderRepeatRow(state.editing ? { ...state.editing, recurring_id: null } : null);
+      await afterRulesChange(false);
+    },
+  });
+}
+
+async function afterRulesChange(maybeDue) {
+  if (maybeDue) await postDueRecurring().catch((error) => console.error(error));
+  state.rules = await listRules().catch(() => state.rules);
+  renderDue();
+  await refreshAfterChange();
+}
+
+// Every field of the entry form, to tell whether anything was changed.
+function formSnapshot() {
+  return [...ui.form.querySelectorAll('input, select')]
+    .map((field) => (field.type === 'radio' || field.type === 'checkbox' ? field.checked : field.value))
+    .join('\u0001') + (splitOn() ? '|split' : '');
 }
 
 // Links from the Accounts page: ?account=<id> shows that account's entries,
@@ -342,6 +477,7 @@ function renderSummary() {
   ui.totalIn.textContent = formatPaise(income);
   ui.totalOut.textContent = formatPaise(expense);
   renderOpeningNote();
+  renderExpected(shown, carry.tracked);
 
   let ratio = 0;
   let caption;
@@ -370,6 +506,37 @@ function balanceCaption(tracked) {
   if (state.month === current) return t('Balance now');
   if (state.month < current) return t('Closing balance for {month}', { month: formatMonth(state.month) });
   return t('Balance at the end of {month}', { month: formatMonth(state.month) });
+}
+
+// "Expected by 31 December: ₹42,500.00": the balance once the recurring
+// entries still to come this month are in. With a running balance (a
+// tracking start month) this works for months ahead too, up to a year.
+const EXPECTED_MONTHS_AHEAD = 12;
+function renderExpected(shown, tracked) {
+  const current = currentMonthKey();
+  const ahead = state.month >= current && state.month <= shiftMonth(current, EXPECTED_MONTHS_AHEAD);
+  if (!ahead || (!tracked && state.month !== current)) {
+    ui.expected.hidden = true;
+    return;
+  }
+  const monthEnd = shiftDay(monthRange(state.month).to, -1);
+  let entries = plannedEntries(state.rules, monthEnd, 400);
+  // Without a running balance the big number is this month's alone.
+  if (!tracked) entries = entries.filter((e) => e.date.startsWith(state.month));
+  const counted = entries.filter((e) => e.rule.type !== 'transfer');
+  if (!counted.length) {
+    ui.expected.hidden = true;
+    return;
+  }
+  const expected = shown + plannedChange(counted);
+  const amount = el('strong', { className: `expected-amount${expected < 0 ? ' is-negative' : ''}`, text: formatPaise(expected) });
+  ui.expectedText.replaceChildren(...tParts('Expected by {date}: {amount}', { amount }, {
+    date: formatDate(monthEnd, { weekday: false, sameYearShort: true }),
+  }));
+  ui.expectedLink.textContent = tp(counted.length,
+    '{count} recurring entry to come', '{count} recurring entries to come',
+    { count: formatCount(counted.length) });
+  ui.expected.hidden = false;
 }
 
 // The tracking start month, and the accounts' starting balances added up:
@@ -655,6 +822,14 @@ function renderLedger() {
   ui.ledgerBody.replaceChildren(...sections);
 }
 
+// A small ↻ after the category of an entry made by a recurring rule.
+function repeatMark(txn) {
+  if (!txn.recurring_id) return null;
+  const mark = el('span', { className: 'txn-repeat', title: t('Recurring'), 'aria-hidden': 'true' });
+  mark.innerHTML = REPEAT_ICON;
+  return mark;
+}
+
 // A transfer between two of your own accounts: neither in nor out.
 function renderTransferRow(txn) {
   const from = accountName(accountById(txn.account_id)) || '—';
@@ -662,7 +837,7 @@ function renderTransferRow(txn) {
   const amount = formatPaise(txn.amount_paise);
   const icon = el('span', { className: 'txn-transfer-icon', 'aria-hidden': 'true' });
   icon.innerHTML = TRANSFER_ICON;
-  const details = t('Transfer from {from} to {to}, {amount}', { from, to, amount }) + (txn.note ? `, ${txn.note}` : '');
+  const details = t('Transfer from {from} to {to}, {amount}', { from, to, amount }) + (txn.note ? `, ${txn.note}` : '') + (txn.recurring_id ? `, ${t('Recurring')}` : '');
   return el('li', {},
     el('button', {
       type: 'button',
@@ -672,7 +847,7 @@ function renderTransferRow(txn) {
     },
       icon,
       el('span', { className: 'txn-main' },
-        el('span', { className: 'txn-category', text: `${from} → ${to}` }),
+        el('span', { className: 'txn-category' }, `${from} → ${to}`, repeatMark(txn)),
         txn.note ? el('span', { className: 'txn-sub' }, el('span', { className: 'txn-note' }, highlight(txn.note))) : null,
       ),
       el('span', { className: 'txn-mode', text: t('Transfer') }),
@@ -699,12 +874,12 @@ function renderRow(txn) {
     el('button', {
       type: 'button',
       className: 'txn-row',
-      'aria-label': t('{details}. Edit', { details: [name, txn.note, amountLabel, modeName(txn.payment_mode), account].filter(Boolean).join(', ') }),
+      'aria-label': t('{details}. Edit', { details: [name, txn.note, amountLabel, modeName(txn.payment_mode), account, txn.recurring_id ? t('Recurring') : null].filter(Boolean).join(', ') }),
       onclick: () => openDialog(txn),
     },
       dot,
       el('span', { className: 'txn-main' },
-        el('span', { className: 'txn-category' }, highlight(name)),
+        el('span', { className: 'txn-category' }, highlight(name), repeatMark(txn)),
         el('span', { className: 'txn-sub' },
           account ? el('span', { className: 'txn-account', text: account }) : null,
           txn.note ? el('span', { className: 'txn-note' }, highlight(txn.note)) : null,
@@ -963,6 +1138,9 @@ async function onExport(event) {
       range: range === 'month' ? { type: 'month', month: state.month } : { type: 'all' },
       startMonth: state.settings?.start_month || null,
       accounts: state.accounts,
+      // A full backup carries the recurring payments too.
+      rules: range === 'all' ? await listRules().catch(() => state.rules) : null,
+      categories: state.categories,
     }));
   }
 
@@ -1258,8 +1436,10 @@ function openDialog(transaction, { type: startType = 'expense' } = {}) {
     setFormError(ui.formError, t('No categories found. Run supabase/seed.sql in your Supabase project, then reload.'));
   }
 
+  renderRepeatRow(transaction);
   ui.dialog.showModal();
   form.amount.focus();
+  state.editingSnapshot = formSnapshot();
 }
 
 function readForm() {

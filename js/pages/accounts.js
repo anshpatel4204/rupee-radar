@@ -18,6 +18,7 @@ import {
 } from '../services/accounts.js?v=__ASSET_VERSION__';
 import { CATEGORY_COLORS } from '../services/categories.js?v=__ASSET_VERSION__';
 import { getSettings } from '../services/settings.js?v=__ASSET_VERSION__';
+import { listRules } from '../services/recurring.js?v=__ASSET_VERSION__';
 import { accountBadge, accountIcon } from '../ui/account-icons.js?v=__ASSET_VERSION__';
 import { openStartingBalances } from '../ui/starting-balances.js?v=__ASSET_VERSION__';
 import { el, $, setBusy, setFormError, showToast } from '../utils/dom.js?v=__ASSET_VERSION__';
@@ -64,6 +65,7 @@ const state = {
   accounts: [],
   monthly: [],
   settings: null,
+  rules: [], // recurring rules, to say which use an account
   editing: null, // account being edited, or null when adding
   removing: null,
   loaded: false,
@@ -162,10 +164,11 @@ async function start(session) {
 async function load() {
   ui.lists.setAttribute('aria-busy', 'true');
   try {
-    [state.accounts, state.monthly, state.settings] = await Promise.all([
+    [state.accounts, state.monthly, state.settings, state.rules] = await Promise.all([
       listAccounts(),
       listAccountMonthly(),
       getSettings(),
+      listRules().catch(() => []),
     ]);
     state.loaded = true;
     render();
@@ -499,16 +502,21 @@ function openRemoveDialog(account) {
   const name = accountName(account);
   const count = entryCounts(state.monthly).get(account.id) || 0;
   const others = state.accounts.filter((a) => a.id !== account.id);
+  // Recurring payments from or to it move with its entries.
+  const rules = state.rules.filter((r) => r.account_id === account.id || r.to_account_id === account.id).length;
+  const rulesText = tp(rules, '{count} recurring payment', '{count} recurring payments', { count: formatCount(rules) });
 
   if (!others.length) {
     ui.removeMessage.textContent = t('“{name}” is your only account. Add another one before deleting it.', { name });
     ui.moveField.hidden = true;
     ui.confirmRemove.disabled = true;
-  } else if (count) {
-    ui.removeMessage.textContent = t('“{name}” has {entries}. They’ll move to the account you pick, then “{name}” is deleted. Transfers between the two are removed.', {
-      name,
-      entries: entriesText(count),
-    });
+  } else if (count || rules) {
+    ui.removeMessage.textContent = count
+      ? t('“{name}” has {entries}. They’ll move to the account you pick, then “{name}” is deleted. Transfers between the two are removed.', {
+        name,
+        entries: entriesText(count),
+      }) + (rules ? ` ${t('Its {rules} move too.', { rules: rulesText })}` : '')
+      : t('“{name}” is used by {rules}. They’ll move to the account you pick, then “{name}” is deleted.', { name, rules: rulesText });
     ui.moveTo.replaceChildren(...others.map((a) => el('option', { value: a.id, text: accountName(a) })));
     ui.moveField.hidden = false;
     ui.confirmRemove.disabled = false;
@@ -528,7 +536,7 @@ async function onConfirmRemove(event) {
   setBusy(ui.confirmRemove, true, t('Deleting…'));
   try {
     await removeAccount(account.id, moveTo);
-    [state.accounts, state.monthly] = await Promise.all([listAccounts(), listAccountMonthly()]);
+    [state.accounts, state.monthly, state.rules] = await Promise.all([listAccounts(), listAccountMonthly(), listRules().catch(() => [])]);
   } catch (error) {
     console.error(error);
     setBusy(ui.confirmRemove, false);

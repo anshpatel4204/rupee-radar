@@ -82,9 +82,18 @@ Chosen 6 Dec 2026, before budgets: budgets need spending to be right first, and 
 - [x] `v2.1_split_payments.sql` run on the live project (7 Dec 2026)
 
 ### v2.2: recurring payments and income
-- Rent, salary, subscriptions, EMIs: a rule with amount (fixed or varies), category, account, how often, start and end
-- When one is due: ask first (add / skip / change the amount) or add it automatically, per rule; missed ones catch up when you open the app
-- Upcoming list and expected month-end balance; recurring transfers (e.g. to savings)
+Chosen 14 Dec 2026: ask first by default, a server job adds automatic ones, no split payments in a rule.
+- [x] **Recurring rules:** money out, money in or a transfer; amount (or "changes each time", always asked), category, account and payment mode; every N days / weeks / months / years from a date (monthly on the last day if wanted); ends never, on a date or after N times; ask first or add automatically; pause and resume (missed dates are skipped); delete keeps the entries already added
+- [x] **Recurring page:** rules grouped (money out, money in, transfers, paused, ended) with their schedule in words and next date; what they come to every month; ideas to start from
+- [x] **Automatic rules:** `post_due_recurring()` adds every due date once (also missed ones), when the app opens and every hour from a server job (Supabase Cron)
+- [x] Deleting a category or account moves its rules (to "Other", or with the entries)
+- [x] **Due card** on the dashboard and the Recurring page: add (with this time's amount) or skip each due date of ask-first rules, oldest first, one date at a time; entries made by a rule carry a ↻ mark
+- [x] **Next 30 days** on the Recurring page, day by day, with what comes in and goes out
+- [x] **Expected balance** by the end of the month on the dashboard (this month, and months ahead with a running balance)
+- [x] **"Repeat this"** on an entry: a recurring payment from it, monthly from its next date; an entry a rule added leads to its rule
+- [x] Recurring transfers (SIPs, moving money to savings), and recurring payments in the JSON backup
+- [x] Polish and review: light / dark, English / Hindi / Gujarati, phone / desktop; README
+- [x] `v2.2_recurring.sql` run on the live project on 14 Dec 2026, with the Supabase Cron job `rupee-radar-recurring` (hourly at :07)
 
 ### v2.3: budgets
 - Monthly budget limit per category, with an alert when you overspend
