@@ -3377,3 +3377,404 @@ html[data-lang-loading] body {
     transition: none;
   }
 }
+
+/* =============================================================
+   Recurring payments and income (v2.2)
+   ============================================================= */
+
+.rec-hero .balance-caption {
+  margin: 0 0 0.25rem;
+}
+
+.flow-moved dd { color: var(--ink); }
+
+.rec-next {
+  margin: 1.1rem 0 0;
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.cat-group-count {
+  margin-left: 0.35rem;
+  color: var(--ink-soft);
+  font-size: var(--step-0);
+  font-weight: 600;
+  font-stretch: 100%;
+}
+
+/* A rule in the list */
+.rule-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--dot, var(--lavender)) 14%, var(--surface));
+  color: var(--dot, var(--lavender));
+}
+
+:root[data-theme="dark"] .rule-icon {
+  background: color-mix(in oklab, var(--dot, var(--lavender)) 22%, var(--surface));
+  color: color-mix(in oklab, var(--dot, var(--lavender)), #fff 40%);
+}
+
+.rule-icon.is-transfer {
+  --dot: var(--ink-soft);
+}
+
+.rule-row .acct-main {
+  gap: 0.15rem;
+}
+
+.rule-schedule-text {
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.rule-row .acct-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.6rem;
+}
+
+.rule-how {
+  padding-left: 0.6rem;
+  border-left: 1px solid var(--rule-strong);
+}
+
+.rule-how.is-auto {
+  color: var(--income);
+  font-weight: 600;
+}
+
+.rule-side {
+  display: grid;
+  justify-items: end;
+  gap: 0.15rem;
+  white-space: nowrap;
+}
+
+.rule-amount {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  font-size: var(--step-1);
+  font-weight: 650;
+  font-stretch: 112%;
+  font-variant-numeric: tabular-nums;
+}
+
+.rule-amount.is-income { color: var(--income); }
+.rule-amount.is-expense { color: var(--expense); }
+
+.rule-about {
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-stretch: 100%;
+}
+
+.rule-status {
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.rule-status.is-due {
+  color: var(--warn);
+}
+
+.rule-row.is-inactive {
+  opacity: 0.72;
+}
+
+/* Nothing yet: a few ideas to start from */
+.rec-empty {
+  margin-top: 2rem;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0.25rem 0 0.5rem;
+}
+
+.chip-btn {
+  min-height: 40px;
+  padding: 0.4rem 1rem;
+  border: 1px dashed var(--rule-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.chip-btn:hover {
+  border-style: solid;
+  border-color: var(--lavender);
+}
+
+.chip-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+/* ---------- Add / edit dialog ---------- */
+
+/* A checkbox with its text */
+.check-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 32px;
+  margin-top: 0.4rem;
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.check-row input,
+.field .check-row input {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  min-height: 0;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  border: 2px solid var(--rule-strong);
+  border-radius: 5px;
+  background: var(--surface);
+  appearance: none;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.check-row input:checked {
+  border-color: var(--lavender);
+  background: var(--lavender);
+}
+
+.check-row input:checked::after {
+  content: "";
+  width: 9px;
+  height: 5px;
+  margin-top: -2px;
+  border: solid var(--on-accent);
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg);
+}
+
+.check-row input:focus-visible {
+  box-shadow: var(--focus);
+}
+
+.check-row[hidden] {
+  display: none;
+}
+
+/* Category, account, payment mode (or From / To) */
+.rule-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "category category"
+    "account mode";
+  gap: 1rem;
+}
+
+.rule-fields[data-kind="transfer"] {
+  grid-template-areas: "account to";
+}
+
+.rule-f-category { grid-area: category; }
+.rule-f-account { grid-area: account; }
+.rule-f-to { grid-area: to; }
+.rule-f-mode { grid-area: mode; }
+
+.rule-fields[data-kind="money"] .rule-f-to,
+.rule-fields[data-kind="transfer"] .rule-f-category,
+.rule-fields[data-kind="transfer"] .rule-f-mode {
+  display: none;
+}
+
+/* How often, when it ends */
+.rule-schedule,
+.rule-ends {
+  display: grid;
+  gap: 0.75rem;
+  margin-inline: 0;
+  padding: 0.9rem 1rem 1rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+  min-inline-size: 0;
+}
+
+.rule-schedule legend,
+.rule-ends legend {
+  padding: 0 0.35rem;
+  margin-left: -0.35rem;
+  font-weight: 600;
+}
+
+.rule-every {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.rule-every-word {
+  font-weight: 600;
+}
+
+.rule-every input,
+.rule-ends input[type="number"] {
+  width: 5rem;
+  min-height: 44px;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.rule-every select,
+.rule-ends input[type="date"] {
+  min-height: 44px;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  font: inherit;
+}
+
+.rule-every select {
+  flex: 1;
+  max-width: 12rem;
+}
+
+.rule-every input:focus-visible,
+.rule-every select:focus-visible,
+.rule-ends input:focus-visible {
+  border-color: var(--lavender);
+}
+
+.rule-preview {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  background: var(--lavender-tint);
+  font-size: var(--step--1);
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.rule-preview:empty {
+  display: none;
+}
+
+.rule-end-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.25rem;
+}
+
+.rule-end-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rule-end-option input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--lavender);
+}
+
+.rule-end-with {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.rule-end-with input:disabled {
+  opacity: 0.5;
+}
+
+.rule-end-unit {
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.choice.is-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.rule-confirm {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid color-mix(in oklab, var(--expense) 40%, transparent);
+  border-radius: var(--radius-control);
+  background: color-mix(in oklab, var(--expense) 7%, var(--surface));
+}
+
+.rule-confirm p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.rule-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+@media (max-width: 640px) {
+  .app-nav a {
+    padding-inline: 0.35rem;
+    font-size: var(--step--1);
+  }
+
+  .rule-fields {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "category" "account" "mode";
+  }
+
+  .rule-fields[data-kind="transfer"] {
+    grid-template-areas: "account" "to";
+  }
+
+  .rule-row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .rule-side {
+    grid-column: 2;
+    justify-items: start;
+    grid-auto-flow: column;
+    justify-content: start;
+    align-items: baseline;
+    gap: 0.75rem;
+  }
+
+  #rule-dialog .choices {
+    grid-template-columns: 1fr;
+  }
+}

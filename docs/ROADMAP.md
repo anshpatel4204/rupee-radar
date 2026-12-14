@@ -82,9 +82,14 @@ Chosen 6 Dec 2026, before budgets: budgets need spending to be right first, and 
 - [x] `v2.1_split_payments.sql` run on the live project (7 Dec 2026)
 
 ### v2.2: recurring payments and income
-- Rent, salary, subscriptions, EMIs: a rule with amount (fixed or varies), category, account, how often, start and end
-- When one is due: ask first (add / skip / change the amount) or add it automatically, per rule; missed ones catch up when you open the app
-- Upcoming list and expected month-end balance; recurring transfers (e.g. to savings)
+Chosen 14 Dec 2026: ask first by default, a server job adds automatic ones, no split payments in a rule.
+- [x] **Recurring rules:** money out, money in or a transfer; amount (or "changes each time", always asked), category, account and payment mode; every N days / weeks / months / years from a date (monthly on the last day if wanted); ends never, on a date or after N times; ask first or add automatically; pause and resume (missed dates are skipped); delete keeps the entries already added
+- [x] **Recurring page:** rules grouped (money out, money in, transfers, paused, ended) with their schedule in words and next date; what they come to every month; ideas to start from
+- [x] **Automatic rules:** `post_due_recurring()` adds every due date once (also missed ones), when the app opens and every hour from a server job (Supabase Cron)
+- [x] Deleting a category or account moves its rules (to "Other", or with the entries)
+- [ ] **Due card** on the dashboard: add / skip / change the amount for ask-first rules; entries made by a rule are marked
+- [ ] **Upcoming** 30 days, **expected balance at month-end**, "Repeat this" from an entry
+- [ ] Polish, review, then run `v2.2_recurring.sql` on the live project
 
 ### v2.3: budgets
 - Monthly budget limit per category, with an alert when you overspend
