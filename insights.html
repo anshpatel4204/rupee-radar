@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co; img-src 'self' data:; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title data-i18n>Insights · Rupee Radar</title>
+  <link rel="icon" href="assets/logo.svg?v=__ASSET_VERSION__" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&family=Anek+Devanagari:wdth,wght@75..125,100..800&family=Anek+Gujarati:wdth,wght@75..125,100..800&display=swap">
+  <script src="js/theme-init.js?v=__ASSET_VERSION__"></script>
+  <link rel="stylesheet" href="css/styles.css?v=__ASSET_VERSION__">
+  <script type="module" src="js/pages/insights.js?v=__ASSET_VERSION__"></script>
+</head>
+<body class="app" data-auth="pending">
+  <a class="skip-link" href="#ins-summary" data-i18n>Skip to insights</a>
+
+  <header class="app-header">
+    <a class="wordmark" href="index.html">
+      <img src="assets/logo.svg?v=__ASSET_VERSION__" alt="" width="28" height="28">
+      <span>Rupee Radar</span>
+    </a>
+    <nav class="app-nav" aria-label="Main" data-i18n-attr="aria-label">
+      <a href="index.html" data-i18n>Dashboard</a>
+      <a href="insights.html" aria-current="page" data-i18n>Insights</a>
+      <a href="accounts.html" data-i18n>Accounts</a>
+      <a href="recurring.html" data-i18n>Recurring</a>
+      <a href="categories.html" data-i18n>Categories</a>
+    </nav>
+    <div class="account" id="account"></div>
+  </header>
+
+  <main class="app-main">
+    <div class="page-head">
+      <div>
+        <h1 class="page-title" data-i18n>Insights</h1>
+        <p class="page-lede" data-i18n>How your money moved over any stretch of time: what changed, where it came from and how you paid.</p>
+      </div>
+    </div>
+
+    <section class="period-bar" id="period-bar" aria-label="Period" data-i18n-attr="aria-label">
+      <div class="period-nav" id="period-nav">
+        <button type="button" class="icon-btn" id="period-prev" aria-label="Earlier" data-i18n-attr="aria-label">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 class="period-label" id="period-label" aria-live="polite">—</h2>
+        <button type="button" class="icon-btn" id="period-next" aria-label="Later" data-i18n-attr="aria-label">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+
+      <fieldset class="segmented period-presets" id="period-presets">
+        <legend class="visually-hidden" data-i18n>Period</legend>
+        <label><input type="radio" name="period" value="month" checked><span data-i18n>Month</span></label>
+        <label><input type="radio" name="period" value="3m"><span data-i18n>3 months</span></label>
+        <label><input type="radio" name="period" value="year"><span data-i18n>Year</span></label>
+        <label><input type="radio" name="period" value="custom"><span data-i18n>Custom</span></label>
+      </fieldset>
+
+      <form class="period-custom" id="period-custom" novalidate hidden>
+        <div class="field">
+          <label for="period-from" data-i18n>Start date</label>
+          <input id="period-from" name="from" type="date" required>
+        </div>
+        <div class="field">
+          <label for="period-to" data-i18n>End date</label>
+          <input id="period-to" name="to" type="date" required>
+        </div>
+        <button type="submit" class="btn btn-primary" data-i18n>Show</button>
+        <p class="form-error" id="period-error" role="alert" hidden></p>
+      </form>
+
+      <p class="period-compare" id="period-compare"></p>
+    </section>
+
+    <div class="ins-body" id="ins-body" aria-busy="true">
+      <section class="ins-summary" id="ins-summary" aria-labelledby="ins-summary-title" tabindex="-1">
+        <h2 class="visually-hidden" id="ins-summary-title" data-i18n>Summary</h2>
+        <dl class="ins-stats">
+          <div class="ins-stat is-in">
+            <dt data-i18n>Money in</dt>
+            <dd class="ins-stat-value" id="stat-in">—</dd>
+            <dd class="ins-delta" id="delta-in"></dd>
+          </div>
+          <div class="ins-stat is-out">
+            <dt data-i18n>Money out</dt>
+            <dd class="ins-stat-value" id="stat-out">—</dd>
+            <dd class="ins-delta" id="delta-out"></dd>
+          </div>
+          <div class="ins-stat is-saved">
+            <dt data-i18n>Money saved</dt>
+            <dd class="ins-stat-value" id="stat-saved">—</dd>
+            <dd class="ins-delta" id="delta-saved"></dd>
+          </div>
+          <div class="ins-stat is-rate">
+            <dt data-i18n>Savings rate</dt>
+            <dd class="ins-stat-value" id="stat-rate">—</dd>
+            <dd class="ins-delta" id="delta-rate"></dd>
+          </div>
+        </dl>
+        <div class="rate-meter" aria-hidden="true"><div class="rate-meter-fill" id="rate-fill"></div></div>
+        <p class="ins-note" id="ins-note"></p>
+      </section>
+
+      <div class="ins-grid">
+        <section class="panel" aria-labelledby="income-title">
+          <header class="panel-head">
+            <div>
+              <h2 id="income-title" data-i18n>Where your money came from</h2>
+              <p class="panel-sub" id="income-sub"></p>
+            </div>
+          </header>
+          <div class="breakdown" id="income-breakdown"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="pay-title">
+          <header class="panel-head">
+            <div>
+              <h2 id="pay-title" data-i18n>How you paid</h2>
+              <p class="panel-sub" id="pay-sub"></p>
+            </div>
+            <fieldset class="segmented pay-view" id="pay-view">
+              <legend class="visually-hidden" data-i18n>Group by</legend>
+              <label><input type="radio" name="pay-view" value="mode" checked><span data-i18n>Payment mode</span></label>
+              <label><input type="radio" name="pay-view" value="account"><span data-i18n>Account</span></label>
+            </fieldset>
+          </header>
+          <div id="pay-bars"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

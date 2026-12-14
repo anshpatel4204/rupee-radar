@@ -10,6 +10,8 @@ const PATHS = {
   wallet: ['M4 8h15a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8z', 'M4 8l11-3.5V8', 'M16 13.5h.01'],
   // money growing
   savings: ['M4 17l5-5 4 3 7-7', 'M15 8h5v5'],
+  // a phone (UPI)
+  upi: ['M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z', 'M11 18h2'],
   // a card
   credit_card: ['M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z', 'M3 10h18', 'M7 15h4'],
 };

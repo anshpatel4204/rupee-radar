@@ -97,8 +97,15 @@ Chosen 14 Dec 2026: ask first by default, a server job adds automatic ones, no s
 
 **v2.2 is complete.**
 
-### v2.3
-To be decided: Ansh's ideas, discussed 14 Dec 2026.
+### v2.3: insights
+Chosen 14 Dec 2026: more analysis on a new Insights page, built in three steps. Ansh added the Days card.
+- [x] **Insights page:** a period picker (month, 3 months, year or your own dates; earlier / later; kept in the address), and Insights in the menu (it scrolls sideways on a phone when it must). The dashboard links to its month there
+- [x] **Summary vs the period before:** money in, money out, money saved and savings rate, each with how it moved. While a period is still going on it's compared with the same number of days of the one before (1–14 Dec with 1–14 Nov)
+- [x] **Where your money came from:** money in by category
+- [x] **How you paid:** money out by payment mode or by account, with the change since the period before
+- [ ] **Step 2:** category changes (vs the period before and your usual), a deep dive into one category (12 months, average, highest month, biggest entries), fixed vs flexible (recurring vs one-off), biggest expenses
+- [ ] **Step 3:** spending calendar, **Days** (the day you spent the most, the 5 biggest days, the costliest weekday, average per day, days with no spending), net worth over time, money flow diagram
+- Later: year in review, PDF report, a 90-day forecast
 
 ## v3
 - Monthly budget limit per category, with an alert when you overspend (moved from v2.3 on 14 Dec 2026)

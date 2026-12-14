@@ -71,6 +71,25 @@ export function mountAccountMenu(container, user, { profile, current } = {}) {
   );
   container.replaceChildren(button, menu);
 
+  // On a phone the page menu can scroll sideways: show this page's link.
+  const nav = document.querySelector('.app-nav');
+  const here = nav?.querySelector('[aria-current="page"]');
+  if (nav && here && nav.scrollWidth > nav.clientWidth) {
+    const offset = here.getBoundingClientRect().left - nav.getBoundingClientRect().left;
+    nav.scrollLeft += offset - (nav.clientWidth - here.offsetWidth) / 2;
+  }
+  if (nav && !nav.dataset.edges) {
+    nav.dataset.edges = '1';
+    const edges = () => {
+      const more = nav.scrollWidth - nav.clientWidth;
+      nav.classList.toggle('can-scroll-left', more > 1 && nav.scrollLeft > 1);
+      nav.classList.toggle('can-scroll-right', more > 1 && nav.scrollLeft < more - 1);
+    };
+    nav.addEventListener('scroll', edges, { passive: true });
+    window.addEventListener('resize', edges);
+    edges();
+  }
+
   function render() {
     const label = name || email;
     button.replaceChildren(
