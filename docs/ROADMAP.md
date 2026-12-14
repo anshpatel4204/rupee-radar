@@ -93,7 +93,7 @@ Chosen 14 Dec 2026: ask first by default, a server job adds automatic ones, no s
 - [x] **"Repeat this"** on an entry: a recurring payment from it, monthly from its next date; an entry a rule added leads to its rule
 - [x] Recurring transfers (SIPs, moving money to savings), and recurring payments in the JSON backup
 - [x] Polish and review: light / dark, English / Hindi / Gujarati, phone / desktop; README
-- [ ] Run `v2.2_recurring.sql` on the live project (turns on Supabase Cron), then merge
+- [x] `v2.2_recurring.sql` run on the live project on 14 Dec 2026, with the Supabase Cron job `rupee-radar-recurring` (hourly at :07)
 
 ### v2.3: budgets
 - Monthly budget limit per category, with an alert when you overspend
