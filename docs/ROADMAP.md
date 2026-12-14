@@ -87,7 +87,7 @@ Chosen 14 Dec 2026: ask first by default, a server job adds automatic ones, no s
 - [x] **Recurring page:** rules grouped (money out, money in, transfers, paused, ended) with their schedule in words and next date; what they come to every month; ideas to start from
 - [x] **Automatic rules:** `post_due_recurring()` adds every due date once (also missed ones), when the app opens and every hour from a server job (Supabase Cron)
 - [x] Deleting a category or account moves its rules (to "Other", or with the entries)
-- [ ] **Due card** on the dashboard: add / skip / change the amount for ask-first rules; entries made by a rule are marked
+- [x] **Due card** on the dashboard and the Recurring page: add (with this time's amount) or skip each due date of ask-first rules, oldest first, one date at a time; entries made by a rule carry a ↻ mark
 - [ ] **Upcoming** 30 days, **expected balance at month-end**, "Repeat this" from an entry
 - [ ] Polish, review, then run `v2.2_recurring.sql` on the live project
 

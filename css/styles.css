@@ -3778,3 +3778,166 @@ html[data-lang-loading] body {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- Due now (dashboard, Recurring page) ---------- */
+.due-card {
+  margin: 1.25rem 0 0.5rem;
+  padding: 1.1rem 1.25rem 0.6rem;
+  border: 1px solid color-mix(in oklab, var(--warn) 35%, var(--rule-strong));
+  border-radius: 16px;
+  background: color-mix(in oklab, var(--warn) 7%, var(--surface));
+}
+
+.due-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.due-head h2 {
+  font-size: var(--step-1);
+  font-weight: 700;
+  font-stretch: 115%;
+}
+
+.due-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.6rem;
+  height: 1.6rem;
+  margin-left: 0.3rem;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  background: var(--warn);
+  color: var(--on-accent);
+  font-size: var(--step--1);
+  font-stretch: 100%;
+  vertical-align: 0.15em;
+}
+
+.due-hint {
+  margin: 0.3rem 0 0.4rem;
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+}
+
+.due-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.due-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.35rem 0.9rem;
+  padding: 0.75rem 0;
+}
+
+.due-row + .due-row {
+  border-top: 1px solid var(--rule);
+}
+
+.due-row.is-busy {
+  opacity: 0.6;
+}
+
+.due-main {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.due-name {
+  overflow: hidden;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.due-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.6rem;
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+}
+
+.due-when {
+  color: var(--warn);
+  font-weight: 650;
+}
+
+.due-more {
+  font-weight: 600;
+}
+
+.due-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.due-controls .amount-input {
+  width: 9.5rem;
+}
+
+.due-row.is-income .amount-input input { color: var(--income); }
+.due-row.is-expense .amount-input input { color: var(--expense); }
+
+.due-error {
+  grid-column: 2 / -1;
+  margin: 0;
+  color: var(--expense);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.due-error[hidden] {
+  display: none;
+}
+
+.rec-due-slot .due-card,
+#rec-due-slot .due-card {
+  margin-top: 2rem;
+}
+
+/* Entries made by a recurring rule */
+.txn-repeat {
+  display: inline-grid;
+  place-items: center;
+  margin-left: 0.4rem;
+  color: var(--ink-soft);
+  vertical-align: -0.1em;
+}
+
+.txn-repeat svg {
+  width: 14px;
+  height: 14px;
+}
+
+@media (max-width: 640px) {
+  .due-card {
+    padding-inline: 1rem;
+  }
+
+  .due-row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .due-controls {
+    grid-column: 1 / -1;
+  }
+
+  .due-controls .amount-input {
+    flex: 1;
+    width: auto;
+  }
+
+  .due-error {
+    grid-column: 1 / -1;
+  }
+}

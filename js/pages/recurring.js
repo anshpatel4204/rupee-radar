@@ -5,6 +5,7 @@ import { listCategories, sortCategories } from '../services/categories.js?v=__AS
 import { getProfile } from '../services/profile.js?v=__ASSET_VERSION__';
 import { listRules, postDueRecurring } from '../services/recurring.js?v=__ASSET_VERSION__';
 import { openRuleDialog } from '../ui/recurring-dialog.js?v=__ASSET_VERSION__';
+import { renderDueList } from '../ui/due-list.js?v=__ASSET_VERSION__';
 import { REPEAT_ICON, TRANSFER_ICON } from '../ui/account-icons.js?v=__ASSET_VERSION__';
 import { el, $, showToast } from '../utils/dom.js?v=__ASSET_VERSION__';
 import { friendlyDbError } from '../utils/errors.js?v=__ASSET_VERSION__';
@@ -50,6 +51,7 @@ const ui = {
   moved: $('#rec-moved'),
   movedItem: $('#rec-moved-item'),
   next: $('#rec-next'),
+  dueSlot: $('#rec-due-slot'),
 };
 
 const session = await requireAuth();
@@ -133,6 +135,13 @@ function openDialog(rule, prefill = {}) {
 function render() {
   if (!state.loaded) return;
   renderHero();
+  renderDueList(ui.dueSlot, {
+    rules: state.rules,
+    accounts: state.accounts,
+    categories: state.categories,
+    onToast: showToast,
+    onHandled: reload,
+  });
   if (!state.rules.length) {
     ui.lists.replaceChildren(renderEmpty());
     return;

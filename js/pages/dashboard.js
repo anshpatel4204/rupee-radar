@@ -5,6 +5,9 @@ import { onPrefsChange } from '../prefs.js?v=__ASSET_VERSION__';
 import { listCategories, sortCategories } from '../services/categories.js?v=__ASSET_VERSION__';
 import { getSettings } from '../services/settings.js?v=__ASSET_VERSION__';
 import { listAccounts, openingTotal, accountName, isCard, isSavings } from '../services/accounts.js?v=__ASSET_VERSION__';
+import { listRules, postDueRecurring } from '../services/recurring.js?v=__ASSET_VERSION__';
+import { renderDueList } from '../ui/due-list.js?v=__ASSET_VERSION__';
+import { REPEAT_ICON } from '../ui/account-icons.js?v=__ASSET_VERSION__';
 import { openStartingBalances } from '../ui/starting-balances.js?v=__ASSET_VERSION__';
 import {
   listTransactions,
@@ -67,6 +70,7 @@ const state = {
   typeFilter: 'all', // all, income, expense, transfer
   categoryFilter: 'all',
   accountFilter: 'all',
+  rules: [], // recurring rules, for the Due card
   categories: [],
   transactions: [],
   monthlyTotals: [], // [{ month, income_paise, expense_paise }] for carry forward
@@ -110,6 +114,7 @@ const ui = {
   typeFilter: $('#type-filter'),
   categoryFilter: $('#category-filter'),
   accountFilter: $('#account-filter'),
+  dueSlot: $('#due-slot'),
   ledgerBody: $('#ledger-body'),
   ledgerTitle: $('#ledger-title'),
   search: $('#search'),
@@ -195,6 +200,7 @@ async function start(session) {
       return;
     }
     renderMonthNav();
+    renderDue();
     if (!state.loaded) return;
     renderSummary();
     renderInsights();
@@ -206,6 +212,7 @@ async function start(session) {
     renderCategoryFilter();
     renderAccountFilter();
     renderMonthNav();
+    renderDue();
     if (!state.loaded) return;
     renderSummary();
     renderInsights();
@@ -219,13 +226,25 @@ async function start(session) {
   wireSearch();
   wireExport();
 
+  // Automatic recurring entries that are due are added first (the server
+  // job does this every hour too), so the month below includes them.
+  const posted = postDueRecurring().catch((error) => {
+    console.error(error);
+    return 0;
+  });
+
   try {
     [state.categories, state.settings, state.profile, state.accounts] = await Promise.all([
       listCategories(),
       getSettings(),
       profilePromise,
       listAccounts(),
+      posted,
     ]);
+    state.rules = await listRules().catch((error) => {
+      console.error(error);
+      return [];
+    });
   } catch (error) {
     console.error(error);
     showLoadError(t('Couldn’t load your categories and settings.'), friendlyDbError(error));
@@ -234,7 +253,25 @@ async function start(session) {
   renderCategoryFilter();
   applyLinkParams();
   renderAccountFilter();
+  renderDue();
   await loadMonth();
+}
+
+// Ask-first recurring payments whose date has come.
+function renderDue() {
+  if (!state.categories.length && !state.rules.length) return;
+  renderDueList(ui.dueSlot, {
+    rules: state.rules,
+    accounts: state.accounts,
+    categories: state.categories,
+    link: true,
+    onToast: showToast,
+    onHandled: async () => {
+      state.rules = await listRules().catch(() => state.rules);
+      renderDue();
+      await refreshAfterChange();
+    },
+  });
 }
 
 // Links from the Accounts page: ?account=<id> shows that account's entries,
@@ -655,6 +692,14 @@ function renderLedger() {
   ui.ledgerBody.replaceChildren(...sections);
 }
 
+// A small ↻ after the category of an entry made by a recurring rule.
+function repeatMark(txn) {
+  if (!txn.recurring_id) return null;
+  const mark = el('span', { className: 'txn-repeat', title: t('Recurring'), 'aria-hidden': 'true' });
+  mark.innerHTML = REPEAT_ICON;
+  return mark;
+}
+
 // A transfer between two of your own accounts: neither in nor out.
 function renderTransferRow(txn) {
   const from = accountName(accountById(txn.account_id)) || '—';
@@ -662,7 +707,7 @@ function renderTransferRow(txn) {
   const amount = formatPaise(txn.amount_paise);
   const icon = el('span', { className: 'txn-transfer-icon', 'aria-hidden': 'true' });
   icon.innerHTML = TRANSFER_ICON;
-  const details = t('Transfer from {from} to {to}, {amount}', { from, to, amount }) + (txn.note ? `, ${txn.note}` : '');
+  const details = t('Transfer from {from} to {to}, {amount}', { from, to, amount }) + (txn.note ? `, ${txn.note}` : '') + (txn.recurring_id ? `, ${t('Recurring')}` : '');
   return el('li', {},
     el('button', {
       type: 'button',
@@ -672,7 +717,7 @@ function renderTransferRow(txn) {
     },
       icon,
       el('span', { className: 'txn-main' },
-        el('span', { className: 'txn-category', text: `${from} → ${to}` }),
+        el('span', { className: 'txn-category' }, `${from} → ${to}`, repeatMark(txn)),
         txn.note ? el('span', { className: 'txn-sub' }, el('span', { className: 'txn-note' }, highlight(txn.note))) : null,
       ),
       el('span', { className: 'txn-mode', text: t('Transfer') }),
@@ -699,12 +744,12 @@ function renderRow(txn) {
     el('button', {
       type: 'button',
       className: 'txn-row',
-      'aria-label': t('{details}. Edit', { details: [name, txn.note, amountLabel, modeName(txn.payment_mode), account].filter(Boolean).join(', ') }),
+      'aria-label': t('{details}. Edit', { details: [name, txn.note, amountLabel, modeName(txn.payment_mode), account, txn.recurring_id ? t('Recurring') : null].filter(Boolean).join(', ') }),
       onclick: () => openDialog(txn),
     },
       dot,
       el('span', { className: 'txn-main' },
-        el('span', { className: 'txn-category' }, highlight(name)),
+        el('span', { className: 'txn-category' }, highlight(name), repeatMark(txn)),
         el('span', { className: 'txn-sub' },
           account ? el('span', { className: 'txn-account', text: account }) : null,
           txn.note ? el('span', { className: 'txn-note' }, highlight(txn.note)) : null,
