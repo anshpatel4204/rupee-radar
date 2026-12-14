@@ -5,7 +5,8 @@
 import { requireAuth } from '../auth.js?v=__ASSET_VERSION__';
 import { mountAccountMenu } from '../ui/account-menu.js?v=__ASSET_VERSION__';
 import { listAllTransactions } from '../services/transactions.js?v=__ASSET_VERSION__';
-import { listAccounts, accountName } from '../services/accounts.js?v=__ASSET_VERSION__';
+import { listAccounts, accountName, balancesAt, summarize, isCard, isSavings } from '../services/accounts.js?v=__ASSET_VERSION__';
+import { getSettings } from '../services/settings.js?v=__ASSET_VERSION__';
 import { accountBadge, accountIcon } from '../ui/account-icons.js?v=__ASSET_VERSION__';
 import { byCategory, renderBreakdown } from '../charts/breakdown.js?v=__ASSET_VERSION__';
 import { el, $, setFormError } from '../utils/dom.js?v=__ASSET_VERSION__';
@@ -21,8 +22,15 @@ import {
   categoriesUsed,
   categoryByMonth,
   collapseSplits,
+  dailyOut,
+  dayStats,
+  accountMonthly,
+  moneyFlow,
 } from '../utils/insights.js?v=__ASSET_VERSION__';
 import { renderMonthBars } from '../charts/month-bars.js?v=__ASSET_VERSION__';
+import { renderCalendar, weekdayNames, MAX_CALENDAR_DAYS } from '../charts/calendar.js?v=__ASSET_VERSION__';
+import { renderNetWorth } from '../charts/networth.js?v=__ASSET_VERSION__';
+import { renderFlow } from '../charts/flow.js?v=__ASSET_VERSION__';
 import {
   periodOf,
   shiftPeriod,
@@ -57,6 +65,8 @@ const state = {
   showAllChanges: false,
   closeupId: null, // the category in the close-up; null picks the biggest
   animate: true, // bars grow in on the next draw
+  day: null, // the day picked in the calendar
+  settings: null, // { start_month } or null
   loaded: false,
 };
 
@@ -101,6 +111,16 @@ const ui = {
   closeupBody: $('#closeup-body'),
   biggest: $('#biggest'),
   biggestSub: $('#biggest-sub'),
+  flow: $('#flow'),
+  flowSub: $('#flow-sub'),
+  calendar: $('#calendar'),
+  calSub: $('#cal-sub'),
+  calDetail: $('#cal-detail'),
+  days: $('#days'),
+  daysSub: $('#days-sub'),
+  nwHead: $('#nw-head'),
+  nwSub: $('#nw-sub'),
+  networth: $('#networth'),
 };
 
 const session = await requireAuth();
@@ -139,9 +159,14 @@ async function load() {
   ui.body.setAttribute('aria-busy', 'true');
   ui.body.classList.add('is-loading');
   try {
-    const [transactions, accounts] = await Promise.all([listAllTransactions(), listAccounts()]);
+    const [transactions, accounts, settings] = await Promise.all([
+      listAllTransactions(),
+      listAccounts(),
+      getSettings().catch(() => null),
+    ]);
     state.transactions = transactions;
     state.accounts = accounts;
+    state.settings = settings;
     state.firstDate = transactions.reduce((min, txn) => (min === null || txn.date < min ? txn.date : min), null);
     state.loaded = true;
     render();
@@ -206,6 +231,7 @@ function wirePeriod() {
 function setPeriod(period) {
   state.period = period;
   state.animate = true;
+  state.day = null;
   setFormError(ui.customError, '');
   // Written by hand so the address stays readable: ?p=month:2026-12
   const url = new URL(window.location.href);
@@ -251,9 +277,12 @@ function render() {
   renderChanges(current, before, usual, comparison);
   renderFixed(current, before);
   renderCloseup(current, before);
+  renderFlowPanel(current);
   renderIncome(current);
   renderPay(current, before);
+  renderDays(current);
   renderBiggest(current);
+  renderNetWorthPanel();
 }
 
 const periodName = (p) => (p.partial || p.kind === 'custom' ? rangeLabel(p.from, p.to) : periodLabel(p));
@@ -722,7 +751,7 @@ function entryRow(txn, { showCategory = true, rank = null } = {}) {
   const mode = MODES.find((m) => m.value === txn.payment_mode);
   const where = txn.parts
     ? t('Split payment')
-    : [account ? accountName(account) : null, mode ? t(mode.label) : null].filter(Boolean).join(', ');
+    : [...new Set([account ? accountName(account) : null, mode ? t(mode.label) : null].filter(Boolean))].join(', ');
   const dot = el('span', { className: 'breakdown-dot', 'aria-hidden': 'true' });
   dot.style.setProperty('--dot', /^#[0-9a-f]{6}$/i.test(txn.category?.color || '') ? txn.category.color : '#7A7486');
   const name = txn.category ? categoryName(txn.category) : t('Uncategorised');
@@ -755,4 +784,237 @@ function renderBiggest(current) {
   ui.biggest.replaceChildren(items.length
     ? el('ol', { className: 'entry-list is-ranked' }, items.map((txn, i) => entryRow(txn, { rank: i + 1 })))
     : el('div', { className: 'chart-empty' }, el('p', { text: t('No money out was logged in this period.') })));
+}
+
+// ---------------------------------------------------------------------------
+// Money flow
+// ---------------------------------------------------------------------------
+
+function renderFlowPanel(current) {
+  const flow = moneyFlow(current, { maxSources: 4, maxUses: window.innerWidth < 560 ? 4 : 6 });
+  if (!flow.total) {
+    ui.flowSub.textContent = '';
+    ui.flow.replaceChildren(el('div', { className: 'chart-empty' }, el('p', { text: t('Nothing logged in this period.') })));
+    return;
+  }
+  ui.flowSub.textContent = flow.income >= flow.expense
+    ? t('{in} came in, {out} went out, {left} was left over', {
+      in: formatPaise(flow.income), out: formatPaise(flow.expense), left: formatPaise(flow.income - flow.expense),
+    })
+    : t('{in} came in, {out} went out: {more} more than came in', {
+      in: formatPaise(flow.income), out: formatPaise(flow.expense), more: formatPaise(flow.expense - flow.income),
+    });
+  renderFlow(ui.flow, flow, { label: t('Money flow: where the money came from and where it went') });
+}
+
+// ---------------------------------------------------------------------------
+// Spending calendar and Days
+// ---------------------------------------------------------------------------
+
+function renderDays(current) {
+  const today = todayISO();
+  const stats = dayStats(state.transactions, state.period, today);
+  const daily = dailyOut(current);
+  const { from, to } = state.period;
+  const tooLong = daysIn(from, to) > MAX_CALENDAR_DAYS;
+  // Longer periods draw weeks side by side: the calendar takes the full width.
+  ui.calendar.closest('.ins-grid').classList.toggle('is-wide', state.period.kind !== 'month');
+
+  // The day shown under the calendar: the one picked, else the biggest.
+  if (!state.day || state.day < from || state.day > to) {
+    state.day = stats?.top[0]?.date || (from <= today && today <= to ? today : from);
+  }
+  ui.calSub.textContent = tooLong
+    ? ''
+    : t('Darker days, more money out. Pick a day to see it.');
+  const calendar = renderCalendar(ui.calendar, {
+    from,
+    to,
+    today,
+    daily,
+    selected: state.day,
+    monthGrid: state.period.kind === 'month',
+    onPick: (date) => pickDay(date, current),
+  });
+  renderDayDetail(current, tooLong);
+
+  if (!stats || !stats.total) {
+    ui.daysSub.textContent = stats ? tp(stats.days, '{count} day so far', '{count} days so far', { count: formatCount(stats.days) }) : '';
+    ui.days.replaceChildren(el('div', { className: 'chart-empty' }, el('p', {
+      text: stats ? t('No money out was logged in this period.') : t('This period hasn’t started yet.'),
+    })));
+    return;
+  }
+  ui.daysSub.textContent = stats.to < to
+    ? t('{count} so far, up to today', { count: tp(stats.days, '{count} day', '{count} days', { count: formatCount(stats.days) }) })
+    : tp(stats.days, '{count} day', '{count} days', { count: formatCount(stats.days) });
+
+  const top = stats.top[0];
+  const biggest = el('div', { className: 'days-top' },
+    el('p', { className: 'days-label', text: t('Biggest day') }),
+    el('p', { className: 'days-value', text: formatPaise(top.amount) }),
+    el('p', { className: 'days-note' },
+      el('strong', { text: formatDate(top.date) }),
+      ' ',
+      el('span', { text: t('{count}, mostly {category}', {
+        count: tp(top.count, '{count} payment', '{count} payments', { count: formatCount(top.count) }),
+        category: top.mostly,
+      }) }),
+    ),
+  );
+
+  const facts = el('dl', { className: 'days-facts' },
+    el('div', {},
+      el('dt', { text: t('Average a day') }),
+      el('dd', { text: formatPaise(stats.average) }),
+    ),
+    el('div', {},
+      el('dt', { text: t('Days with no spending') }),
+      el('dd', { text: t('{count} of {days}', { count: formatCount(stats.noSpendDays), days: formatCount(stats.days) }) }),
+    ),
+  );
+
+  // Each weekday's average, Monday first, the costliest one marked.
+  const names = weekdayNames('short');
+  const longNames = weekdayNames('long');
+  const maxAvg = Math.max(...stats.weekdays.map((w) => w.average), 1);
+  const week = el('div', { className: 'days-week' },
+    el('p', { className: 'days-week-title', text: stats.costliest
+      ? t('{weekday} costs the most: {amount} on average', { weekday: longNames[stats.costliest.index], amount: formatPaise(stats.costliest.average) })
+      : '' }),
+    el('ul', { className: 'week-bars' }, stats.weekdays.map((w) => {
+      const bar = el('span', { className: 'week-fill' });
+      bar.style.setProperty('--h', `${Math.max((w.average / maxAvg) * 100, w.average ? 4 : 0).toFixed(1)}%`);
+      return el('li', {
+        className: `week-bar${stats.costliest && w.index === stats.costliest.index ? ' is-top' : ''}`,
+        'aria-label': t('{weekday}: {amount} on average', { weekday: longNames[w.index], amount: formatPaise(w.average) }),
+      },
+        el('span', { className: 'week-track', 'aria-hidden': 'true' }, bar),
+        el('span', { className: 'week-name', 'aria-hidden': 'true', text: names[w.index] }),
+      );
+    })),
+  );
+
+  const list = el('ol', { className: 'days-list' }, stats.top.map((d, i) => el('li', {},
+    el('button', {
+      type: 'button',
+      className: `days-item${d.date === state.day ? ' is-selected' : ''}`,
+      dataset: { date: d.date },
+      'aria-label': t('{date}: {amount}. Show this day', { date: formatDate(d.date), amount: formatPaise(d.amount) }),
+      onclick: () => {
+        pickDay(d.date, current);
+        calendar.focusDay(d.date);
+      },
+    },
+      el('span', { className: 'entry-rank', text: formatCount(i + 1) }),
+      el('span', { className: 'days-item-date', text: formatDate(d.date, { sameYearShort: true }) }),
+      el('span', { className: 'days-item-cat', text: d.mostly }),
+      el('span', { className: 'days-item-amount', text: formatPaise(d.amount) }),
+    ),
+  )));
+
+  ui.days.replaceChildren(
+    biggest,
+    facts,
+    week,
+    el('h3', { className: 'closeup-h3', text: t('Your 5 biggest days') }),
+    list,
+  );
+}
+
+function pickDay(date, current) {
+  state.day = date;
+  for (const cell of ui.calendar.querySelectorAll('.cal-day')) {
+    const on = cell.dataset.date === date;
+    cell.classList.toggle('is-selected', on);
+    cell.setAttribute('aria-pressed', String(on));
+  }
+  for (const item of ui.days.querySelectorAll('.days-item')) item.classList.toggle('is-selected', item.dataset.date === date);
+  renderDayDetail(current, false);
+}
+
+function renderDayDetail(current, tooLong) {
+  if (tooLong || !state.day) {
+    ui.calDetail.replaceChildren();
+    return;
+  }
+  const entries = collapseSplits(current.filter((txn) => txn.type === 'expense' && txn.date === state.day))
+    .sort((a, b) => b.amount_paise - a.amount_paise);
+  const total = entries.reduce((sum, txn) => sum + txn.amount_paise, 0);
+  const today = todayISO();
+  const head = el('p', { className: 'cal-detail-head' },
+    el('strong', { text: formatDate(state.day) }),
+    ' ',
+    el('span', { text: state.day > today
+      ? t('Still to come')
+      : entries.length
+        ? t('{amount} in {count}', { amount: formatPaise(total), count: tp(entries.length, '{count} payment', '{count} payments', { count: formatCount(entries.length) }) })
+        : t('Nothing spent') }),
+  );
+  ui.calDetail.replaceChildren(head, entries.length
+    ? el('ol', { className: 'entry-list' }, entries.slice(0, 5).map((txn) => entryRow(txn)))
+    : '');
+}
+
+// ---------------------------------------------------------------------------
+// Net worth over time
+// ---------------------------------------------------------------------------
+
+// Up to 36 months ending with the period (or this month), at least 12.
+function netWorthMonths() {
+  const today = todayISO();
+  const endKey = (state.period.to < today ? state.period.to : today).slice(0, 7);
+  let startKey = state.period.from.slice(0, 7);
+  const back12 = shiftMonth(endKey, -11);
+  if (startKey > back12) startKey = back12;
+  const back36 = shiftMonth(endKey, -35);
+  if (startKey < back36) startKey = back36;
+  const keys = [];
+  for (let key = startKey; key <= endKey; key = shiftMonth(key, 1)) keys.push(key);
+  return keys;
+}
+
+function renderNetWorthPanel() {
+  const startMonth = state.settings?.start_month || null;
+  const monthly = accountMonthly(state.transactions);
+  const firstKey = state.firstDate ? state.firstDate.slice(0, 7) : null;
+  const keys = netWorthMonths();
+  const points = keys.map((key) => {
+    // Not tracked: before the tracking start month, or before any entry.
+    if ((startMonth && `${key}-01` < startMonth) || (!startMonth && (!firstKey || key < firstKey))) return { key, total: null };
+    return { key, ...summarize(state.accounts, balancesAt(key, state.accounts, monthly, startMonth)) };
+  });
+  const tracked = points.filter((p) => p.total !== null);
+  if (!tracked.length) {
+    ui.nwHead.replaceChildren();
+    ui.nwSub.textContent = '';
+    ui.networth.replaceChildren(el('div', { className: 'chart-empty' }, el('p', { text: t('Nothing to show yet. Add entries, or set your starting balances on the Accounts page.') })));
+    return;
+  }
+  ui.nwSub.textContent = t('What your accounts add up to at the end of each month, from {from} to {to}', {
+    from: formatMonth(keys[0]),
+    to: formatMonth(keys[keys.length - 1]),
+  });
+  const last = tracked[tracked.length - 1];
+  const first = tracked[0];
+  const change = last.total - first.total;
+  const signedPaise = (v) => `${v < 0 ? '−' : ''}${formatPaise(Math.abs(v))}`;
+  ui.nwHead.replaceChildren(
+    el('p', { className: `nw-value${last.total < 0 ? ' is-negative' : ''}`, text: signedPaise(last.total) }),
+    el('p', { className: 'nw-caption' },
+      t('At the end of {month}', { month: formatMonth(last.key) }),
+      tracked.length > 1
+        ? el('span', { className: `ins-delta ${change > 0 ? 'is-good' : change < 0 ? 'is-bad' : 'is-same'}` },
+          change
+            ? `${change > 0 ? '↑' : '↓'} ${t('{amount} since {month}', { amount: formatPaise(Math.abs(change)), month: formatMonth(first.key) })}`
+            : t('No change since {month}', { month: formatMonth(first.key) }))
+        : null,
+    ),
+  );
+  renderNetWorth(ui.networth, {
+    points,
+    hasCards: state.accounts.some(isCard),
+    hasSavings: state.accounts.some(isSavings),
+    label: t('Net worth, month by month'),
+  });
 }

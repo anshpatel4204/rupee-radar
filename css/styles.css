@@ -5139,3 +5139,579 @@ html[data-lang-loading] body {
     border-left: 0;
   }
 }
+
+/* ---------- Insights, step 3 ---------- */
+
+.flow-panel {
+  margin-top: 2rem;
+}
+
+.flow-panel + .ins-grid {
+  margin-top: 1.25rem;
+}
+
+/* Charts never push the page sideways, whatever width they were drawn at. */
+.flow-svg,
+.nw-svg,
+.mbars-svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.flow-wrap,
+.nw-wrap {
+  position: relative;
+}
+
+.flow-svg,
+.nw-svg {
+  display: block;
+  overflow: visible;
+  font-family: var(--font);
+}
+
+.flow-band {
+  fill: var(--band);
+  fill-opacity: 0.38;
+  outline: none;
+  cursor: default;
+  transition: fill-opacity 150ms ease;
+}
+
+.flow-wrap.has-focus .flow-band {
+  fill-opacity: 0.14;
+}
+
+.flow-wrap.has-focus .flow-band.is-active,
+.flow-band:focus-visible {
+  fill-opacity: 0.7;
+}
+
+.flow-band:focus-visible {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.flow-node {
+  fill: var(--band);
+}
+
+.flow-node.is-middle {
+  fill: var(--ink);
+}
+
+.flow-name {
+  fill: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.flow-amount {
+  fill: var(--ink-soft);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.flow-mid {
+  fill: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 560px) {
+  .flow-name { font-size: 11px; }
+  .flow-amount { font-size: 10.5px; }
+  .flow-mid { font-size: 12px; }
+}
+
+/* Spending calendar */
+.ins-grid-days {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+}
+
+.ins-grid-days.is-wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cal-month {
+  display: grid;
+  gap: 4px;
+}
+
+.cal-head,
+.cal-row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.cal-head span {
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.cal-row > span {
+  display: block;
+  min-width: 0;
+}
+
+.cal-day {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--cal-bg, var(--paper));
+  color: var(--cal-ink, var(--ink));
+  font: inherit;
+  cursor: pointer;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.cal-month .cal-day {
+  aspect-ratio: 1 / 0.86;
+}
+
+.cal-day.lv0 { --cal-bg: var(--paper); border-color: var(--rule); }
+.cal-day.lv1 { --cal-bg: color-mix(in oklab, var(--lavender) 20%, var(--surface)); }
+.cal-day.lv2 { --cal-bg: color-mix(in oklab, var(--lavender) 42%, var(--surface)); }
+.cal-day.lv3 { --cal-bg: color-mix(in oklab, var(--lavender) 68%, var(--surface)); --cal-ink: var(--on-accent); }
+.cal-day.lv4 { --cal-bg: var(--lavender-dark); --cal-ink: var(--on-accent); }
+
+.cal-day.is-future {
+  border-style: dashed;
+  border-color: var(--rule);
+  background: none;
+  color: var(--ink-soft);
+}
+
+.cal-day:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(var(--shadow-rgb), 0.12);
+}
+
+.cal-day:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.cal-day.is-selected {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink);
+}
+
+.cal-day.is-today .cal-num {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.cal-num {
+  position: absolute;
+  top: 0.3rem;
+  left: 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-amt {
+  position: absolute;
+  right: 0.35rem;
+  bottom: 0.3rem;
+  font-size: 0.6875rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.9;
+}
+
+.cal-blank {
+  display: block;
+}
+
+/* Weeks side by side (3 months, a year, your own dates) */
+.cal-weeks {
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+}
+
+.cal-months {
+  display: grid;
+  grid-template-columns: repeat(var(--weeks), var(--cell, 14px));
+  gap: 3px;
+  margin-left: 2.4rem;
+  color: var(--ink-soft);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cal-months span {
+  overflow: visible;
+}
+
+.cal-weeks-body {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 0.3rem;
+}
+
+.cal-weeknames {
+  display: grid;
+  grid-template-rows: repeat(7, var(--cell, 14px));
+  gap: 3px;
+  width: 2rem;
+  flex: none;
+  color: var(--ink-soft);
+  font-size: 0.6875rem;
+  line-height: var(--cell, 14px);
+}
+
+.cal-columns {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: var(--cell, 14px);
+  gap: 3px;
+}
+
+.cal-col {
+  display: grid;
+  grid-template-rows: repeat(7, var(--cell, 14px));
+  gap: 3px;
+}
+
+.cal-col > span {
+  display: block;
+}
+
+.cal-weeks .cal-day {
+  height: var(--cell, 14px);
+  border-radius: 3px;
+}
+
+.cal-weeks .cal-day:hover {
+  transform: none;
+}
+
+.cal-weeks .cal-day.is-selected {
+  box-shadow: 0 0 0 1.5px var(--surface), 0 0 0 3px var(--ink);
+}
+
+.cal-legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 0.75rem;
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+}
+
+.cal-legend span:first-child {
+  margin-right: 0.25rem;
+}
+
+.cal-legend span:last-child {
+  margin-left: 0.25rem;
+}
+
+.cal-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--cal-bg);
+}
+
+.cal-swatch.lv0 { --cal-bg: var(--paper); box-shadow: inset 0 0 0 1px var(--rule); }
+.cal-swatch.lv1 { --cal-bg: color-mix(in oklab, var(--lavender) 20%, var(--surface)); }
+.cal-swatch.lv2 { --cal-bg: color-mix(in oklab, var(--lavender) 42%, var(--surface)); }
+.cal-swatch.lv3 { --cal-bg: color-mix(in oklab, var(--lavender) 68%, var(--surface)); }
+.cal-swatch.lv4 { --cal-bg: var(--lavender-dark); }
+
+.cal-detail {
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--rule);
+}
+
+.cal-detail:empty {
+  display: none;
+}
+
+.cal-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.6rem;
+  margin-bottom: 0.35rem;
+}
+
+.cal-detail-head span {
+  color: var(--ink-soft);
+}
+
+/* Days */
+.days-top {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.days-label {
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.days-value {
+  margin-top: 0.15rem;
+  color: var(--expense);
+  font-size: var(--step-3);
+  font-weight: 650;
+  font-stretch: 118%;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.days-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.5rem;
+  margin-top: 0.35rem;
+  font-size: var(--step--1);
+}
+
+.days-note span {
+  color: var(--ink-soft);
+}
+
+.days-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 1rem 0 0;
+}
+
+.days-facts dt {
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.days-facts dd {
+  margin: 0.15rem 0 0;
+  font-size: var(--step-1);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.days-week {
+  margin-top: 1.25rem;
+}
+
+.days-week-title {
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.week-bars {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.week-bar {
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+}
+
+.week-track {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: 64px;
+  border-radius: 6px;
+  background: var(--paper);
+}
+
+.week-fill {
+  display: block;
+  width: 100%;
+  height: var(--h);
+  border-radius: 6px 6px 0 0;
+  background: color-mix(in oklab, var(--lavender) 45%, var(--surface));
+  transform-origin: bottom center;
+  animation: col-grow 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.week-bar.is-top .week-fill {
+  background: var(--lavender-dark);
+}
+
+@keyframes col-grow {
+  from { transform: scaleY(0); }
+}
+
+.no-anim .week-fill {
+  animation: none;
+}
+
+.week-name {
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.week-bar.is-top .week-name {
+  color: var(--ink);
+}
+
+.days-list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.days-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "rank date amount"
+    "rank cat  amount";
+  align-items: center;
+  gap: 0 0.7rem;
+  width: 100%;
+  padding: 0.45rem 0.5rem;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.days-item:hover,
+.days-item.is-selected {
+  background: var(--paper);
+}
+
+.days-item:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.days-item .entry-rank {
+  grid-area: rank;
+}
+
+.days-item-date {
+  grid-area: date;
+  font-weight: 600;
+}
+
+.days-item-cat {
+  grid-area: cat;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+}
+
+.days-item-amount {
+  grid-area: amount;
+  color: var(--expense);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Net worth */
+.networth {
+  margin-top: 1.25rem;
+}
+
+.nw-head {
+  margin: -0.25rem 0 1rem;
+}
+
+.nw-value {
+  font-size: var(--step-3);
+  font-weight: 650;
+  font-stretch: 118%;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.nw-value.is-negative {
+  color: var(--expense);
+}
+
+.nw-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  margin-top: 0.35rem;
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+}
+
+.nw-line {
+  fill: none;
+  stroke: var(--lavender);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nw-area {
+  fill: var(--lavender);
+  fill-opacity: 0.12;
+}
+
+.nw-dot {
+  fill: var(--lavender);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.nw-tip-total {
+  font-weight: 700;
+}
+
+.nw-tip-total strong,
+.chart-tooltip .tip-row strong {
+  margin-left: auto;
+}
+
+@media (max-width: 860px) {
+  .ins-grid-days {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .cal-amt {
+    display: none;
+  }
+
+  .cal-num {
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  .cal-month .cal-day {
+    aspect-ratio: 1;
+  }
+}
+
+.flow-leader {
+  fill: none;
+  stroke: var(--rule-strong);
+  stroke-width: 1;
+}

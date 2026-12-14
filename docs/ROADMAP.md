@@ -107,7 +107,12 @@ Chosen 14 Dec 2026: more analysis on a new Insights page, built in three steps. 
 - [x] **Category close-up:** any category's last 12 months (the period's months in full colour, a dashed average line), this period, monthly average, highest month and its biggest entries
 - [x] **Fixed and flexible:** money out added by recurring payments against everything else, with the change; a pointer to the Recurring page when there are none
 - [x] **Biggest expenses:** the period's 10 largest payments (a split payment counts once)
-- [ ] **Step 3:** spending calendar, **Days** (the day you spent the most, the 5 biggest days, the costliest weekday, average per day, days with no spending), net worth over time, money flow diagram
+- [x] **Money flow:** where the money came from and where it went in one picture: money in by category on the left, money out by category and what was left over on the right (or "From your balance" when more went out than came in), bands as thick as their amounts
+- [x] **Spending calendar:** a month as a calendar, longer periods as weeks side by side (up to 400 days), darker for more money out; pick any day (mouse or arrow keys) to see its payments
+- [x] **Days** (Ansh's idea): the biggest day and what it was mostly, average a day, days with no spending, each weekday's average with the costliest one named, and the 5 biggest days (each opens in the calendar)
+- [x] **Net worth over time:** what all accounts add up to at the end of each month (12 to 36 months), from the tracking start month, with the change; hover for cash and bank, savings and card dues
+
+**v2.3 is complete.**
 - Later: year in review, PDF report, a 90-day forecast
 
 ## v3
