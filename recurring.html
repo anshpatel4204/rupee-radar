@@ -63,6 +63,27 @@
 
     <div id="rec-due-slot"></div>
 
+    <section class="panel upcoming" id="upcoming" aria-labelledby="upcoming-title" tabindex="-1" hidden>
+      <header class="panel-head">
+        <div>
+          <h2 id="upcoming-title" data-i18n>Next 30 days</h2>
+          <p class="panel-sub" id="upcoming-sub"></p>
+        </div>
+        <dl class="up-totals" id="up-totals">
+          <div class="up-total is-in" id="up-in-item">
+            <dt data-i18n>Coming in</dt>
+            <dd id="up-in">—</dd>
+          </div>
+          <div class="up-total is-out" id="up-out-item">
+            <dt data-i18n>Going out</dt>
+            <dd id="up-out">—</dd>
+          </div>
+        </dl>
+      </header>
+      <ol class="up-days" id="up-days"></ol>
+      <button type="button" class="btn-text up-more" id="up-more" aria-controls="up-days" hidden></button>
+    </section>
+
     <div class="acct-lists" id="rule-lists" tabindex="-1" aria-live="polite" aria-busy="true">
       <p class="loading" data-i18n>Loading recurring payments…</p>
     </div>

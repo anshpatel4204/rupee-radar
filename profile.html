@@ -253,7 +253,7 @@
       <div class="settings-row">
         <div class="settings-label">
           <h3 class="settings-name" data-i18n>Export everything</h3>
-          <p class="settings-hint" data-i18n>Every transaction, as a CSV for Excel and Google Sheets, or a JSON backup with your starting balance.</p>
+          <p class="settings-hint" data-i18n>Every transaction, as a CSV for Excel and Google Sheets, or a JSON backup with your starting balances and recurring payments.</p>
         </div>
         <div class="settings-control settings-inline">
           <button type="button" class="btn btn-ghost btn-small" id="export-csv" data-i18n>Download CSV</button>
@@ -263,7 +263,7 @@
       <div class="settings-row">
         <div class="settings-label">
           <h3 class="settings-name" data-i18n>Start fresh</h3>
-          <p class="settings-hint" id="fresh-hint" data-i18n>Deletes all your transactions. Your accounts, categories and starting balances stay.</p>
+          <p class="settings-hint" id="fresh-hint" data-i18n>Deletes all your transactions. Your accounts, categories, recurring payments and starting balances stay.</p>
         </div>
         <div class="settings-control">
           <button type="button" class="btn btn-ghost btn-small btn-ghost-danger" id="start-fresh" data-i18n>Start fresh</button>
@@ -370,7 +370,7 @@
         </button>
       </header>
       <div class="sheet-body stack">
-        <p id="fresh-message" data-i18n>This deletes all your transactions. Your accounts, categories and starting balances stay. You can’t undo it, so export first if you might need them.</p>
+        <p id="fresh-message" data-i18n>This deletes all your transactions. Your accounts, categories, recurring payments and starting balances stay. You can’t undo it, so export first if you might need them.</p>
         <div class="field">
           <label for="fresh-password" data-i18n>Your password</label>
           <input id="fresh-password" name="password" type="password" autocomplete="current-password" required data-password-toggle="Show password">

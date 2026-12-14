@@ -13,6 +13,7 @@ import { listAccounts, openingTotal, accountName } from '../services/accounts.js
 import { openStartingBalances } from '../ui/starting-balances.js?v=__ASSET_VERSION__';
 import { listCategories, sortCategories } from '../services/categories.js?v=__ASSET_VERSION__';
 import { listAllTransactions } from '../services/transactions.js?v=__ASSET_VERSION__';
+import { listRules } from '../services/recurring.js?v=__ASSET_VERSION__';
 import { mountAccountMenu, avatar } from '../ui/account-menu.js?v=__ASSET_VERSION__';
 import { displayNameOf, cacheName } from '../utils/person.js?v=__ASSET_VERSION__';
 import {
@@ -213,7 +214,7 @@ function renderStats() {
   ui.statMonths.textContent = formatCount(state.stats.months);
   const n = state.stats.transactions;
   ui.freshHint.textContent = n
-    ? tp(n, 'Deletes your {count} transaction. Your accounts, categories and starting balances stay.', 'Deletes all {count} transactions. Your accounts, categories and starting balances stay.', { count: formatCount(n) })
+    ? tp(n, 'Deletes your {count} transaction. Your accounts, categories, recurring payments and starting balances stay.', 'Deletes all {count} transactions. Your accounts, categories, recurring payments and starting balances stay.', { count: formatCount(n) })
     : t('You have no transactions yet, so there’s nothing to delete.');
   $('#start-fresh').disabled = n === 0;
 }
@@ -610,8 +611,12 @@ function wireExport() {
     button.addEventListener('click', async () => {
       setBusy(button, true, t('Preparing file…'));
       let transactions;
+      let rules = null;
       try {
-        transactions = await listAllTransactions();
+        [transactions, rules] = await Promise.all([
+          listAllTransactions(),
+          format === 'json' ? listRules() : null,
+        ]);
       } catch (error) {
         console.error(error);
         setBusy(button, false);
@@ -635,6 +640,8 @@ function wireExport() {
           range: { type: 'all' },
           startMonth: state.settings?.start_month || null,
           accounts: state.accounts,
+          rules,
+          categories: state.categories,
         }));
       }
       showToast(tp(sorted.length, 'Exported {count} transaction to {file}', 'Exported {count} transactions to {file}', { count: formatCount(sorted.length), file: filename }));
@@ -658,8 +665,8 @@ function wireStartFresh() {
     const n = state.stats.transactions;
     $('#fresh-message').textContent =
       tp(n,
-        'This deletes your {count} transaction. Your accounts, categories and starting balances stay. You can’t undo it, so export first if you might need it.',
-        'This deletes all {count} of your transactions. Your accounts, categories and starting balances stay. You can’t undo it, so export first if you might need them.',
+        'This deletes your {count} transaction. Your accounts, categories, recurring payments and starting balances stay. You can’t undo it, so export first if you might need it.',
+        'This deletes all {count} of your transactions. Your accounts, categories, recurring payments and starting balances stay. You can’t undo it, so export first if you might need them.',
         { count: formatCount(n) });
     confirm.textContent = tp(n, 'Delete {count} transaction', 'Delete {count} transactions', { count: formatCount(n) });
     form.password.focus();

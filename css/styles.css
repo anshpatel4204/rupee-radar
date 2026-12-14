@@ -3941,3 +3941,258 @@ html[data-lang-loading] body {
     grid-column: 1 / -1;
   }
 }
+
+/* Expected balance by the end of the month (dashboard) */
+.expected {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.6rem;
+  margin-top: 1rem;
+  padding: 0.45rem 0.9rem 0.45rem 0.7rem;
+  border-radius: 999px;
+  background: var(--lavender-tint);
+  color: var(--ink);
+  font-size: var(--step-0);
+}
+
+.expected[hidden] {
+  display: none;
+}
+
+.expected-icon {
+  flex: none;
+  color: var(--lavender);
+}
+
+.expected-amount {
+  font-weight: 700;
+  font-stretch: 112%;
+  font-variant-numeric: tabular-nums;
+}
+
+.expected-amount.is-negative {
+  color: var(--expense);
+}
+
+.expected-link {
+  color: var(--lavender-dark);
+  font-size: var(--step--1);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* "Repeat this" in the entry form */
+.repeat-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px dashed var(--rule-strong);
+  border-radius: var(--radius-control);
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+}
+
+.repeat-row[hidden] {
+  display: none;
+}
+
+.repeat-row.is-linked {
+  border-style: solid;
+  background: var(--choice-bg);
+}
+
+.repeat-row-icon {
+  flex: none;
+  color: var(--lavender);
+}
+
+.repeat-row-text {
+  flex: 1 1 12rem;
+}
+
+.repeat-row .btn-text {
+  font-size: var(--step--1);
+  font-weight: 650;
+}
+
+/* Next 30 days (Recurring page) */
+.upcoming {
+  margin-top: 2rem;
+}
+
+.upcoming:focus {
+  outline: none;
+}
+
+.upcoming:focus-visible {
+  box-shadow: var(--focus);
+}
+
+.up-totals {
+  display: flex;
+  gap: 0.5rem 1.75rem;
+  margin: 0;
+}
+
+.up-total dt {
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.up-total dd {
+  margin: 0.05rem 0 0;
+  font-size: var(--step-1);
+  font-weight: 650;
+  font-stretch: 112%;
+  font-variant-numeric: tabular-nums;
+}
+
+.up-total.is-in dd { color: var(--income); }
+.up-total.is-out dd { color: var(--expense); }
+
+.up-total[hidden] {
+  display: none;
+}
+
+.up-days {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.up-day {
+  display: grid;
+  grid-template-columns: 3.75rem minmax(0, 1fr);
+  gap: 0 0.75rem;
+  padding: 0.5rem 0;
+}
+
+.up-day + .up-day {
+  border-top: 1px solid var(--rule);
+}
+
+.up-date {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  padding-top: 0.45rem;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.up-dnum {
+  font-size: var(--step-2);
+  font-weight: 700;
+  font-stretch: 115%;
+  font-variant-numeric: tabular-nums;
+}
+
+.up-dmonth,
+.up-dweek {
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.up-day.is-tomorrow .up-dnum,
+.up-day.is-tomorrow .up-dweek {
+  color: var(--lavender);
+}
+
+.up-entries {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.up-entry {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.up-entry:hover {
+  background: var(--paper);
+}
+
+.up-entry:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.up-entry .rule-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+
+.up-main {
+  display: grid;
+  gap: 0.05rem;
+  min-width: 0;
+}
+
+.up-name {
+  overflow: hidden;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.up-where {
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.up-amount {
+  font-size: var(--step-0);
+  white-space: nowrap;
+}
+
+.up-more {
+  margin: 0.5rem 0 0 4.5rem;
+  font-weight: 650;
+}
+
+@media (max-width: 640px) {
+  .expected {
+    border-radius: 14px;
+  }
+
+  .up-day {
+    grid-template-columns: 3.4rem minmax(0, 1fr);
+    gap: 0 0.25rem;
+  }
+
+  .up-entry {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.6rem;
+    padding-inline: 0.4rem;
+  }
+
+  .up-entry .rule-icon {
+    display: none;
+  }
+
+  .up-more {
+    margin-left: 3.65rem;
+  }
+}

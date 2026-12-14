@@ -2,7 +2,7 @@
 // Dates are calendar dates ("2026-12-14"), worked out exactly like
 // recurring_next() in the database, so the app and the server agree.
 
-import { t, currentLanguage } from '../i18n.js?v=__ASSET_VERSION__';
+import { t, currentLanguage, compareText } from '../i18n.js?v=__ASSET_VERSION__';
 import { formatCount, dateLocale } from './format.js?v=__ASSET_VERSION__';
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -73,6 +73,28 @@ export function datesUntil(rule, until, limit = 60) {
     date = nextAfter(rule, date);
   }
   return dates;
+}
+
+// Every date the rules still have, from each one's next due date up to
+// `until` (inclusive): [{ rule, date }], soonest first. Paused and ended
+// rules have none.
+export function plannedEntries(rules, until, limit = 60) {
+  const list = [];
+  for (const rule of rules) {
+    for (const date of datesUntil(rule, until, limit)) list.push({ rule, date });
+  }
+  return list.sort((a, b) => a.date.localeCompare(b.date) || compareText(a.rule.name, b.rule.name));
+}
+
+// What planned entries do to the total balance: money in minus money out.
+// Transfers move money between your own accounts, so they add nothing.
+export function plannedChange(entries) {
+  let total = 0;
+  for (const { rule } of entries) {
+    if (rule.type === 'income') total += Number(rule.amount_paise);
+    else if (rule.type === 'expense') total -= Number(rule.amount_paise);
+  }
+  return total;
 }
 
 // Roughly what the rule comes to in a month (for "every month, about").

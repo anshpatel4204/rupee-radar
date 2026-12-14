@@ -58,15 +58,18 @@ export function transactionsToCsv(transactions, accounts = []) {
 }
 
 // startMonth: '2026-11-01' or null. accounts: with their starting balances.
-export function transactionsToJson({ transactions, range, startMonth = null, accounts = [] }) {
+// rules: recurring payments (a full backup only), with categories to name
+// theirs.
+export function transactionsToJson({ transactions, range, startMonth = null, accounts = [], rules = null, categories = [] }) {
   const nameOf = accountNamer(accounts);
+  const categoryOf = (id) => categories.find((c) => c.id === id)?.name || null;
   const payload = {
     app: 'Rupee Radar',
-    format_version: 2,
+    format_version: 3,
     exported_at: new Date().toISOString(),
     range,
     currency: 'INR',
-    note: 'amount_paise is the exact amount in paise (₹1 = 100 paise); amount is the same in rupees. A credit card\'s negative balance is money owed. Entries with the same split are the parts of one payment.',
+    note: 'amount_paise is the exact amount in paise (₹1 = 100 paise); amount is the same in rupees. A credit card\'s negative balance is money owed. Entries with the same split are the parts of one payment. recurring: true marks an entry a recurring payment added.',
     tracking_start_month: startMonth,
     accounts: accounts.map((a) => ({
       name: a.name,
@@ -88,9 +91,34 @@ export function transactionsToJson({ transactions, range, startMonth = null, acc
       payment_mode: t.payment_mode || null,
       note: t.note || null,
       split: splitLabel(t.split_id) || null,
+      recurring: Boolean(t.recurring_id),
       created_at: t.created_at,
     })),
   };
+  if (rules) {
+    payload.recurring = rules.map((r) => ({
+      name: r.name,
+      type: r.type,
+      amount_paise: Number(r.amount_paise),
+      amount: rupees(Number(r.amount_paise)),
+      amount_varies: Boolean(r.amount_varies),
+      category: categoryOf(r.category_id),
+      account: nameOf(r.account_id) || null,
+      to_account: nameOf(r.to_account_id) || null,
+      payment_mode: r.payment_mode || null,
+      note: r.note || null,
+      every: r.every,
+      unit: r.unit,
+      last_day_of_month: Boolean(r.last_day),
+      start_date: r.start_date,
+      end_date: r.end_date || null,
+      times: r.max_count || null,
+      when_due: r.auto_add ? 'add automatically' : 'ask first',
+      paused: Boolean(r.paused),
+      next_date: r.next_due,
+      times_done: r.times_done,
+    }));
+  }
   return `${JSON.stringify(payload, null, 2)}\n`;
 }
 

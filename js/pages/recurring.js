@@ -9,10 +9,10 @@ import { renderDueList } from '../ui/due-list.js?v=__ASSET_VERSION__';
 import { REPEAT_ICON, TRANSFER_ICON } from '../ui/account-icons.js?v=__ASSET_VERSION__';
 import { el, $, showToast } from '../utils/dom.js?v=__ASSET_VERSION__';
 import { friendlyDbError } from '../utils/errors.js?v=__ASSET_VERSION__';
-import { formatPaise, formatDate, formatCount, todayISO } from '../utils/format.js?v=__ASSET_VERSION__';
-import { scheduleText, isEnded, monthlyAmount } from '../utils/recurring.js?v=__ASSET_VERSION__';
+import { formatPaise, formatDate, formatCount, todayISO, shiftDay, dateLocale } from '../utils/format.js?v=__ASSET_VERSION__';
+import { scheduleText, isEnded, monthlyAmount, plannedEntries } from '../utils/recurring.js?v=__ASSET_VERSION__';
 import { onPrefsChange } from '../prefs.js?v=__ASSET_VERSION__';
-import { t, categoryName, compareText, onLanguageChange } from '../i18n.js?v=__ASSET_VERSION__';
+import { t, tp, categoryName, compareText, onLanguageChange } from '../i18n.js?v=__ASSET_VERSION__';
 
 
 // i18n: English keys, translated where shown
@@ -39,7 +39,13 @@ const state = {
   categories: [],
   profile: null,
   loaded: false,
+  showAllUpcoming: false,
 };
+
+// How far ahead "Coming up" looks, and how many entries show before
+// "Show more".
+const UPCOMING_DAYS = 30;
+const UPCOMING_SHOWN = 8;
 
 const ui = {
   account: $('#account'),
@@ -52,6 +58,14 @@ const ui = {
   movedItem: $('#rec-moved-item'),
   next: $('#rec-next'),
   dueSlot: $('#rec-due-slot'),
+  upcoming: $('#upcoming'),
+  upcomingSub: $('#upcoming-sub'),
+  upIn: $('#up-in'),
+  upInItem: $('#up-in-item'),
+  upOut: $('#up-out'),
+  upOutItem: $('#up-out-item'),
+  upDays: $('#up-days'),
+  upMore: $('#up-more'),
 };
 
 const session = await requireAuth();
@@ -61,6 +75,11 @@ async function start(session) {
   document.body.dataset.auth = 'ready';
   mountAccountMenu(ui.account, session.user);
   ui.addButton.addEventListener('click', () => openDialog(null));
+  ui.upMore.addEventListener('click', () => {
+    state.showAllUpcoming = !state.showAllUpcoming;
+    renderUpcoming();
+    if (!state.showAllUpcoming) ui.upcoming.focus({ preventScroll: false });
+  });
   onLanguageChange(() => {
     state.categories = sortCategories(state.categories);
     render();
@@ -142,6 +161,7 @@ function render() {
     onToast: showToast,
     onHandled: reload,
   });
+  renderUpcoming();
   if (!state.rules.length) {
     ui.lists.replaceChildren(renderEmpty());
     return;
@@ -169,6 +189,101 @@ function renderHero() {
     amount: formatPaise(soonest.amount_paise),
     date: formatDate(soonest.next_due, { sameYearShort: true }),
   });
+}
+
+// ---------------------------------------------------------------------------
+// Coming up: every date in the next 30 days, by day
+// ---------------------------------------------------------------------------
+
+function renderUpcoming() {
+  const today = todayISO();
+  const active = state.rules.filter((r) => !r.paused && !isEnded(r));
+  ui.upcoming.hidden = !active.length;
+  if (!active.length) return;
+
+  // Ask-first dates that have come are in the Due card above.
+  const entries = plannedEntries(active, shiftDay(today, UPCOMING_DAYS))
+    .filter(({ rule, date }) => date > today || rule.auto_add);
+
+  const sum = (type) => entries.filter((e) => e.rule.type === type).reduce((total, e) => total + Number(e.rule.amount_paise), 0);
+  const incoming = sum('income');
+  const outgoing = sum('expense');
+  ui.upInItem.hidden = !incoming;
+  ui.upOutItem.hidden = !outgoing;
+  ui.upIn.textContent = `+${formatPaise(incoming)}`;
+  ui.upOut.textContent = `−${formatPaise(outgoing)}`;
+  ui.upcomingSub.textContent = entries.length
+    ? tp(entries.length, '{count} entry, up to {date}', '{count} entries, up to {date}', {
+      count: formatCount(entries.length),
+      date: formatDate(shiftDay(today, UPCOMING_DAYS), { sameYearShort: true, weekday: false }),
+    })
+    : t('Nothing due in the next 30 days.');
+
+  // Group by day; when collapsed, show whole days until about 8 entries.
+  const days = [];
+  for (const entry of entries) {
+    const last = days[days.length - 1];
+    if (last?.date === entry.date) last.entries.push(entry);
+    else days.push({ date: entry.date, entries: [entry] });
+  }
+  let shown = days;
+  if (!state.showAllUpcoming) {
+    shown = [];
+    let count = 0;
+    for (const day of days) {
+      if (count >= UPCOMING_SHOWN) break;
+      shown.push(day);
+      count += day.entries.length;
+    }
+  }
+  const hiddenCount = entries.length - shown.reduce((n, d) => n + d.entries.length, 0);
+  ui.upDays.replaceChildren(...shown.map((day) => renderUpcomingDay(day, today)));
+  ui.upMore.hidden = !hiddenCount && !state.showAllUpcoming;
+  ui.upMore.setAttribute('aria-expanded', String(state.showAllUpcoming));
+  ui.upMore.textContent = state.showAllUpcoming
+    ? t('Show fewer')
+    : tp(hiddenCount, 'Show {count} more', 'Show {count} more', { count: formatCount(hiddenCount) });
+}
+
+function renderUpcomingDay(day, today) {
+  const [y, m, d] = day.date.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  const locale = dateLocale();
+  const tomorrow = day.date === shiftDay(today, 1);
+  const dayLabel = tomorrow
+    ? t('Tomorrow')
+    : new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(date);
+  return el('li', { className: `up-day${tomorrow ? ' is-tomorrow' : ''}` },
+    el('time', { className: 'up-date', dateTime: day.date, 'aria-label': formatDate(day.date) },
+      el('span', { className: 'up-dnum', text: new Intl.DateTimeFormat(locale, { day: 'numeric' }).format(date) }),
+      el('span', { className: 'up-dmonth', text: new Intl.DateTimeFormat(locale, { month: 'short' }).format(date) }),
+      el('span', { className: 'up-dweek', text: dayLabel }),
+    ),
+    el('ul', { className: 'up-entries' }, day.entries.map(({ rule }) => el('li', {}, renderUpcomingEntry(rule, day.date)))),
+  );
+}
+
+function renderUpcomingEntry(rule, date) {
+  const { where } = metaParts(rule);
+  const sign = rule.type === 'income' ? '+' : rule.type === 'expense' ? '−' : '';
+  const amount = `${sign}${formatPaise(rule.amount_paise)}`;
+  const shownAmount = rule.amount_varies ? t('about {amount}', { amount }) : amount;
+  return el('button', {
+    type: 'button',
+    className: 'up-entry',
+    'aria-label': t('{details}. Edit', { details: [rule.name, shownAmount, formatDate(date), where].join(', ') }),
+    onclick: () => openDialog(rule),
+  },
+    ruleIcon(rule),
+    el('span', { className: 'up-main' },
+      el('span', { className: 'up-name', text: rule.name }),
+      el('span', { className: 'up-where', text: where }),
+    ),
+    el('span', { className: `rule-amount up-amount is-${rule.type}` },
+      rule.amount_varies ? el('span', { className: 'rule-about', text: t('about') }) : null,
+      amount,
+    ),
+  );
 }
 
 function renderEmpty() {

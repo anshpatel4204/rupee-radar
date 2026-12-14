@@ -73,7 +73,9 @@ const field = (cls, label, control, extra = null) =>
   el('div', { className: `field ${cls}` }, el('label', { for: control.id, text: label }), control, extra);
 
 // rule: the rule to edit, or null to add one.
-// prefill: starting values for a new rule (from an entry: "Repeat this").
+// prefill: starting values for a new rule. From an entry ("Repeat this"),
+//   repeat_from is its date: the next date follows the schedule from it
+//   until it's changed by hand.
 // accounts, categories (sorted), profile: the user's.
 // onSaved(rule) / onDeleted(id): after a save or a delete.
 export function openRuleDialog({ rule = null, prefill = {}, accounts, categories, profile, onSaved, onDeleted }) {
@@ -382,12 +384,28 @@ export function openRuleDialog({ rule = null, prefill = {}, accounts, categories
       refreshEnds();
       (target.value === 'date' ? endDate : target.value === 'count' ? endCount : null)?.focus();
     }
+      if (target === unit) followAnchor();
     if ([unit, next, lastDay].includes(target)) refreshSchedule();
   });
   every.addEventListener('input', () => {
     fillUnits();
+    followAnchor();
     refreshSchedule();
   });
+  next.addEventListener('input', () => {
+    anchorFollowed = false;
+  });
+
+  // From an entry: the first date of the schedule, counted from the
+  // entry's date, that is today or later (after the entry itself).
+  const anchor = !rule && /^\d{4}-\d{2}-\d{2}$/.test(values.repeat_from || '') ? values.repeat_from : null;
+  let anchorFollowed = Boolean(anchor);
+  function followAnchor() {
+    if (!anchorFollowed) return;
+    const yesterday = shiftDay(today, -1);
+    const s = { ...scheduleFromForm(), start_date: anchor, last_day: false };
+    next.value = nextAfter(s, anchor > yesterday ? anchor : yesterday);
+  }
 
   // ---- Fill in
   fillCategories(values.category_id);
@@ -403,6 +421,7 @@ export function openRuleDialog({ rule = null, prefill = {}, accounts, categories
   unit.value = values.unit || 'month';
   if (values.to_account_id) fillTo(values.to_account_id);
   showKind();
+  followAnchor();
   refreshSchedule();
   refreshWhen();
   refreshEnds();
