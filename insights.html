@@ -104,6 +104,47 @@
         <p class="ins-note" id="ins-note"></p>
       </section>
 
+      <div class="ins-grid ins-grid-changes">
+        <section class="panel" aria-labelledby="changes-title">
+          <header class="panel-head">
+            <div>
+              <h2 id="changes-title" data-i18n>What changed in your spending</h2>
+              <p class="panel-sub" id="changes-sub"></p>
+            </div>
+            <fieldset class="segmented changes-view" id="changes-view">
+              <legend class="visually-hidden" data-i18n>Compare with</legend>
+              <label><input type="radio" name="changes-view" value="before" checked><span data-i18n>The period before</span></label>
+              <label><input type="radio" name="changes-view" value="usual"><span data-i18n>Your usual</span></label>
+            </fieldset>
+          </header>
+          <div id="changes"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="fixed-title">
+          <header class="panel-head">
+            <div>
+              <h2 id="fixed-title" data-i18n>Fixed and flexible</h2>
+              <p class="panel-sub" id="fixed-sub"></p>
+            </div>
+          </header>
+          <div id="fixed"></div>
+        </section>
+      </div>
+
+      <section class="panel closeup" id="closeup" aria-labelledby="closeup-title" tabindex="-1">
+        <header class="panel-head">
+          <div>
+            <h2 id="closeup-title" data-i18n>Category close-up</h2>
+            <p class="panel-sub" id="closeup-sub"></p>
+          </div>
+          <div class="field closeup-pick">
+            <label class="visually-hidden" for="closeup-category" data-i18n>Category</label>
+            <select id="closeup-category"></select>
+          </div>
+        </header>
+        <div id="closeup-body"></div>
+      </section>
+
       <div class="ins-grid">
         <section class="panel" aria-labelledby="income-title">
           <header class="panel-head">
@@ -130,6 +171,16 @@
           <div id="pay-bars"></div>
         </section>
       </div>
+
+      <section class="panel biggest" aria-labelledby="biggest-title">
+        <header class="panel-head">
+          <div>
+            <h2 id="biggest-title" data-i18n>Biggest expenses</h2>
+            <p class="panel-sub" id="biggest-sub"></p>
+          </div>
+        </header>
+        <div id="biggest"></div>
+      </section>
     </div>
   </main>
 

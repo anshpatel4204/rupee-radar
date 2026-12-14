@@ -10,7 +10,19 @@ import { accountBadge, accountIcon } from '../ui/account-icons.js?v=__ASSET_VERS
 import { byCategory, renderBreakdown } from '../charts/breakdown.js?v=__ASSET_VERSION__';
 import { el, $, setFormError } from '../utils/dom.js?v=__ASSET_VERSION__';
 import { friendlyDbError } from '../utils/errors.js?v=__ASSET_VERSION__';
-import { formatPaise, formatCount, todayISO } from '../utils/format.js?v=__ASSET_VERSION__';
+import { formatPaise, formatCount, formatDate, formatMonth, todayISO, shiftMonth } from '../utils/format.js?v=__ASSET_VERSION__';
+import {
+  within,
+  totals,
+  earlierPeriods,
+  categoryChanges,
+  fixedFlexible,
+  biggestExpenses,
+  categoriesUsed,
+  categoryByMonth,
+  collapseSplits,
+} from '../utils/insights.js?v=__ASSET_VERSION__';
+import { renderMonthBars } from '../charts/month-bars.js?v=__ASSET_VERSION__';
 import {
   periodOf,
   shiftPeriod,
@@ -23,7 +35,7 @@ import {
   daysIn,
 } from '../utils/period.js?v=__ASSET_VERSION__';
 import { onPrefsChange } from '../prefs.js?v=__ASSET_VERSION__';
-import { t, tp, compareText, onLanguageChange } from '../i18n.js?v=__ASSET_VERSION__';
+import { t, tp, tParts, categoryName, compareText, onLanguageChange } from '../i18n.js?v=__ASSET_VERSION__';
 
 // i18n: English keys, translated where shown
 const MODES = [
@@ -41,8 +53,15 @@ const state = {
   accounts: [],
   firstDate: null, // the oldest entry's date
   payView: 'mode',
+  changesView: 'before',
+  showAllChanges: false,
+  closeupId: null, // the category in the close-up; null picks the biggest
+  animate: true, // bars grow in on the next draw
   loaded: false,
 };
+
+const CHANGES_SHOWN = 6;
+const USUAL_PERIODS = 3;
 
 const ui = {
   account: $('#account'),
@@ -71,6 +90,17 @@ const ui = {
   pay: $('#pay-bars'),
   paySub: $('#pay-sub'),
   payView: $('#pay-view'),
+  changes: $('#changes'),
+  changesSub: $('#changes-sub'),
+  changesView: $('#changes-view'),
+  fixed: $('#fixed'),
+  fixedSub: $('#fixed-sub'),
+  closeup: $('#closeup'),
+  closeupSub: $('#closeup-sub'),
+  closeupPick: $('#closeup-category'),
+  closeupBody: $('#closeup-body'),
+  biggest: $('#biggest'),
+  biggestSub: $('#biggest-sub'),
 };
 
 const session = await requireAuth();
@@ -83,6 +113,21 @@ async function start(session) {
   ui.payView.addEventListener('change', (event) => {
     state.payView = event.target.value;
     renderPay();
+  });
+  ui.changesView.addEventListener('change', (event) => {
+    state.changesView = event.target.value;
+    render();
+  });
+  ui.closeupPick.addEventListener('change', () => {
+    state.closeupId = ui.closeupPick.value || null;
+    render();
+  });
+  // Redraw the charts when the layout width changes (rotating a phone).
+  let lastWidth = window.innerWidth;
+  window.addEventListener('resize', () => {
+    if (Math.abs(window.innerWidth - lastWidth) < 40) return;
+    lastWidth = window.innerWidth;
+    render();
   });
   onPrefsChange(() => render());
   onLanguageChange(() => render());
@@ -160,6 +205,7 @@ function wirePeriod() {
 
 function setPeriod(period) {
   state.period = period;
+  state.animate = true;
   setFormError(ui.customError, '');
   // Written by hand so the address stays readable: ?p=month:2026-12
   const url = new URL(window.location.href);
@@ -184,42 +230,36 @@ function renderPeriod() {
 }
 
 // ---------------------------------------------------------------------------
-// Numbers
-// ---------------------------------------------------------------------------
-
-const within = (txns, { from, to }) => txns.filter((txn) => txn.date >= from && txn.date <= to);
-
-function totals(txns) {
-  let income = 0;
-  let expense = 0;
-  for (const txn of txns) {
-    if (txn.type === 'income') income += txn.amount_paise;
-    else if (txn.type === 'expense') expense += txn.amount_paise;
-  }
-  const saved = income - expense;
-  return { income, expense, saved, rate: income > 0 ? (saved / income) * 100 : null, count: txns.length };
-}
-
-// ---------------------------------------------------------------------------
 // Rendering
 // ---------------------------------------------------------------------------
 
 function render() {
   renderPeriod();
   if (!state.loaded) return;
+  // Bars grow in when a new period is shown, not on every small redraw.
+  ui.body.classList.toggle('no-anim', !state.animate);
+  state.animate = false;
   const current = within(state.transactions, state.period);
   const comparison = comparisonFor(state.period);
   const before = within(state.transactions, comparison);
+  // "Your usual": up to three earlier periods, from the first entry on.
+  const usualPeriods = earlierPeriods(state.period, USUAL_PERIODS)
+    .filter((p) => state.firstDate && p.to >= state.firstDate);
+  const usual = usualPeriods.map((p) => within(state.transactions, p));
   renderCompare(comparison, before);
   renderSummary(totals(current), before.length ? totals(before) : null);
+  renderChanges(current, before, usual, comparison);
+  renderFixed(current, before);
+  renderCloseup(current, before);
   renderIncome(current);
   renderPay(current, before);
+  renderBiggest(current);
 }
 
+const periodName = (p) => (p.partial || p.kind === 'custom' ? rangeLabel(p.from, p.to) : periodLabel(p));
+
 function renderCompare(comparison, before) {
-  const name = comparison.partial || comparison.kind === 'custom'
-    ? rangeLabel(comparison.from, comparison.to)
-    : periodLabel(comparison);
+  const name = periodName(comparison);
   if (!before.length) {
     ui.compare.textContent = t('Nothing was logged in {period}, so there’s nothing to compare with.', { period: name });
   } else if (comparison.partial) {
@@ -395,4 +435,324 @@ function renderPay(current = within(state.transactions, state.period), before = 
       ),
     );
   })));
+}
+
+// ---------------------------------------------------------------------------
+// What changed: each category's money out against the period before, or
+// against your usual (the average of the periods before)
+// ---------------------------------------------------------------------------
+
+// "↑ ₹2,400 (32%)", "↓ ₹600 (12%)", "↑ ₹900 (new)", "No change"
+function changeLabel(change, base) {
+  if (!change) return t('No change');
+  const amount = formatPaise(Math.abs(change));
+  const text = base
+    ? t('{amount} ({percent}%)', { amount, percent: formatCount(percentOf(change, base)) })
+    : t('{amount} (new)', { amount });
+  return `${change > 0 ? '↑' : '↓'} ${text}`;
+}
+
+function renderChanges(current, before, usual, comparison) {
+  const usualInput = ui.changesView.querySelector('input[value="usual"]');
+  usualInput.disabled = usual.length === 0;
+  usualInput.closest('label').classList.toggle('is-disabled', usual.length === 0);
+  if (state.changesView === 'usual' && !usual.length) state.changesView = 'before';
+  ui.changesView.querySelector(`input[value="${state.changesView}"]`).checked = true;
+  const vsUsual = state.changesView === 'usual';
+
+  if (vsUsual) {
+    ui.changesSub.textContent = state.period.kind === 'month'
+      ? tp(usual.length, 'Compared with the month before', 'Compared with your average over the {count} months before', { count: formatCount(usual.length) })
+      : tp(usual.length, 'Compared with the period before', 'Compared with your average over the {count} periods before', { count: formatCount(usual.length) });
+  } else {
+    ui.changesSub.textContent = t('Compared with {period}', { period: periodName(comparison) });
+  }
+
+  if (!vsUsual && !before.length) {
+    ui.changes.replaceChildren(el('div', { className: 'chart-empty' },
+      el('p', { text: t('Nothing was logged in the period before, so there’s nothing to compare yet.') })));
+    return;
+  }
+
+  const rows = categoryChanges(current, before, vsUsual ? usual : [])
+    .map((r) => {
+      const base = vsUsual ? r.average : r.previous;
+      return { ...r, base, change: r.amount - base };
+    })
+    .filter((r) => r.amount > 0 || r.base > 0)
+    .sort((a, b) => Math.abs(b.change) - Math.abs(a.change) || b.amount - a.amount || compareText(a.name, b.name));
+
+  if (!rows.length) {
+    ui.changes.replaceChildren(el('div', { className: 'chart-empty' }, el('p', { text: t('No money out was logged in this period.') })));
+    return;
+  }
+
+  const biggest = Math.max(...rows.map((r) => Math.abs(r.change)), 1);
+  const list = el('ul', { className: 'changes-list' });
+  rows.forEach((r, i) => {
+    const up = r.change > 0;
+    const width = `${((Math.abs(r.change) / biggest) * 50).toFixed(2)}%`;
+    const bar = el('span', { className: `change-bar${up ? ' is-up' : r.change < 0 ? ' is-down' : ''}`, 'aria-hidden': 'true' });
+    bar.style.setProperty('--w', width);
+    const dot = el('span', { className: 'breakdown-dot', 'aria-hidden': 'true' });
+    dot.style.setProperty('--dot', r.color);
+    const wasText = vsUsual ? t('usually {amount}', { amount: formatPaise(r.base) }) : t('was {amount}', { amount: formatPaise(r.base) });
+    const button = el('button', {
+      type: 'button',
+      className: 'change-row',
+      'aria-label': t('{name}: {amount}, {was}, {change}. Show a close-up', {
+        name: r.name,
+        amount: formatPaise(r.amount),
+        was: wasText,
+        change: changeLabel(r.change, r.base).replace('↑', t('Up')).replace('↓', t('Down')),
+      }),
+      onclick: () => openCloseup(r.id),
+    },
+      dot,
+      el('span', { className: 'change-name', text: r.name }),
+      el('span', { className: 'change-amounts' },
+        el('strong', { text: formatPaise(r.amount) }),
+        el('span', { text: wasText }),
+      ),
+      el('span', { className: 'change-track', 'aria-hidden': 'true' }, bar),
+      el('span', { className: `change-text${up ? ' is-up' : r.change < 0 ? ' is-down' : ''}`, 'aria-hidden': 'true', text: changeLabel(r.change, r.base) }),
+    );
+    const item = el('li', {}, button);
+    if (i >= CHANGES_SHOWN && !state.showAllChanges) item.hidden = true;
+    list.append(item);
+  });
+
+  const parts = [list];
+  const hidden = rows.length - CHANGES_SHOWN;
+  if (hidden > 0) {
+    parts.push(el('button', {
+      type: 'button',
+      className: 'btn-text breakdown-more',
+      'aria-expanded': String(state.showAllChanges),
+      text: state.showAllChanges
+        ? t('Show fewer')
+        : tp(hidden, 'Show {count} more category', 'Show {count} more categories', { count: formatCount(hidden) }),
+      onclick: () => {
+        state.showAllChanges = !state.showAllChanges;
+        renderChanges(current, before, usual, comparison);
+      },
+    }));
+  }
+  ui.changes.replaceChildren(...parts);
+}
+
+// ---------------------------------------------------------------------------
+// Fixed (recurring payments) and flexible (everything else)
+// ---------------------------------------------------------------------------
+
+function renderFixed(current, before) {
+  const now = fixedFlexible(current);
+  const then = before.length ? fixedFlexible(before) : null;
+  const total = now.fixed + now.flexible;
+  if (!total) {
+    ui.fixedSub.textContent = '';
+    ui.fixed.replaceChildren(el('div', { className: 'chart-empty' }, el('p', { text: t('No money out was logged in this period.') })));
+    return;
+  }
+  const share = (v) => Math.round((v / total) * 100);
+  ui.fixedSub.textContent = t('{percent}% of your spending was fixed', { percent: formatCount(share(now.fixed)) });
+
+  const bar = el('div', { className: 'ff-bar', 'aria-hidden': 'true' });
+  for (const [key, value] of [['fixed', now.fixed], ['flexible', now.flexible]]) {
+    if (!value) continue;
+    const seg = el('span', { className: `ff-seg is-${key}` });
+    seg.style.flexGrow = String(value);
+    bar.append(seg);
+  }
+
+  // i18n: English keys, translated where shown
+  const kinds = [
+    { key: 'fixed', title: 'Fixed', hint: 'Added by your recurring payments', amount: now.fixed, count: now.fixedCount, was: then?.fixed },
+    { key: 'flexible', title: 'Flexible', hint: 'Everything else', amount: now.flexible, count: now.flexibleCount, was: then?.flexible },
+  ];
+  const rows = el('ul', { className: 'ff-list' }, kinds.map((k) => {
+    let change = '';
+    if (k.was !== undefined) {
+      const diff = k.amount - k.was;
+      change = !diff
+        ? t('Same as the period before')
+        : diff > 0
+          ? t('{amount} more than the period before', { amount: formatPaise(diff) })
+          : t('{amount} less than the period before', { amount: formatPaise(-diff) });
+    }
+    return el('li', { className: `ff-row is-${k.key}` },
+      el('span', { className: 'ff-key', 'aria-hidden': 'true' }),
+      el('span', { className: 'ff-title' }, el('strong', { text: t(k.title) }), el('span', { text: t(k.hint) })),
+      el('span', { className: 'ff-amount' },
+        el('strong', { text: formatPaise(k.amount) }),
+        el('span', { text: `${formatCount(share(k.amount))}%` }),
+      ),
+      el('span', { className: 'ff-meta' },
+        el('span', { text: tp(k.count, '{count} payment', '{count} payments', { count: formatCount(k.count) }) }),
+        change ? el('span', { text: change }) : null,
+      ),
+    );
+  }));
+
+  const parts = [bar, rows];
+  if (!now.fixed) {
+    parts.push(el('p', { className: 'ff-hint' },
+      ...tParts('None of this came from a recurring payment. Set up rent, subscriptions or SIPs on the {page} and they’ll show here.', {
+        page: el('a', { href: 'recurring.html', text: t('Recurring page') }),
+      }),
+    ));
+  }
+  ui.fixed.replaceChildren(...parts);
+}
+
+// ---------------------------------------------------------------------------
+// Category close-up: one category over 12 months, and its biggest entries
+// ---------------------------------------------------------------------------
+
+function openCloseup(categoryId) {
+  state.closeupId = categoryId;
+  render();
+  ui.closeup.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  ui.closeup.focus({ preventScroll: true });
+}
+
+// The 12 months the close-up shows: up to the end of the period (or this
+// month, if the period runs on past it).
+function closeupMonths() {
+  const today = todayISO();
+  const endKey = (state.period.to < today ? state.period.to : today).slice(0, 7);
+  const keys = [];
+  for (let i = 11; i >= 0; i--) keys.push(shiftMonth(endKey, -i));
+  return keys;
+}
+
+function renderCloseup(current, before) {
+  const categories = categoriesUsed(state.transactions);
+  if (!categories.length) {
+    ui.closeup.hidden = true;
+    return;
+  }
+  ui.closeup.hidden = false;
+
+  // The category picked, else the period's biggest money out.
+  let selected = categories.find((c) => c.id === state.closeupId);
+  if (!selected) {
+    const top = [...collapseSplits(current.filter((txn) => txn.type === 'expense'))]
+      .reduce((map, txn) => map.set(txn.category_id, (map.get(txn.category_id) || 0) + txn.amount_paise), new Map());
+    const topId = [...top.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+    selected = categories.find((c) => c.id === topId) || categories[0];
+  }
+
+  const option = (c) => el('option', { value: c.id, text: c.name, selected: c.id === selected.id });
+  const out = categories.filter((c) => c.type === 'expense');
+  const inc = categories.filter((c) => c.type === 'income');
+  ui.closeupPick.replaceChildren(
+    ...(out.length ? [el('optgroup', { label: t('Money out') }, out.map(option))] : []),
+    ...(inc.length ? [el('optgroup', { label: t('Money in') }, inc.map(option))] : []),
+  );
+  ui.closeupPick.value = selected.id;
+
+  const mine = (txns) => txns.filter((txn) => txn.category_id === selected.id);
+  const nowTxns = mine(current);
+  const nowTotal = nowTxns.reduce((sum, txn) => sum + txn.amount_paise, 0);
+  const nowCount = collapseSplits(nowTxns).length; // a split payment is one entry
+  const beforeTotal = before.length ? mine(before).reduce((sum, txn) => sum + txn.amount_paise, 0) : null;
+
+  const keys = closeupMonths();
+  const months = categoryByMonth(state.transactions, selected.id, keys);
+  // The average counts the months since your first entry, not the ones
+  // before you started.
+  const firstKey = state.firstDate ? state.firstDate.slice(0, 7) : keys[0];
+  const counted = months.filter((m) => m.key >= firstKey);
+  const average = counted.length ? Math.round(counted.reduce((sum, m) => sum + m.amount, 0) / counted.length) : 0;
+  const top = months.reduce((a, b) => (b.amount > a.amount ? b : a), months[0]);
+  // Months that overlap the period are drawn in full colour.
+  const highlight = new Set(keys.filter((k) => `${k}-01` <= state.period.to && `${shiftMonth(k, 1)}-01` > state.period.from));
+
+  ui.closeupSub.textContent = selected.type === 'income'
+    ? t('Money in, {from} to {to}', { from: formatMonth(keys[0]), to: formatMonth(keys[11]) })
+    : t('Money out, {from} to {to}', { from: formatMonth(keys[0]), to: formatMonth(keys[11]) });
+
+  let change = '';
+  if (beforeTotal !== null) {
+    const diff = nowTotal - beforeTotal;
+    change = !diff
+      ? t('Same as the period before')
+      : diff > 0
+        ? t('{amount} more than the period before', { amount: formatPaise(diff) })
+        : t('{amount} less than the period before', { amount: formatPaise(-diff) });
+  }
+
+  const stat = (label, value, note) => el('div', { className: 'closeup-stat' },
+    el('dt', { text: label }),
+    el('dd', { className: 'closeup-value', text: value }),
+    note ? el('dd', { className: 'closeup-note', text: note }) : null,
+  );
+  const stats = el('dl', { className: 'closeup-stats' },
+    stat(t('This period'), formatPaise(nowTotal), [tp(nowCount, '{count} entry', '{count} entries', { count: formatCount(nowCount) }), change].filter(Boolean).join(', ')),
+    stat(t('Monthly average'), formatPaise(average), tp(counted.length, 'over {count} month', 'over {count} months', { count: formatCount(counted.length) })),
+    stat(t('Highest month'), top.amount ? formatPaise(top.amount) : '—', top.amount ? formatMonth(top.key) : t('Nothing in these months')),
+  );
+  stats.style.setProperty('--dot', selected.color);
+
+  const chart = el('div', { className: 'closeup-chart' });
+  const entries = collapseSplits(nowTxns).sort((a, b) => b.amount_paise - a.amount_paise).slice(0, 5);
+  const list = entries.length
+    ? el('ol', { className: 'entry-list' }, entries.map((txn) => entryRow(txn, { showCategory: false })))
+    : el('p', { className: 'closeup-none', text: t('Nothing in this category during this period.') });
+
+  ui.closeupBody.replaceChildren(
+    stats,
+    chart,
+    el('h3', { className: 'closeup-h3', text: t('Biggest entries this period') }),
+    list,
+  );
+  renderMonthBars(chart, {
+    months,
+    highlight,
+    color: selected.color,
+    average: average || null,
+    label: t('{name}, month by month', { name: selected.name }),
+  });
+}
+
+// One entry: date, what and where, amount. Splits show their total.
+function entryRow(txn, { showCategory = true, rank = null } = {}) {
+  const account = state.accounts.find((a) => a.id === txn.account_id);
+  const mode = MODES.find((m) => m.value === txn.payment_mode);
+  const where = txn.parts
+    ? t('Split payment')
+    : [account ? accountName(account) : null, mode ? t(mode.label) : null].filter(Boolean).join(', ');
+  const dot = el('span', { className: 'breakdown-dot', 'aria-hidden': 'true' });
+  dot.style.setProperty('--dot', /^#[0-9a-f]{6}$/i.test(txn.category?.color || '') ? txn.category.color : '#7A7486');
+  const name = txn.category ? categoryName(txn.category) : t('Uncategorised');
+  return el('li', { className: 'entry-row' },
+    rank !== null ? el('span', { className: 'entry-rank', text: formatCount(rank) }) : null,
+    el('span', { className: 'entry-main' },
+      el('span', { className: 'entry-what' },
+        showCategory ? dot : null,
+        el('span', { className: 'entry-name', text: txn.note || name }),
+      ),
+      el('span', { className: 'entry-meta' },
+        [formatDate(txn.date, { sameYearShort: true }), txn.note && showCategory ? name : null, where]
+          .filter(Boolean)
+          .map((part) => el('span', { text: part })),
+      ),
+    ),
+    el('span', { className: `entry-amount is-${txn.type}`, text: formatPaise(txn.amount_paise) }),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Biggest expenses
+// ---------------------------------------------------------------------------
+
+function renderBiggest(current) {
+  const items = biggestExpenses(current, 10);
+  ui.biggestSub.textContent = items.length
+    ? tp(items.length, 'The largest payment in this period', 'The {count} largest payments in this period', { count: formatCount(items.length) })
+    : '';
+  ui.biggest.replaceChildren(items.length
+    ? el('ol', { className: 'entry-list is-ranked' }, items.map((txn, i) => entryRow(txn, { rank: i + 1 })))
+    : el('div', { className: 'chart-empty' }, el('p', { text: t('No money out was logged in this period.') })));
 }

@@ -103,7 +103,10 @@ Chosen 14 Dec 2026: more analysis on a new Insights page, built in three steps. 
 - [x] **Summary vs the period before:** money in, money out, money saved and savings rate, each with how it moved. While a period is still going on it's compared with the same number of days of the one before (1–14 Dec with 1–14 Nov)
 - [x] **Where your money came from:** money in by category
 - [x] **How you paid:** money out by payment mode or by account, with the change since the period before
-- [ ] **Step 2:** category changes (vs the period before and your usual), a deep dive into one category (12 months, average, highest month, biggest entries), fixed vs flexible (recurring vs one-off), biggest expenses
+- [x] **What changed in your spending:** each category against the period before, or against your usual (the average of the 3 periods before, like for like), as bars either side of a centre line; biggest moves first. Click one for its close-up
+- [x] **Category close-up:** any category's last 12 months (the period's months in full colour, a dashed average line), this period, monthly average, highest month and its biggest entries
+- [x] **Fixed and flexible:** money out added by recurring payments against everything else, with the change; a pointer to the Recurring page when there are none
+- [x] **Biggest expenses:** the period's 10 largest payments (a split payment counts once)
 - [ ] **Step 3:** spending calendar, **Days** (the day you spent the most, the 5 biggest days, the costliest weekday, average per day, days with no spending), net worth over time, money flow diagram
 - Later: year in review, PDF report, a 90-day forecast
 
