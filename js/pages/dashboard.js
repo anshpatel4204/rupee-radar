@@ -116,6 +116,8 @@ const ui = {
   trend: $('#trend'),
   trendSummary: $('#trend-summary'),
   trendRange: $('#trend-range'),
+  insightsLink: $('#insights-link'),
+  insightsLinkText: $('#insights-link-text'),
   trendTableToggle: $('#trend-table-toggle'),
   trendTable: $('#trend-table'),
   addButton: $('#add-txn'),
@@ -580,6 +582,8 @@ function trendMonths() {
 
 function renderInsights() {
   const monthName = formatMonth(state.month);
+  ui.insightsLink.href = `insights.html?p=month:${state.month}`;
+  ui.insightsLinkText.textContent = t('More about {month} in Insights', { month: monthName });
   const rows = expenseByCategory(state.transactions);
   const spent = rows.reduce((sum, r) => sum + r.amount, 0);
   ui.breakdownSub.textContent = spent ? t('{amount} out in {month}', { amount: formatPaise(spent), month: monthName }) : monthName;

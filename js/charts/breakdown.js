@@ -17,11 +17,12 @@ import { t, tp, categoryName, compareText } from '../i18n.js?v=__ASSET_VERSION__
 const VISIBLE_ROWS = 6;
 const isHex = (c) => /^#[0-9a-f]{6}$/i.test(c || '');
 
-// transactions → [{ id, name, color, amount, count }] for money out, largest first
-export function expenseByCategory(transactions) {
+// transactions → [{ id, name, color, amount, count }] for money out (or
+// money in), largest first
+export function byCategory(transactions, type = 'expense') {
   const map = new Map();
   for (const txn of transactions) {
-    if (txn.type !== 'expense') continue;
+    if (txn.type !== type) continue;
     const key = txn.category_id;
     const row = map.get(key) || {
       id: key,
@@ -37,6 +38,8 @@ export function expenseByCategory(transactions) {
   return [...map.values()].sort((a, b) => b.amount - a.amount || compareText(a.name, b.name));
 }
 
+export const expenseByCategory = (transactions) => byCategory(transactions, 'expense');
+
 const moreText = (n) => tp(n, 'Show {count} more category', 'Show {count} more categories');
 
 function shareText(amount, total) {
@@ -45,7 +48,9 @@ function shareText(amount, total) {
   return `${Math.round(pct)}%`;
 }
 
-export function renderBreakdown(container, { rows, emptyText, onPick, onToggle }) {
+// kind: 'expense' (money out) or 'income' (money in), for what is read out.
+// Without onPick the rows are plain, not buttons.
+export function renderBreakdown(container, { rows, emptyText, onPick, onToggle, kind = 'expense' }) {
   if (!rows.length) {
     container.replaceChildren(
       el('div', { className: 'chart-empty' },
@@ -87,16 +92,19 @@ export function renderBreakdown(container, { rows, emptyText, onPick, onToggle }
     fill.style.setProperty('--w', `${Math.max((r.amount / max) * 100, 1.5).toFixed(2)}%`);
 
     const count = tp(r.count, '{count} transaction', '{count} transactions', { count: formatCount(r.count) });
-    const button = el('button', {
-      type: 'button',
-      className: 'breakdown-row',
-      'aria-label': t('{name}: {amount}, {share} of money out, {count}. Show these transactions', {
-        name: r.name,
-        amount: formatPaise(r.amount),
-        share: shareText(r.amount, total),
-        count,
-      }),
-      onclick: () => onPick?.(r.id),
+    const details = {
+      name: r.name,
+      amount: formatPaise(r.amount),
+      share: shareText(r.amount, total),
+      count,
+    };
+    const label = kind === 'income'
+      ? t('{name}: {amount}, {share} of money in, {count}', details)
+      : t('{name}: {amount}, {share} of money out, {count}', details);
+    const button = el(onPick ? 'button' : 'div', {
+      ...(onPick ? { type: 'button', onclick: () => onPick(r.id) } : { role: 'group' }),
+      className: `breakdown-row${onPick ? '' : ' is-static'}`,
+      'aria-label': onPick ? t('{details}. Show these transactions', { details: label }) : label,
     },
       dot,
       el('span', { className: 'breakdown-name', text: r.name }),

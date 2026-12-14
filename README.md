@@ -4,7 +4,7 @@ Track every rupee: where it comes from and where it goes.
 
 A personal budget tracker built with plain HTML, CSS and JavaScript (ES modules), [Supabase](https://supabase.com) for auth and the database, and GitHub Pages for hosting. No build step.
 
-## Status: v2.2 complete (recurring payments and income)
+## Status: v2.3 complete (insights)
 
 | Step | Scope | Status |
 |---|---|---|
@@ -18,6 +18,7 @@ A personal budget tracker built with plain HTML, CSS and JavaScript (ES modules)
 | v2.0 | Profile: name, security, defaults, display & region (language, theme, number and date format, time zone), your data | ✅ Built |
 | v2.1 | Accounts (cash, bank, wallet, savings, credit card), transfers and split payments | ✅ Built |
 | v2.2 | Recurring payments, income and transfers | ✅ Built |
+| v2.3 | Insights: any period compared with the one before, money flow, what changed, category close-up, calendar and days, net worth | ✅ Built |
 
 Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 
@@ -33,6 +34,14 @@ Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 - **Split payment:** one purchase paid two to five ways (₹200 cash + ₹300 UPI), or money received two ways. Each part goes to its own account; the list shows one row with its parts
 - **Recurring payments and income:** rent, salary, subscriptions, SIPs. Set one up once: amount (or "changes each time"), category, account, every N days / weeks / months / years from a date (or the last day of the month), until a date, after N times or for ever. Each one is either **asked about first** (a "Due now" card on the dashboard to add it, change this time's amount or skip it) or **added automatically** on its date, by the server every hour and when the app opens. Pause and resume, edit or delete (entries already added stay)
 - **Next 30 days** on the Recurring page, day by day, and the **expected balance** by the end of the month on the dashboard
+- **Insights** page: pick a month, 3 months, a year or your own dates. See money in, money out, money saved and your savings rate, each compared with the period before (like for like while the period is still going on), and:
+  - **Money flow:** where the money came from and where it went, in one picture
+  - **What changed in your spending:** each category against the period before or your usual, biggest moves first
+  - **Category close-up:** any category's last 12 months, average, highest month and biggest entries
+  - **Fixed and flexible:** recurring payments against everything else
+  - **Where your money came from** and **how you paid** (payment mode or account)
+  - **Spending calendar** and **Days:** the busiest days, average a day, days with no spending, the costliest weekday
+  - **Biggest expenses** and **net worth over time**
 - **Repeat this** on any entry makes it a recurring payment, monthly from its next date. Entries a recurring payment added show a ↻ mark
 - Starting balances: what each account held when you started tracking (can be negative; for a card, what you owed)
 - Balance (brought forward + money in − money out), and how much of the month's income is spent
@@ -54,6 +63,7 @@ Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 rupee-radar/
 ├── index.html               Dashboard (signed-in only)
 ├── accounts.html            Accounts, balances, starting balances (signed-in only)
+├── insights.html            Insights over any period (signed-in only)
 ├── recurring.html           Recurring payments and income, next 30 days (signed-in only)
 ├── categories.html          Manage categories (signed-in only)
 ├── profile.html             Profile, security, defaults, display, your data (signed-in only)
@@ -73,8 +83,8 @@ rupee-radar/
 │   ├── i18n/                hi.js and gu.js dictionaries (English is the key)
 │   ├── services/            Database calls (accounts, categories, transactions, recurring, settings, profile)
 │   ├── ui/                  Shared pieces of the page (account menu, language switch, account icons, starting balances, recurring form, Due now card)
-│   ├── charts/              Category breakdown and 12-month trend (SVG, no chart library)
-│   ├── utils/               Formatting, carry forward, recurring dates, export, error messages, DOM helpers
+│   ├── charts/              Category breakdown, 12-month trend, money flow, calendar, month bars, net worth (SVG, no chart library)
+│   ├── utils/               Formatting, carry forward, recurring dates, periods, export, error messages, DOM helpers
 │   └── pages/               One script per page
 ├── supabase/
 │   ├── schema.sql           Full schema: tables, RLS policies, monthly_totals view

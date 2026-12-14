@@ -97,8 +97,23 @@ Chosen 14 Dec 2026: ask first by default, a server job adds automatic ones, no s
 
 **v2.2 is complete.**
 
-### v2.3
-To be decided: Ansh's ideas, discussed 14 Dec 2026.
+### v2.3: insights
+Chosen 14 Dec 2026: more analysis on a new Insights page, built in three steps. Ansh added the Days card.
+- [x] **Insights page:** a period picker (month, 3 months, year or your own dates; earlier / later; kept in the address), and Insights in the menu (it scrolls sideways on a phone when it must). The dashboard links to its month there
+- [x] **Summary vs the period before:** money in, money out, money saved and savings rate, each with how it moved. While a period is still going on it's compared with the same number of days of the one before (1–14 Dec with 1–14 Nov)
+- [x] **Where your money came from:** money in by category
+- [x] **How you paid:** money out by payment mode or by account, with the change since the period before
+- [x] **What changed in your spending:** each category against the period before, or against your usual (the average of the 3 periods before, like for like), as bars either side of a centre line; biggest moves first. Click one for its close-up
+- [x] **Category close-up:** any category's last 12 months (the period's months in full colour, a dashed average line), this period, monthly average, highest month and its biggest entries
+- [x] **Fixed and flexible:** money out added by recurring payments against everything else, with the change; a pointer to the Recurring page when there are none
+- [x] **Biggest expenses:** the period's 10 largest payments (a split payment counts once)
+- [x] **Money flow:** where the money came from and where it went in one picture: money in by category on the left, money out by category and what was left over on the right (or "From your balance" when more went out than came in), bands as thick as their amounts
+- [x] **Spending calendar:** a month as a calendar, longer periods as weeks side by side (up to 400 days), darker for more money out; pick any day (mouse or arrow keys) to see its payments
+- [x] **Days** (Ansh's idea): the biggest day and what it was mostly, average a day, days with no spending, each weekday's average with the costliest one named, and the 5 biggest days (each opens in the calendar)
+- [x] **Net worth over time:** what all accounts add up to at the end of each month (12 to 36 months), from the tracking start month, with the change; hover for cash and bank, savings and card dues
+
+**v2.3 is complete.**
+- Later: year in review, PDF report, a 90-day forecast
 
 ## v3
 - Monthly budget limit per category, with an alert when you overspend (moved from v2.3 on 14 Dec 2026)
