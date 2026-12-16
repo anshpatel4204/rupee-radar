@@ -16,6 +16,7 @@ import {
 import { t, onLanguageChange } from '../i18n.js?v=__ASSET_VERSION__';
 import { mountMoreMenu } from './tab-bar.js?v=__ASSET_VERSION__';
 import { mountPrivacyToggle } from './privacy-toggle.js?v=__ASSET_VERSION__';
+import { avatarUrl, cachedAvatarUrl } from '../services/avatar.js?v=__ASSET_VERSION__';
 
 function chevron() {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -35,9 +36,20 @@ function chevron() {
   return svg;
 }
 
-export function avatar(name, email, seed, size = 'sm') {
+// The person's photo, or their initials on their colour. A photo that
+// fails to load falls back to the initials.
+export function avatar(name, email, seed, size = 'sm', photo = null) {
   const node = el('span', { className: `avatar avatar-${size}`, 'aria-hidden': 'true', text: initialsOf(name, email) });
   node.style.setProperty('--avatar', avatarColorFor(seed));
+  if (photo) {
+    const img = el('img', { src: photo, alt: '', decoding: 'async' });
+    img.addEventListener('error', () => {
+      node.classList.remove('has-photo');
+      node.textContent = initialsOf(name, email);
+    }, { once: true });
+    node.classList.add('has-photo');
+    node.replaceChildren(img);
+  }
   return node;
 }
 
@@ -47,6 +59,7 @@ export function avatar(name, email, seed, size = 'sm') {
 export function mountAccountMenu(container, user, { profile, current } = {}) {
   const email = user.email || '';
   let name = cachedName(user.id) || displayNameOf(null, user);
+  let photo = cachedAvatarUrl(user.id);
 
   const button = el('button', {
     type: 'button',
@@ -80,12 +93,12 @@ export function mountAccountMenu(container, user, { profile, current } = {}) {
   function render() {
     const label = name || email;
     button.replaceChildren(
-      avatar(name, email, user.id, 'sm'),
+      avatar(name, email, user.id, 'sm', photo),
       el('span', { className: 'account-name', text: name || email }),
       chevron(),
     );
     button.setAttribute('aria-label', t('Account menu for {name}', { name: label }));
-    menuAvatar.replaceChildren(avatar(name, email, user.id, 'md'));
+    menuAvatar.replaceChildren(avatar(name, email, user.id, 'md', photo));
     menuName.textContent = name || t('Add your name');
     menuName.classList.toggle('is-placeholder', !name);
   }
@@ -149,6 +162,13 @@ export function mountAccountMenu(container, user, { profile, current } = {}) {
         name = fresh;
         render();
       }
+      return avatarUrl(user.id, p?.avatar_path || null);
+    })
+    .then((url) => {
+      if ((url || null) !== photo) {
+        photo = url || null;
+        render();
+      }
     })
     .catch(() => { /* the header keeps the cached name */ });
 
@@ -156,6 +176,10 @@ export function mountAccountMenu(container, user, { profile, current } = {}) {
     setName(next) {
       name = (next || '').trim() || displayNameOf(null, user);
       cacheName(user.id, name);
+      render();
+    },
+    setPhoto(url) {
+      photo = url || null;
       render();
     },
   };

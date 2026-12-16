@@ -6912,3 +6912,408 @@ html[data-lang-loading] body {
     height: 3.4rem;
   }
 }
+
+/* ==========================================================================
+   The other pages (v3.2): one width, smaller page titles, a lavender
+   hero card per page, and groups in cards, like the dashboard
+   ========================================================================== */
+
+.app-main {
+  max-width: 1140px;
+}
+
+#profile-main {
+  max-width: 980px;
+}
+
+.page-head {
+  align-items: center;
+  padding: 1.75rem 0 1.5rem;
+  border-bottom: 0;
+}
+
+.page-title {
+  font-size: clamp(1.9rem, 4.2vw, 2.6rem);
+  font-stretch: 118%;
+}
+
+.page-lede {
+  margin-top: 0.5rem;
+}
+
+/* ---------- Hero cards: Accounts total, Recurring each month ---------- */
+
+.acct-hero {
+  position: relative;
+  padding: 1.6rem 1.75rem 1.5rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: 22px;
+  background: #5B4B9A;
+  color: #FFFFFF;
+  box-shadow: 0 18px 40px -24px rgba(91, 75, 154, 0.8);
+}
+
+:root[data-theme="dark"] .acct-hero {
+  background: #3B2F78;
+  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.9);
+}
+
+.acct-hero::after {
+  content: "";
+  position: absolute;
+  top: -90px;
+  right: -70px;
+  width: 260px;
+  height: 260px;
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  border-radius: 50%;
+  box-shadow: 0 0 0 40px transparent, inset 0 0 0 40px transparent;
+  background:
+    radial-gradient(circle, transparent 38px, rgba(255, 255, 255, 0.16) 39px, transparent 40.5px),
+    radial-gradient(circle, transparent 78px, rgba(255, 255, 255, 0.16) 79px, transparent 80.5px);
+  pointer-events: none;
+}
+
+.acct-hero .acct-total {
+  color: #FFFFFF;
+  font-size: clamp(2.3rem, 6vw, 3.6rem);
+  font-weight: 700;
+  font-stretch: 118%;
+}
+
+.acct-hero .acct-total.is-negative {
+  color: #FFC2CD;
+}
+
+.acct-hero .balance-caption,
+.acct-hero .flow-item dt,
+.acct-hero .rec-next {
+  color: #E7E2F6;
+}
+
+.acct-hero .balance-caption {
+  margin-top: 0.4rem;
+  font-size: var(--step-0);
+}
+
+.acct-hero .flow {
+  margin-top: 1.25rem;
+}
+
+.acct-hero .flow-item dd,
+.acct-hero .flow-available dd,
+.acct-hero .flow-savings dd,
+.acct-hero .flow-moved dd {
+  color: #FFFFFF;
+}
+
+.acct-hero .flow-in dd {
+  color: #9EE6C8;
+}
+
+.acct-hero .flow-out dd,
+.acct-hero .flow-item dd.is-negative {
+  color: #FFC2CD;
+}
+
+.acct-hero .opening-note {
+  border-top-color: rgba(255, 255, 255, 0.3);
+  color: #E7E2F6;
+}
+
+.acct-hero .btn-text {
+  color: #FFFFFF;
+}
+
+.acct-hero .btn-text:hover {
+  color: #E8C547;
+}
+
+.rec-hero .balance-caption {
+  margin: 0 0 0.25rem;
+}
+
+.rec-hero .flow {
+  margin-top: 0.5rem;
+}
+
+/* ---------- Groups as cards: accounts, recurring, categories ---------- */
+
+.acct-group,
+.cat-group {
+  margin-top: 1.25rem;
+  padding: 1.1rem 1.25rem 0.6rem;
+  border: 1px solid var(--rule);
+  border-radius: 20px;
+  background: var(--surface);
+}
+
+.cat-group-title {
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.acct-list li + li,
+.cat-list li + li {
+  border-top-color: var(--paper);
+}
+
+.acct-row:hover,
+.cat-row:hover {
+  background: var(--paper);
+}
+
+/* Categories: money out and money in side by side on wide screens */
+@media (min-width: 1024px) {
+  .category-lists {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 0 1.25rem;
+  }
+
+  .category-lists > .loading,
+  .category-lists > .empty {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- Recurring: Due now and the next 30 days as tickets ---------- */
+
+.rec-due {
+  margin-top: 1.25rem;
+}
+
+.rec-due[hidden] {
+  display: none;
+}
+
+.rec-due .soon-head h2 .due-count {
+  margin-left: 0.4rem;
+}
+
+.rec-due .due-hint {
+  margin: -0.4rem 0 0;
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+}
+
+@media (min-width: 900px) {
+  .rec-due .ticket-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.upcoming.panel {
+  margin-top: 1.25rem;
+  padding: 1.25rem;
+  border-radius: 22px;
+}
+
+.up-days {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.up-day {
+  grid-template-columns: 4.25rem minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+}
+
+.up-day + .up-day {
+  border-top: 1px solid var(--rule);
+}
+
+.up-date {
+  align-content: center;
+  padding: 0.6rem 0.25rem;
+  border-right: 2px dashed var(--rule);
+  background: var(--paper);
+}
+
+.up-day.is-tomorrow .up-date {
+  background: #E8C547;
+}
+
+.up-day.is-tomorrow .up-dnum,
+.up-day.is-tomorrow .up-dweek,
+.up-day.is-tomorrow .up-dmonth {
+  color: #1D1A2E;
+}
+
+.up-entries {
+  padding: 0.3rem;
+}
+
+.up-entries li + li {
+  border-top: 1px solid var(--paper);
+}
+
+.up-entry:hover {
+  background: var(--paper);
+}
+
+/* ---------- Insights ---------- */
+
+.ins-stats {
+  gap: 1rem;
+}
+
+.ins-stat {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--rule);
+  border-radius: 18px;
+  background: var(--surface);
+}
+
+.period-bar {
+  border-radius: 18px;
+}
+
+/* ---------- Profile ---------- */
+
+.profile-hero {
+  margin-top: 1.5rem;
+  padding: 1.5rem 1.75rem;
+  border: 1px solid var(--rule);
+  border-radius: 22px;
+  background: var(--surface);
+}
+
+.profile-name {
+  font-size: clamp(1.8rem, 4.5vw, 2.5rem);
+  font-stretch: 118%;
+}
+
+.profile-stats {
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--paper);
+}
+
+.settings-group {
+  margin-top: 1.25rem;
+  padding: 1.25rem 1.25rem 0.5rem;
+  border: 1px solid var(--rule);
+  border-radius: 20px;
+  background: var(--surface);
+}
+
+.settings-title {
+  border-bottom-color: var(--rule);
+}
+
+.settings-row + .settings-row {
+  border-top-color: var(--paper);
+}
+
+/* The photo, with Add / Change / Remove under it */
+.avatar-edit {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+}
+
+.avatar.has-photo {
+  overflow: hidden;
+  background: var(--paper);
+}
+
+.avatar.has-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatar-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+}
+
+.avatar-file:focus-visible + .avatar-pick {
+  box-shadow: var(--focus);
+}
+
+.avatar-file:disabled + .avatar-pick {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.avatar-remove {
+  font-size: var(--step--1);
+}
+
+.avatar-remove[hidden] {
+  display: none;
+}
+
+.photo-preview {
+  display: block;
+  width: 200px;
+  height: 200px;
+  margin: 0.5rem auto 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px var(--lavender-tint);
+}
+
+.photo-note {
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+  text-align: center;
+}
+
+/* ---------- Dialogs ---------- */
+
+@media (min-width: 641px) {
+  .sheet {
+    border-radius: 22px;
+  }
+}
+
+@media (max-width: 640px) {
+  .acct-hero,
+  .profile-hero {
+    padding: 1.25rem;
+  }
+
+  .acct-group,
+  .cat-group,
+  .settings-group {
+    padding-inline: 0.85rem;
+  }
+
+  .profile-hero {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+  }
+
+  .profile-stats {
+    justify-content: center;
+  }
+
+}
+
+/* "Tomorrow" fits on the stub of a phone ticket. */
+.up-date {
+  min-width: 0;
+}
+
+.up-dweek {
+  max-width: 100%;
+  font-size: 0.6875rem;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .up-day {
+    grid-template-columns: 4rem minmax(0, 1fr);
+  }
+}

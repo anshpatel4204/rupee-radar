@@ -11,6 +11,7 @@ const COLUMNS = [
   'theme',
   'language',
   'timezone',
+  'avatar_path',
 ].join(', ');
 
 // The signed-in user's profile, or null if they haven't saved one yet.

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co; img-src 'self' data:; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co; img-src 'self' data: blob: https://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title data-i18n>Profile · Rupee Radar</title>
   <link rel="icon" href="assets/logo.svg?v=__ASSET_VERSION__" type="image/svg+xml">
@@ -39,7 +39,15 @@
 
   <main class="app-main" id="profile-main" tabindex="-1">
     <section class="profile-hero" aria-labelledby="profile-name">
-      <span class="avatar avatar-xl" id="profile-avatar" aria-hidden="true"></span>
+      <div class="avatar-edit">
+        <span class="avatar avatar-xl" id="profile-avatar" aria-hidden="true"></span>
+        <input type="file" class="visually-hidden avatar-file" id="avatar-file" accept="image/jpeg,image/png,image/webp">
+        <label class="btn btn-ghost btn-small avatar-pick" for="avatar-file">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          <span id="avatar-pick-text" data-i18n>Add photo</span>
+        </label>
+        <button type="button" class="btn-text avatar-remove" id="avatar-remove" hidden data-i18n>Remove photo</button>
+      </div>
       <div class="profile-id">
         <h1 class="profile-name" id="profile-name">Your profile</h1>
         <p class="profile-email" id="profile-email"></p>
@@ -371,6 +379,27 @@
         <span class="spacer"></span>
         <button type="button" class="btn btn-ghost" data-close data-i18n>Cancel</button>
         <button type="submit" class="btn btn-primary" id="save-password" data-i18n>Change password</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="sheet" id="photo-dialog" aria-labelledby="photo-dialog-title">
+    <form id="photo-form" novalidate>
+      <header class="sheet-head">
+        <h2 id="photo-dialog-title" data-i18n>Your new photo</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close" data-i18n-attr="aria-label">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+      <div class="sheet-body stack">
+        <img class="photo-preview" id="photo-preview" alt="" width="200" height="200">
+        <p class="photo-note" data-i18n>Cut to a square from the middle. Only you can see it, and the place and camera details in the photo are left out.</p>
+        <p class="form-error" id="photo-error" role="alert" hidden></p>
+      </div>
+      <footer class="sheet-foot">
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-ghost" data-close data-i18n>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="save-photo" data-i18n>Use this photo</button>
       </footer>
     </form>
   </dialog>
