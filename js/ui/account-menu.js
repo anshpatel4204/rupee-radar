@@ -1,5 +1,6 @@
-// The avatar button in the header and its small menu (Profile, Sign out).
-// Used on every signed-in page.
+// The avatar button in the header (the foot of the sidebar on wide screens)
+// and its small menu (Profile, Sign out). Used on every signed-in page,
+// which also wires the tab bar's More menu from here.
 
 import { signOut } from '../auth.js?v=__ASSET_VERSION__';
 import { getProfile } from '../services/profile.js?v=__ASSET_VERSION__';
@@ -13,6 +14,7 @@ import {
   cacheName,
 } from '../utils/person.js?v=__ASSET_VERSION__';
 import { t, onLanguageChange } from '../i18n.js?v=__ASSET_VERSION__';
+import { mountMoreMenu } from './tab-bar.js?v=__ASSET_VERSION__';
 
 function chevron() {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -47,7 +49,7 @@ export function mountAccountMenu(container, user, { profile, current } = {}) {
 
   const button = el('button', {
     type: 'button',
-    className: 'account-btn',
+    className: current === 'profile' ? 'account-btn is-current' : 'account-btn',
     id: 'account-btn',
     'aria-haspopup': 'menu',
     'aria-expanded': 'false',
@@ -71,24 +73,7 @@ export function mountAccountMenu(container, user, { profile, current } = {}) {
   );
   container.replaceChildren(button, menu);
 
-  // On a phone the page menu can scroll sideways: show this page's link.
-  const nav = document.querySelector('.app-nav');
-  const here = nav?.querySelector('[aria-current="page"]');
-  if (nav && here && nav.scrollWidth > nav.clientWidth) {
-    const offset = here.getBoundingClientRect().left - nav.getBoundingClientRect().left;
-    nav.scrollLeft += offset - (nav.clientWidth - here.offsetWidth) / 2;
-  }
-  if (nav && !nav.dataset.edges) {
-    nav.dataset.edges = '1';
-    const edges = () => {
-      const more = nav.scrollWidth - nav.clientWidth;
-      nav.classList.toggle('can-scroll-left', more > 1 && nav.scrollLeft > 1);
-      nav.classList.toggle('can-scroll-right', more > 1 && nav.scrollLeft < more - 1);
-    };
-    nav.addEventListener('scroll', edges, { passive: true });
-    window.addEventListener('resize', edges);
-    edges();
-  }
+  mountMoreMenu();
 
   function render() {
     const label = name || email;

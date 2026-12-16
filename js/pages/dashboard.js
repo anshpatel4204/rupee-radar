@@ -233,6 +233,12 @@ async function start(session) {
   });
 
   ui.addButton.addEventListener('click', () => openDialog(null));
+  // The tab bar's add button links here from every page; on this page it
+  // opens the form straight away.
+  document.querySelector('.tab-add')?.addEventListener('click', (event) => {
+    event.preventDefault();
+    openDialog(null);
+  });
   wireDialog();
   ui.editOpening.addEventListener('click', openOpeningDialog);
   wireInsights();
@@ -374,19 +380,21 @@ function formSnapshot() {
     .join('\u0001') + (splitOn() ? '|split' : '');
 }
 
-// Links from the Accounts page: ?account=<id> shows that account's entries,
-// ?new=transfer opens the form ready for a transfer. Both are read once and
-// dropped from the address, so a reload doesn't repeat them.
+// Links from other pages: ?account=<id> shows that account's entries,
+// ?new=transfer opens the form ready for a transfer and ?new=expense (the
+// tab bar's add button) opens it as usual. Both are read once and dropped
+// from the address, so a reload doesn't repeat them.
 function applyLinkParams() {
   const url = new URL(window.location.href);
   if (!url.searchParams.has('account') && !url.searchParams.has('new')) return;
   const account = url.searchParams.get('account');
   if (account && state.accounts.some((a) => a.id === account)) state.accountFilter = account;
-  const openTransfer = url.searchParams.get('new') === 'transfer';
+  const openNew = url.searchParams.get('new');
   url.searchParams.delete('account');
   url.searchParams.delete('new');
   window.history.replaceState(null, '', url);
-  if (openTransfer) openDialog(null, { type: 'transfer' });
+  if (openNew === 'transfer') openDialog(null, { type: 'transfer' });
+  else if (openNew === 'expense') openDialog(null);
 }
 
 function initialMonth() {

@@ -787,47 +787,7 @@ body[data-auth="pending"] .account {
   visibility: hidden;
 }
 
-.app-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  max-width: 920px;
-  margin: 0 auto;
-  padding: 1.25rem 1.5rem;
-}
-
-.app-nav {
-  display: flex;
-  gap: 0.25rem;
-  margin-right: auto;
-  margin-left: 1.5rem;
-}
-
-.app-nav a {
-  padding: 0.45rem 0.8rem;
-  border-radius: 999px;
-  color: var(--ink-soft);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.app-nav a:hover {
-  color: var(--ink);
-  background: var(--surface);
-}
-
-.app-nav a[aria-current="page"] {
-  background: var(--ink);
-  color: var(--paper);
-}
-
-.account {
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-width: 0;
-}
+/* The header, menus and tab bar are in "App shell" further down. */
 
 /* ---------- Avatar + account menu ---------- */
 
@@ -1435,23 +1395,6 @@ body[data-auth="pending"] .account {
     display: none;
   }
 
-  .app-header {
-    flex-wrap: wrap;
-  }
-
-  .app-nav {
-    order: 3;
-    width: 100%;
-    margin: 0;
-  }
-
-  .app-nav a {
-    flex: 1;
-    text-align: center;
-  }
-
-
-  .app-header,
   .app-main {
     padding-inline: 1rem;
   }
@@ -3747,11 +3690,6 @@ html[data-lang-loading] body {
 }
 
 @media (max-width: 640px) {
-  .app-nav a {
-    padding-inline: 0.35rem;
-    font-size: var(--step--1);
-  }
-
   .rule-fields {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "category" "account" "mode";
@@ -4547,25 +4485,6 @@ html[data-lang-loading] body {
   }
 }
 
-/* Five pages in the menu: on a phone it scrolls sideways when it must. */
-@media (max-width: 640px) {
-  .app-nav {
-    overflow-x: auto;
-    scrollbar-width: none;
-    scroll-snap-type: x proximity;
-  }
-
-  .app-nav::-webkit-scrollbar {
-    display: none;
-  }
-
-  .app-nav a {
-    flex: 1 0 auto;
-    scroll-snap-align: start;
-    white-space: nowrap;
-  }
-}
-
 /* Dashboard: on to Insights */
 .insights-more {
   margin: 0.9rem 0 0;
@@ -4580,63 +4499,6 @@ html[data-lang-loading] body {
   font-weight: 650;
   text-decoration: underline;
   text-underline-offset: 0.2em;
-}
-
-/* Five pages in the menu: the wordmark keeps to one line, and below
-   desktop width the menu gets a row of its own. */
-.wordmark {
-  flex: none;
-  white-space: nowrap;
-}
-
-.app-nav a {
-  padding-inline: 0.7rem;
-}
-
-@media (max-width: 900px) {
-  .app-header {
-    flex-wrap: wrap;
-  }
-
-  .app-nav {
-    order: 3;
-    width: 100%;
-    margin: 0;
-  }
-}
-
-@media (max-width: 640px) {
-  .app-nav a {
-    padding-inline: 0.55rem;
-  }
-
-  /* A soft edge shows there's more to scroll to. */
-  .app-nav.can-scroll-right {
-    mask-image: linear-gradient(to right, #000 82%, transparent);
-  }
-
-  .app-nav.can-scroll-left {
-    mask-image: linear-gradient(to left, #000 82%, transparent);
-  }
-
-  .app-nav.can-scroll-left.can-scroll-right {
-    mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);
-  }
-}
-
-@media (min-width: 901px) {
-  .app-nav {
-    gap: 0.1rem;
-    margin-left: 1rem;
-  }
-
-  .app-nav a {
-    padding-inline: 0.62rem;
-  }
-
-  .account {
-    flex: none;
-  }
 }
 
 /* ---------- Insights, step 2 ---------- */
@@ -5714,4 +5576,412 @@ html[data-lang-loading] body {
   fill: none;
   stroke: var(--rule-strong);
   stroke-width: 1;
+}
+
+/* ==========================================================================
+   App shell (v3)
+   Wide screens: a menu down the left side with the account at its foot.
+   Phones and tablets: a slim top bar, and a tab bar at the bottom with
+   the big add button in the middle and "More" for the other pages.
+   ========================================================================== */
+
+.wordmark {
+  flex: none;
+  white-space: nowrap;
+}
+
+.nav-icon {
+  flex: none;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1.5rem;
+}
+
+.app-nav {
+  display: none;
+}
+
+.account {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+/* On Profile, the account button is where you are. */
+.account-btn.is-current {
+  border-color: var(--lavender);
+}
+
+/* ---------- Tab bar (below 1024px) ---------- */
+
+.tab-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: start;
+  height: calc(4.25rem + env(safe-area-inset-bottom));
+  padding: 0 max(0.5rem, calc((100% - 34rem) / 2)) env(safe-area-inset-bottom);
+  border-top: 1px solid var(--rule);
+  background: var(--surface);
+  box-shadow: 0 -10px 28px -20px rgba(var(--shadow-rgb), 0.35);
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  width: 100%;
+  min-height: 3.75rem;
+  padding: 0.5rem 0.2rem 0;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tab span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The current page: lavender, with a short bar along the top edge. */
+.tab::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  width: 2rem;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: transparent;
+  transform: translateX(-50%);
+  transition: background-color 150ms ease;
+}
+
+.tab:hover {
+  color: var(--ink);
+}
+
+.tab[aria-current="page"],
+.tab.is-current {
+  color: var(--lavender);
+}
+
+.tab[aria-current="page"]::before,
+.tab.is-current::before {
+  background: var(--lavender);
+}
+
+.tab:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--lavender);
+  border-radius: 12px;
+}
+
+.tab-add {
+  justify-self: center;
+  width: 3.75rem;
+  height: 3.75rem;
+  min-height: 0;
+  margin-top: -1.15rem;
+  padding: 0;
+  border: 4px solid var(--paper);
+  border-radius: 50%;
+  background: var(--lavender);
+  color: var(--on-accent);
+  box-shadow: 0 10px 20px -8px rgba(91, 75, 154, 0.6);
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.tab-add::before {
+  display: none;
+}
+
+.tab-add:hover {
+  background: var(--lavender-dark);
+  color: var(--on-accent);
+}
+
+.tab-add:active {
+  transform: scale(0.94);
+}
+
+.tab-add:focus-visible {
+  border-radius: 50%;
+  box-shadow: var(--focus);
+}
+
+.tab-more-wrap {
+  position: relative;
+  display: flex;
+}
+
+.more-menu {
+  position: absolute;
+  right: 0.25rem;
+  bottom: calc(100% + 0.75rem);
+  z-index: 40;
+  min-width: 13.5rem;
+  padding: 0.35rem;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 14px 34px -14px rgba(var(--shadow-rgb), 0.4);
+  animation: menu-up 140ms ease-out;
+}
+
+@keyframes menu-up {
+  from { opacity: 0; transform: translateY(4px); }
+}
+
+.more-menu a {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 9px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.more-menu a .nav-icon {
+  color: var(--ink-soft);
+}
+
+.more-menu a:hover,
+.more-menu a:focus-visible {
+  background: var(--paper);
+  outline: none;
+}
+
+.more-menu a:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--lavender);
+}
+
+.more-menu a[aria-current="page"],
+.more-menu a[aria-current="page"] .nav-icon {
+  color: var(--lavender);
+}
+
+@media (max-width: 1023px) {
+  .app-main {
+    padding-bottom: calc(7rem + env(safe-area-inset-bottom));
+  }
+
+  .toast {
+    bottom: calc(5.75rem + env(safe-area-inset-bottom));
+  }
+
+  /* The tab bar's add button takes over from the one in the month row. */
+  .month-nav .add-txn {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .app-header {
+    padding-inline: 1rem;
+  }
+}
+
+/* ---------- Sidebar (1024px and wider) ---------- */
+
+@media (min-width: 1024px) {
+  body.app {
+    display: grid;
+    grid-template-columns: 15.5rem minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .app-header {
+    position: sticky;
+    top: 0;
+    grid-column: 1;
+    grid-row: 1;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 1.75rem;
+    height: 100vh;
+    height: 100dvh;
+    padding: 1.5rem 1rem 1rem;
+    overflow-y: auto;
+    border-right: 1px solid var(--rule);
+    background: var(--surface);
+  }
+
+  .wordmark {
+    padding: 0.2rem 0.6rem;
+  }
+
+  .app-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .app-nav a {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    min-height: 2.75rem;
+    padding: 0.55rem 0.8rem;
+    border-radius: 10px;
+    color: var(--ink-soft);
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+
+  .app-nav a:hover {
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  .app-nav a[aria-current="page"] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .account {
+    margin-top: auto;
+  }
+
+  .account-btn {
+    width: 100%;
+    min-height: 3.25rem;
+    padding: 0.4rem 0.75rem 0.4rem 0.45rem;
+    border-color: var(--rule);
+    border-radius: 12px;
+    background: var(--paper);
+  }
+
+  .account-btn.is-current {
+    border-color: var(--lavender);
+    background: var(--lavender-tint);
+  }
+
+  .account-name {
+    flex: 1;
+    max-width: none;
+    font-size: var(--step-0);
+    text-align: left;
+  }
+
+  /* The menu opens upwards from the foot of the sidebar. */
+  .account-chevron {
+    transform: rotate(180deg);
+  }
+
+  .account-btn[aria-expanded="true"] .account-chevron {
+    transform: none;
+  }
+
+  .account-menu {
+    top: auto;
+    right: 0;
+    bottom: calc(100% + 0.5rem);
+    left: 0;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    animation-name: menu-up;
+  }
+
+  .app-main {
+    grid-column: 2;
+    grid-row: 1;
+    width: 100%;
+  }
+
+  .tab-bar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .more-menu {
+    animation: none;
+  }
+
+  .tab::before,
+  .tab-add,
+  .app-nav a {
+    transition: none;
+  }
+}
+
+/* ---------- Version, at the end of Profile ---------- */
+
+.app-version {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-top: 3rem;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.app-version-logo {
+  flex: none;
+}
+
+:root[data-theme="dark"] .app-version-logo {
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--rule-strong);
+}
+
+.app-version-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+}
+
+.app-version-name {
+  font-weight: 700;
+  font-stretch: 112%;
+}
+
+.app-version-build {
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+}
+
+.app-version-build a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+.app-version-link {
+  flex: none;
+  color: var(--lavender-dark);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }

@@ -115,30 +115,35 @@ Chosen 14 Dec 2026: more analysis on a new Insights page, built in three steps. 
 **v2.3 is complete.**
 - Later: year in review, PDF report, a 90-day forecast
 
-## v3
-- Monthly budget limit per category, with an alert when you overspend (moved from v2.3 on 14 Dec 2026)
-- Savings goals
+## v3: redesign
+Chosen 16 Dec 2026 from three mockups: option A, an app-style layout in the same brand, with option B's ticket-style upcoming payments. Built in four steps. Ansh added privacy mode and avatar photo upload from the backlog.
+- [x] **Step 1, app shell:** on wide screens the menu runs down the left side with icons, and the account sits at its foot (its menu opens upwards). On phones and tablets a slim top bar, and a tab bar at the bottom: Home, Insights, a big + to add a transaction from any page, Accounts, and More (Recurring, Categories, Profile). The end of Profile shows which version this is and its build (the commit), with a link to what's new
+- [ ] **Step 2, dashboard:** a balance card with each account and how much of the month's income is spent against how much of the month has gone; money in, money out and left over with a small 12-month line; Due soon as tickets (Add it / Skip); where the money went as a ring; entries as a table on wide screens and a list by day on phones. **Privacy mode:** an eye button that hides every amount until you show them again
+- [ ] **Step 3, the other pages** in the same style: Insights, Accounts, Recurring (tickets), Categories, Profile, every form and dialog, sign in and register. **Avatar photo upload** on Profile
+- [ ] **Step 4, polish:** dark theme, Hindi and Gujarati, motion, tests, README
 
 ## v4
+- Monthly budget limit per category, with an alert when you overspend (moved from v2.3 on 14 Dec 2026, then from v3 on 16 Dec 2026)
+- Savings goals
+
+## v5
 - PWA: install on phone, works offline
 - Google sign-in, two-factor authentication
 
-## v5
+## v6
 - Import bank statement CSV
 - Auto-categorise transactions from their description
 
 ## Later versions (backlog)
 Deferred on purpose. Review this list at the start of every main version and pick what goes in.
-- Two-step verification (authenticator app + backup codes); v4 already lists it, could come sooner
+- Two-step verification (authenticator app + backup codes); v5 already lists it, could come sooner
 - App lock / passcode
-- Privacy mode (hide or blur amounts)
 - Month start day (e.g. a month that runs from payday)
 - First day of week
 - Weekly summary email
-- Restore from a Rupee Radar backup (bank statement import is v5)
+- Restore from a Rupee Radar backup (bank statement import is v6)
 - More currencies
 - List of signed-in devices
 - Daily "log your spending" reminder
-- Avatar photo upload
 - Credit card management: statement day, due date, minimum due, "pay bill" shortcut, overdue alerts (v2.1 has a basic card account)
 - Loans: money you owe and money owed to you (decide how Loan received fits)
