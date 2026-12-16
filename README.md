@@ -19,7 +19,9 @@ A personal budget tracker built with plain HTML, CSS and JavaScript (ES modules)
 | v2.1 | Accounts (cash, bank, wallet, savings, credit card), transfers and split payments | ✅ Built |
 | v2.2 | Recurring payments, income and transfers | ✅ Built |
 | v2.3 | Insights: any period compared with the one before, money flow, what changed, category close-up, calendar and days, net worth | ✅ Built |
-| v3 | Redesign: sidebar and phone tab bar (step 1 ✅), dashboard and privacy mode, every other page and avatar photos, polish | 🚧 Step 1 of 4 |
+| v3.0 | Redesign, step 1: sidebar on wide screens, tab bar with a + on phones, version at the end of Profile | ✅ Built |
+| v3.1 | Redesign, step 2: the dashboard (balance card with accounts and the month's pace, Due soon tickets, stat cards, ring) and privacy mode | ✅ Built |
+| v3.2, v3.3 | The other pages and avatar photos, then polish | 🚧 Next |
 
 Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 
@@ -30,10 +32,12 @@ Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 - Pages behind sign-in redirect to `login.html`
 - Add, edit and delete transactions: money out, money in or a transfer; amount, category, date, account, payment mode, note
 - Monthly view with previous / next month and a shareable `?month=2026-12` URL
+- **Dashboard:** the balance on a card with each account's balance (tap one to see its entries), how much of the month's income is spent against how much of the month has gone, and **Due soon** as tickets (what's due now, with Add and Skip, then the next 30 days). Money in, money out and left over each with last month's figure and a small 12-month line, and where the money went as a ring
+- **Privacy mode:** the eye button hides every amount on every page (₹••••) until you show them again. It stays on this device only, and exports keep the real amounts
 - Carry forward: each month opens with what was left at the end of the month before
 - **Accounts:** cash, bank accounts, wallets, savings & investments and credit cards, each with its own balance. Every entry belongs to an account, picked in the form (it follows the payment mode: cash → Cash, a card account → card). Moving money between your own accounts (an ATM withdrawal, paying a card bill) is a transfer: it isn't counted as money in or out. Filter the list by account or show only transfers
 - **Split payment:** one purchase paid two to five ways (₹200 cash + ₹300 UPI), or money received two ways. Each part goes to its own account; the list shows one row with its parts
-- **Recurring payments and income:** rent, salary, subscriptions, SIPs. Set one up once: amount (or "changes each time"), category, account, every N days / weeks / months / years from a date (or the last day of the month), until a date, after N times or for ever. Each one is either **asked about first** (a "Due now" card on the dashboard to add it, change this time's amount or skip it) or **added automatically** on its date, by the server every hour and when the app opens. Pause and resume, edit or delete (entries already added stay)
+- **Recurring payments and income:** rent, salary, subscriptions, SIPs. Set one up once: amount (or "changes each time"), category, account, every N days / weeks / months / years from a date (or the last day of the month), until a date, after N times or for ever. Each one is either **asked about first** (a ticket in the dashboard's Due soon card to add it, change this time's amount or skip it) or **added automatically** on its date, by the server every hour and when the app opens. Pause and resume, edit or delete (entries already added stay)
 - **Next 30 days** on the Recurring page, day by day, and the **expected balance** by the end of the month on the dashboard
 - **Insights** page: pick a month, 3 months, a year or your own dates. See money in, money out, money saved and your savings rate, each compared with the period before (like for like while the period is still going on), and:
   - **Money flow:** where the money came from and where it went, in one picture
@@ -84,7 +88,7 @@ rupee-radar/
 │   ├── i18n/                hi.js and gu.js dictionaries (English is the key)
 │   ├── version.js           The version shown at the end of Profile (the deploy stamps the build)
 │   ├── services/            Database calls (accounts, categories, transactions, recurring, settings, profile)
-│   ├── ui/                  Shared pieces of the page (account menu, tab bar More menu, language switch, account icons, starting balances, recurring form, Due now card)
+│   ├── ui/                  Shared pieces of the page (account menu, tab bar More menu, privacy button, language switch, account icons, starting balances, recurring form, Due now card)
 │   ├── charts/              Category breakdown, 12-month trend, money flow, calendar, month bars, net worth (SVG, no chart library)
 │   ├── utils/               Formatting, carry forward, recurring dates, periods, export, error messages, DOM helpers
 │   └── pages/               One script per page

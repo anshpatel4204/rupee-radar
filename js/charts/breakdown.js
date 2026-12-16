@@ -9,9 +9,12 @@
 // Ranked bars (one hue) compare the categories precisely; the strip shows
 // the split at a glance, and each row's dot is its key. Hovering a row or a
 // strip segment highlights both. Clicking a row calls onPick(categoryId).
+// With ring: true (the dashboard) a ring takes the strip's place, beside
+// the list, with the total in its middle.
 
 import { el } from '../utils/dom.js?v=__ASSET_VERSION__';
-import { formatPaise, formatCount } from '../utils/format.js?v=__ASSET_VERSION__';
+import { formatPaise, formatCount, formatCompactPaise } from '../utils/format.js?v=__ASSET_VERSION__';
+import { svg } from './kit.js?v=__ASSET_VERSION__';
 import { t, tp, categoryName, compareText } from '../i18n.js?v=__ASSET_VERSION__';
 
 const VISIBLE_ROWS = 6;
@@ -50,7 +53,8 @@ function shareText(amount, total) {
 
 // kind: 'expense' (money out) or 'income' (money in), for what is read out.
 // Without onPick the rows are plain, not buttons.
-export function renderBreakdown(container, { rows, emptyText, onPick, onToggle, kind = 'expense' }) {
+export function renderBreakdown(container, { rows, emptyText, onPick, onToggle, kind = 'expense', ring = false }) {
+  container.classList.toggle('has-ring', ring && rows.length > 0);
   if (!rows.length) {
     container.replaceChildren(
       el('div', { className: 'chart-empty' },
@@ -63,7 +67,7 @@ export function renderBreakdown(container, { rows, emptyText, onPick, onToggle, 
   const total = rows.reduce((sum, r) => sum + r.amount, 0);
   const max = rows[0].amount;
 
-  const strip = el('div', { className: 'breakdown-strip', 'aria-hidden': 'true' });
+  const strip = ring ? ringChart(rows, total) : el('div', { className: 'breakdown-strip', 'aria-hidden': 'true' });
   const segments = new Map();
   const items = new Map();
 
@@ -74,13 +78,15 @@ export function renderBreakdown(container, { rows, emptyText, onPick, onToggle, 
   };
 
   for (const r of rows) {
-    const seg = el('span', { className: 'breakdown-seg', title: `${r.name}: ${formatPaise(r.amount)}` });
-    seg.style.setProperty('--seg', r.color);
-    seg.style.flexGrow = String(r.amount);
+    const seg = ring ? strip.arcs.get(r.id) : el('span', { className: 'breakdown-seg', title: `${r.name}: ${formatPaise(r.amount)}` });
+    if (!ring) {
+      seg.style.setProperty('--seg', r.color);
+      seg.style.flexGrow = String(r.amount);
+      strip.append(seg);
+    }
     seg.addEventListener('pointerenter', () => highlight(r.id));
     seg.addEventListener('pointerleave', () => highlight(null));
     segments.set(r.id, seg);
-    strip.append(seg);
   }
 
   const list = el('ul', { className: 'breakdown-list' });
@@ -123,7 +129,7 @@ export function renderBreakdown(container, { rows, emptyText, onPick, onToggle, 
     list.append(item);
   }
 
-  const parts = [strip, list];
+  const parts = [ring ? strip.node : strip, list];
   const hiddenCount = rows.length - VISIBLE_ROWS;
   if (hiddenCount > 0) {
     const toggle = el('button', {
@@ -142,5 +148,38 @@ export function renderBreakdown(container, { rows, emptyText, onPick, onToggle, 
     parts.push(toggle);
   }
 
-  container.replaceChildren(...parts);
+  if (ring) container.replaceChildren(parts[0], el('div', { className: 'breakdown-side' }, ...parts.slice(1)));
+  else container.replaceChildren(...parts);
+}
+
+// The ring: each category an arc in its colour, largest first from the
+// top, clockwise, with a 2px gap between arcs. The total sits in the middle.
+const R = 48;
+const C = 2 * Math.PI * R;
+const GAP = 2;
+function ringChart(rows, total) {
+  const node = svg('svg', { class: 'breakdown-ring', viewBox: '0 0 120 120', width: 132, height: 132, 'aria-hidden': 'true', focusable: 'false' });
+  const arcs = new Map();
+  const group = svg('g', { transform: 'rotate(-90 60 60)' });
+  let start = 0;
+  for (const r of rows) {
+    const length = (r.amount / total) * C;
+    const gap = rows.length > 1 && length > GAP * 2 ? GAP : 0;
+    const arc = svg('circle', {
+      class: 'breakdown-arc',
+      cx: 60, cy: 60, r: R,
+      'stroke-dasharray': `${Math.max(length - gap, 0.01).toFixed(2)} ${C.toFixed(2)}`,
+      'stroke-dashoffset': (-start).toFixed(2),
+    });
+    arc.style.setProperty('--seg', r.color);
+    arcs.set(r.id, arc);
+    group.append(arc);
+    start += length;
+  }
+  const label = svg('text', { class: 'breakdown-ring-label', x: 60, y: 55, 'text-anchor': 'middle' });
+  label.textContent = t('Spent');
+  const value = svg('text', { class: 'breakdown-ring-value', x: 60, y: 74, 'text-anchor': 'middle' });
+  value.textContent = formatCompactPaise(total);
+  node.append(svg('circle', { class: 'breakdown-ring-track', cx: 60, cy: 60, r: R }), group, label, value);
+  return { node, arcs };
 }

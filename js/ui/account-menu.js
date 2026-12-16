@@ -1,6 +1,6 @@
 // The avatar button in the header (the foot of the sidebar on wide screens)
 // and its small menu (Profile, Sign out). Used on every signed-in page,
-// which also wires the tab bar's More menu from here.
+// which also wires the tab bar's More menu and the privacy button from here.
 
 import { signOut } from '../auth.js?v=__ASSET_VERSION__';
 import { getProfile } from '../services/profile.js?v=__ASSET_VERSION__';
@@ -15,6 +15,7 @@ import {
 } from '../utils/person.js?v=__ASSET_VERSION__';
 import { t, onLanguageChange } from '../i18n.js?v=__ASSET_VERSION__';
 import { mountMoreMenu } from './tab-bar.js?v=__ASSET_VERSION__';
+import { mountPrivacyToggle } from './privacy-toggle.js?v=__ASSET_VERSION__';
 
 function chevron() {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -74,6 +75,7 @@ export function mountAccountMenu(container, user, { profile, current } = {}) {
   container.replaceChildren(button, menu);
 
   mountMoreMenu();
+  mountPrivacyToggle();
 
   function render() {
     const label = name || email;

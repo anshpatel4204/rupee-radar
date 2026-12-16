@@ -215,6 +215,11 @@ export function applyPrefs(source, { local = false, animate = false } = {}) {
   }
   if (!changed.length) return changed;
   current = Object.freeze(next);
+  notify(changed);
+  return changed;
+}
+
+function notify(changed) {
   for (const fn of listeners) {
     try {
       fn(current, changed);
@@ -222,10 +227,51 @@ export function applyPrefs(source, { local = false, animate = false } = {}) {
       console.error(error);
     }
   }
-  return changed;
 }
 
-// Another tab saved new preferences: follow them here too.
+// ---------------------------------------------------------------------------
+// Privacy mode: every amount shown as ₹•••• until shown again. Kept on this
+// device only, not on the profile, so hiding amounts on a shared laptop
+// doesn't hide them on your phone. Pages hear about it through
+// onPrefsChange (changed = ['privacy']) and redraw, like a number format change.
+// ---------------------------------------------------------------------------
+
+const HIDE_KEY = 'rr-hide-amounts';
+
+function readHidden() {
+  try {
+    return window.localStorage.getItem(HIDE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+let hidden = readHidden();
+document.documentElement.dataset.amounts = hidden ? 'hidden' : 'shown';
+
+export function amountsHidden() {
+  return hidden;
+}
+
+function paintHidden(on) {
+  hidden = on;
+  document.documentElement.dataset.amounts = on ? 'hidden' : 'shown';
+  notify(['privacy']);
+}
+
+export function setAmountsHidden(on) {
+  if (Boolean(on) === hidden) return;
+  try {
+    if (on) window.localStorage.setItem(HIDE_KEY, '1');
+    else window.localStorage.removeItem(HIDE_KEY);
+  } catch {
+    /* storage blocked: hidden on this page only */
+  }
+  paintHidden(Boolean(on));
+}
+
+// Another tab saved new preferences, or hid or showed amounts: follow it here too.
 window.addEventListener('storage', (event) => {
   if (event.key === STORAGE_KEY) applyPrefs(sanitize(readCache()), { local: true });
+  if (event.key === HIDE_KEY && (event.newValue === '1') !== hidden) paintHidden(event.newValue === '1');
 });

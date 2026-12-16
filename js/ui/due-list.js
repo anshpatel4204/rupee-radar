@@ -1,11 +1,11 @@
 // "Due now": the dates of ask-first recurring rules that have come, each
 // with its amount (change it if this time is different), Add and Skip.
-// Shown on the dashboard and on the Recurring page.
+// A card on the Recurring page; tickets in the dashboard's Due soon card.
 
 import { t, tp, categoryName } from '../i18n.js?v=__ASSET_VERSION__';
 import { el } from '../utils/dom.js?v=__ASSET_VERSION__';
 import { friendlyDbError } from '../utils/errors.js?v=__ASSET_VERSION__';
-import { formatDate, formatCount, paiseToInput, parseRupeesToPaise, todayISO } from '../utils/format.js?v=__ASSET_VERSION__';
+import { formatDate, formatCount, paiseToInput, parseRupeesToPaise, todayISO, dateLocale } from '../utils/format.js?v=__ASSET_VERSION__';
 import { accountName } from '../services/accounts.js?v=__ASSET_VERSION__';
 import { handleDue } from '../services/recurring.js?v=__ASSET_VERSION__';
 import { datesUntil, isEnded } from '../utils/recurring.js?v=__ASSET_VERSION__';
@@ -22,8 +22,11 @@ export function dueRules(rules, today = todayISO()) {
 // rules, accounts, categories: the user's.
 // onHandled({ rule, action, date }): after an Add or a Skip.
 // onToast(message): to say what happened.
-// link: show "All recurring payments" (on the dashboard).
-export function renderDueList(container, { rules, accounts, categories, onHandled, onToast, link = false }) {
+// link: show "All recurring payments".
+// variant: 'card' (a card with its own heading) or 'tickets' (just the
+// tickets, for a card that has its heading already).
+// Returns how many are due.
+export function renderDueList(container, { rules, accounts, categories, onHandled, onToast, link = false, variant = 'card' }) {
   const today = todayISO();
   const due = dueRules(rules, today);
   if (!due.length) {
@@ -31,7 +34,11 @@ export function renderDueList(container, { rules, accounts, categories, onHandle
     return 0;
   }
 
-  const rows = due.map((rule) => dueRow(rule, { today, accounts, categories, onHandled, onToast }));
+  const rows = due.map((rule) => dueRow(rule, { today, accounts, categories, onHandled, onToast, variant }));
+  if (variant === 'tickets') {
+    container.replaceChildren(el('ul', { className: 'ticket-list', 'aria-label': t('Due now') }, rows));
+    return due.length;
+  }
   const titleId = 'due-title';
   container.replaceChildren(
     el('section', { className: 'due-card', 'aria-labelledby': titleId },
@@ -49,7 +56,19 @@ export function renderDueList(container, { rules, accounts, categories, onHandle
   return due.length;
 }
 
-function dueRow(rule, { today, accounts, categories, onHandled, onToast }) {
+// The stub of a ticket: the day of the month, and the weekday under it.
+const weekdayFormats = new Map();
+export function ticketStub(iso) {
+  const locale = dateLocale();
+  if (!weekdayFormats.has(locale)) weekdayFormats.set(locale, new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }));
+  const weekday = weekdayFormats.get(locale).format(new Date(`${iso}T00:00:00Z`));
+  return el('span', { className: 'ticket-stub', 'aria-hidden': 'true' },
+    el('strong', { text: String(Number(iso.slice(8, 10))) }),
+    el('span', { text: weekday }),
+  );
+}
+
+function dueRow(rule, { today, accounts, categories, onHandled, onToast, variant }) {
   const more = datesUntil(rule, today).length - 1;
   const account = (id) => accountName(accounts.find((a) => a.id === id)) || '—';
   const category = categories.find((c) => c.id === rule.category_id);
@@ -75,23 +94,40 @@ function dueRow(rule, { today, accounts, categories, onHandled, onToast }) {
   const error = el('p', { className: 'due-error', role: 'alert', hidden: true });
 
   const sign = rule.type === 'income' ? 'is-income' : rule.type === 'expense' ? 'is-expense' : 'is-transfer';
-  const row = el('li', { className: `due-row ${sign}` },
-    icon,
-    el('div', { className: 'due-main' },
-      el('span', { className: 'due-name', text: rule.name }),
-      el('span', { className: 'due-meta' },
-        el('span', { className: 'due-when', text: when }),
-        more > 0 ? el('span', { className: 'due-more', text: tp(more, '{count} more after this', '{count} more after this', { count: formatCount(more) }) }) : null,
-        el('span', { text: where }),
-      ),
-    ),
-    el('div', { className: 'due-controls' },
-      el('div', { className: 'amount-input amount-input-sm' }, el('span', { 'aria-hidden': 'true', text: '₹' }), amount),
-      add,
-      skip,
-    ),
-    error,
-  );
+  const row = variant === 'tickets'
+    ? el('li', { className: `ticket is-due ${sign}` },
+        ticketStub(rule.next_due),
+        el('div', { className: 'ticket-body' },
+          el('div', { className: 'ticket-top' },
+            el('span', { className: 'ticket-name', text: rule.name }),
+            el('div', { className: 'amount-input amount-input-sm ticket-input' }, el('span', { 'aria-hidden': 'true', text: '₹' }), amount),
+          ),
+          el('p', { className: 'ticket-meta' },
+            el('span', { className: 'ticket-when', text: when }),
+            more > 0 ? el('span', { text: tp(more, '{count} more after this', '{count} more after this', { count: formatCount(more) }) }) : null,
+            el('span', { text: where }),
+          ),
+          el('div', { className: 'ticket-actions' }, add, skip),
+          error,
+        ),
+      )
+    : el('li', { className: `due-row ${sign}` },
+        icon,
+        el('div', { className: 'due-main' },
+          el('span', { className: 'due-name', text: rule.name }),
+          el('span', { className: 'due-meta' },
+            el('span', { className: 'due-when', text: when }),
+            more > 0 ? el('span', { className: 'due-more', text: tp(more, '{count} more after this', '{count} more after this', { count: formatCount(more) }) }) : null,
+            el('span', { text: where }),
+          ),
+        ),
+        el('div', { className: 'due-controls' },
+          el('div', { className: 'amount-input amount-input-sm' }, el('span', { 'aria-hidden': 'true', text: '₹' }), amount),
+          add,
+          skip,
+        ),
+        error,
+      );
 
   const busy = (on) => {
     for (const b of [add, skip]) b.disabled = on;
