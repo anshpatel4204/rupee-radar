@@ -20,6 +20,14 @@
     var chosen = root.getAttribute('data-theme-pref') || 'system';
     var isDark = chosen === 'dark' || (chosen === 'system' && dark !== null && dark.matches);
     root.setAttribute('data-theme', isDark ? 'dark' : 'light');
+    // The phone's own browser bar takes the page colour too.
+    var bar = document.querySelector('meta[name="theme-color"]');
+    if (!bar) {
+      bar = document.createElement('meta');
+      bar.setAttribute('name', 'theme-color');
+      document.head.appendChild(bar);
+    }
+    bar.setAttribute('content', isDark ? '#13111C' : '#F1F0F6');
   }
 
   root.setAttribute('data-theme-pref', pref);

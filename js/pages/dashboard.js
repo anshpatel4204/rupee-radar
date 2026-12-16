@@ -76,6 +76,7 @@ const state = {
   categoryFilter: 'all',
   accountFilter: 'all',
   rules: [], // recurring rules, for the Due card
+  justSaved: null, // id of the entry just saved, marked once in the list
   categories: [],
   transactions: [],
   monthlyTotals: [], // [{ month, income_paise, expense_paise }] for carry forward
@@ -1038,7 +1039,14 @@ function renderTransferRow(txn) {
 const TRANSFER_ICON =
   '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
+// The entry just added or changed glows once, so it's easy to find.
 function renderRow(txn) {
+  const row = buildRow(txn);
+  if (state.justSaved && txn.id === state.justSaved) row.firstElementChild?.classList.add('is-new');
+  return row;
+}
+
+function buildRow(txn) {
   if (txn.type === 'transfer') return renderTransferRow(txn);
   if (txn.parts) return renderSplitRow(txn);
   const category = txn.category || { name: t('Uncategorised'), color: '#7A7486', user_id: 'none' };
@@ -1746,7 +1754,12 @@ async function onSave(event) {
     message = transfer ? t('Transfer added to {month}', { month }) : t('Transaction added to {month}', { month });
   }
   showToast(message);
-  await refreshAfterChange();
+  state.justSaved = viaSplit ? null : saved?.id || null;
+  try {
+    await refreshAfterChange();
+  } finally {
+    state.justSaved = null;
+  }
 }
 
 // Show an edit or a delete in the list straight away, so the row can't be

@@ -169,6 +169,8 @@ function paintTheme(pref) {
   const root = document.documentElement;
   root.dataset.themePref = pref;
   root.dataset.theme = pref === 'dark' || (pref === 'system' && darkQuery?.matches) ? 'dark' : 'light';
+  // The phone's browser bar follows (js/theme-init.js adds the tag).
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', root.dataset.theme === 'dark' ? '#13111C' : '#F1F0F6');
 }
 
 function applyTheme(pref, { animate = false } = {}) {

@@ -10,6 +10,7 @@ import { accountName } from '../services/accounts.js?v=__ASSET_VERSION__';
 import { handleDue } from '../services/recurring.js?v=__ASSET_VERSION__';
 import { datesUntil, isEnded } from '../utils/recurring.js?v=__ASSET_VERSION__';
 import { REPEAT_ICON, TRANSFER_ICON } from './account-icons.js?v=__ASSET_VERSION__';
+import { leave } from '../utils/motion.js?v=__ASSET_VERSION__';
 
 // The ask-first rules with a date that has come, oldest first.
 export function dueRules(rules, today = todayISO()) {
@@ -150,6 +151,7 @@ function dueRow(rule, { today, accounts, categories, onHandled, onToast, variant
     busy(true);
     try {
       await handleDue(rule.id, rule.next_due, action, action === 'add' ? paise : null);
+      await leave(row);
       onToast?.(action === 'add'
         ? t('“{name}” added for {date}', { name: rule.name, date: formatDate(rule.next_due, { sameYearShort: true }) })
         : t('“{name}” skipped for {date}', { name: rule.name, date: formatDate(rule.next_due, { sameYearShort: true }) }));
