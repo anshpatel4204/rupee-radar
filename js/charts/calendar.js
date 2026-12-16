@@ -177,9 +177,9 @@ export function renderCalendar(container, { from, to, today, daily, selected, on
   }
 
   const legend = el('div', { className: 'cal-legend', 'aria-hidden': 'true' },
-    el('span', { text: t('Less') }),
+    el('span', { text: t('Spent less') }),
     [0, 1, 2, 3, 4].map((lv) => el('span', { className: `cal-swatch lv${lv}` })),
-    el('span', { text: t('More') }),
+    el('span', { text: t('Spent more') }),
   );
   container.replaceChildren(grid, legend);
   return { focusDay };

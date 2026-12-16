@@ -4,7 +4,7 @@ Track every rupee: where it comes from and where it goes.
 
 A personal budget tracker built with plain HTML, CSS and JavaScript (ES modules), [Supabase](https://supabase.com) for auth and the database, and GitHub Pages for hosting. No build step.
 
-## Status: v2.3 complete (insights)
+## Status: v3 in progress (redesign)
 
 | Step | Scope | Status |
 |---|---|---|
@@ -19,6 +19,7 @@ A personal budget tracker built with plain HTML, CSS and JavaScript (ES modules)
 | v2.1 | Accounts (cash, bank, wallet, savings, credit card), transfers and split payments | ✅ Built |
 | v2.2 | Recurring payments, income and transfers | ✅ Built |
 | v2.3 | Insights: any period compared with the one before, money flow, what changed, category close-up, calendar and days, net worth | ✅ Built |
+| v3 | Redesign: sidebar and phone tab bar (step 1 ✅), dashboard and privacy mode, every other page and avatar photos, polish | 🚧 Step 1 of 4 |
 
 Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 
@@ -81,8 +82,9 @@ rupee-radar/
 │   ├── prefs.js             Display preferences: theme, number / date format, time zone, language
 │   ├── i18n.js              t() and friends: translations, plurals, built-in category names
 │   ├── i18n/                hi.js and gu.js dictionaries (English is the key)
+│   ├── version.js           The version shown at the end of Profile (the deploy stamps the build)
 │   ├── services/            Database calls (accounts, categories, transactions, recurring, settings, profile)
-│   ├── ui/                  Shared pieces of the page (account menu, language switch, account icons, starting balances, recurring form, Due now card)
+│   ├── ui/                  Shared pieces of the page (account menu, tab bar More menu, language switch, account icons, starting balances, recurring form, Due now card)
 │   ├── charts/              Category breakdown, 12-month trend, money flow, calendar, month bars, net worth (SVG, no chart library)
 │   ├── utils/               Formatting, carry forward, recurring dates, periods, export, error messages, DOM helpers
 │   └── pages/               One script per page
