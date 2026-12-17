@@ -26,7 +26,8 @@ export function renderSpark(container, values, tone) {
   // Below zero (left over went negative): a faint line marks zero.
   if (min < 0) chart.append(svg('line', { class: 'spark-zero', x1: PAD, x2: W - PAD, y1: y(0), y2: y(0) }));
   chart.append(
-    svg('polyline', { class: 'spark-line', points }),
+    // pathLength 1 lets the CSS draw the line in, whatever its real length.
+    svg('polyline', { class: 'spark-line', points, pathLength: 1 }),
     svg('circle', { class: 'spark-dot', cx: x(last), cy: y(values[last]), r: 3.5 }),
   );
   container.replaceChildren(chart);

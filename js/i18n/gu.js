@@ -606,7 +606,7 @@ export default {
   "times": "વાર પછી",
   "To": "કયા ખાતામાં",
   "Today": "આજે",
-  "Tomorrow": "આવતીકાલે",
+  "Tomorrow": "કાલે",
   "Too many attempts. Wait a few minutes and try again.": "ઘણા બધા પ્રયાસ થયા. થોડી મિનિટ રાહ જોઈને ફરી પ્રયાસ કરો.",
   "Too many emails sent. Wait a few minutes and try again.": "ઘણા બધા ઈમેલ મોકલાયા. થોડી મિનિટ રાહ જોઈને ફરી પ્રયાસ કરો.",
   "Total": "કુલ",

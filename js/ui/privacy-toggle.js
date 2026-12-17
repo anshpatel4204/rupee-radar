@@ -3,6 +3,7 @@
 
 import { amountsHidden, setAmountsHidden, onPrefsChange } from '../prefs.js?v=__ASSET_VERSION__';
 import { t, onLanguageChange } from '../i18n.js?v=__ASSET_VERSION__';
+import { crossFade } from '../utils/motion.js?v=__ASSET_VERSION__';
 
 export function mountPrivacyToggle() {
   const button = document.getElementById('privacy-btn');
@@ -18,7 +19,8 @@ export function mountPrivacyToggle() {
     if (label) label.textContent = text;
   }
 
-  button.addEventListener('click', () => setAmountsHidden(!amountsHidden()));
+  // A short cross-fade as every amount turns into dots (or back).
+  button.addEventListener('click', () => crossFade(() => setAmountsHidden(!amountsHidden())));
   onPrefsChange((prefs, changed) => {
     if (changed.includes('privacy')) render();
   });

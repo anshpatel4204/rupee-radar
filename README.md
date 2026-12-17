@@ -4,7 +4,7 @@ Track every rupee: where it comes from and where it goes.
 
 A personal budget tracker built with plain HTML, CSS and JavaScript (ES modules), [Supabase](https://supabase.com) for auth and the database, and GitHub Pages for hosting. No build step.
 
-## Status: v3 in progress (redesign, v3.3 next)
+## Status: v3 complete (redesign), v4 next
 
 | Step | Scope | Status |
 |---|---|---|
@@ -22,7 +22,7 @@ A personal budget tracker built with plain HTML, CSS and JavaScript (ES modules)
 | v3.0 | Redesign, step 1: sidebar on wide screens, tab bar with a + on phones, version at the end of Profile | ✅ Built |
 | v3.1 | Redesign, step 2: the dashboard (balance card with accounts and the month's pace, Due soon tickets, stat cards, ring) and privacy mode | ✅ Built |
 | v3.2 | Redesign, step 3: every other page in the new style (lavender hero cards, groups as cards, tickets on Recurring) and a profile photo | ✅ Built |
-| v3.3 | Polish | 🚧 Next |
+| v3.3 | Redesign, step 4: polish. Dark theme checked page by page, motion (off when your device asks for less), Hindi and Gujarati checked down to a 320px phone | ✅ Built |
 
 Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 
@@ -62,6 +62,8 @@ Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 - **Export** a month or everything as CSV (opens in Excel / Google Sheets) or JSON (full backup with your accounts, starting balances and recurring payments). Files are made in the browser; nothing is uploaded
 - **Profile** (avatar menu, top right): your name and initials avatar, member since and stats; change email or password (asks for your current password; a new password signs out your other devices); sign out everywhere; accounts and starting balances; defaults for new transactions (account, payment mode, money-out and money-in category); display & region (English, Hindi or Gujarati; light, dark or match-device theme; Indian or international number grouping; date format; time zone); export everything; start fresh (delete all transactions, keep the account); delete account permanently
 - **Languages:** English, हिन्दी and ગુજરાતી for every page, message and built-in category (pick one on the sign-in pages or the profile). Your notes and your own category names stay as typed; amounts keep ₹ and Latin digits; exports stay in English
+- **Light and dark:** every text and background pair is at least 4.5:1 (3:1 for large text) in both themes, checked by the tests on every page. Menus sit on a raised surface in the dark theme, and the phone's browser bar takes the page colour
+- **Motion, kept small:** dialogs rise into place (a sheet slides up on phones), the radar on the balance card makes one sweep as the dashboard opens, the spending ring and the 12-month lines draw in, a due ticket slides away after Add or Skip, the entry you just saved glows once, and hiding amounts cross-fades. All of it is off when your device is set to reduce motion
 - Each user sees only their own data (Postgres Row Level Security)
 
 ## Project structure
@@ -91,8 +93,8 @@ rupee-radar/
 │   ├── version.js           The version shown at the end of Profile (the deploy stamps the build)
 │   ├── services/            Database calls (accounts, categories, transactions, recurring, settings, profile, profile photo)
 │   ├── ui/                  Shared pieces of the page (account menu, tab bar More menu, privacy button, language switch, account icons, starting balances, recurring form, Due now card)
-│   ├── charts/              Category breakdown, 12-month trend, money flow, calendar, month bars, net worth (SVG, no chart library)
-│   ├── utils/               Formatting, carry forward, recurring dates, periods, export, error messages, DOM helpers
+│   ├── charts/              Category breakdown and ring, 12-month trend, small 12-month lines, money flow, calendar, month bars, net worth (SVG, no chart library)
+│   ├── utils/               Formatting, carry forward, recurring dates, periods, export, error messages, DOM and motion helpers
 │   └── pages/               One script per page
 ├── supabase/
 │   ├── schema.sql           Full schema: tables, RLS policies, monthly_totals view

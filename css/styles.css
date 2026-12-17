@@ -56,8 +56,10 @@
   --tip-soft: #BDB8CE;
   --tip-rule: rgba(241, 240, 246, 0.18);
   --mark-bg: rgba(232, 197, 71, 0.5);
-  --warn: #A86A12;
+  --warn: #9A6010;
   --choice-bg: #FBFAFE;
+  --surface-raised: #FFFFFF;     /* menus and popovers that sit over a card */
+  --rule-raised: var(--rule);
   --cat-lift: 0%;                /* how much white to mix into category colours */
 
   color-scheme: light;
@@ -101,6 +103,8 @@
   --mark-bg: #5A4A14;
   --choice-bg: #221F33;
   --cat-lift: 28%;
+  --surface-raised: #272339;
+  --rule-raised: #3D3856;
 
   --warn: #F2C46D;
 
@@ -857,9 +861,9 @@ body[data-auth="pending"] .account {
   min-width: 15rem;
   max-width: min(20rem, calc(100vw - 2rem));
   padding: 0.35rem;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--rule-raised);
   border-radius: 14px;
-  background: var(--surface);
+  background: var(--surface-raised);
   box-shadow: 0 14px 34px -14px rgba(var(--shadow-rgb), 0.35);
   animation: menu-in 140ms ease-out;
 }
@@ -5141,7 +5145,7 @@ html[data-lang-loading] body {
 .cal-day.lv0 { --cal-bg: var(--paper); border-color: var(--rule); }
 .cal-day.lv1 { --cal-bg: color-mix(in oklab, var(--lavender) 20%, var(--surface)); }
 .cal-day.lv2 { --cal-bg: color-mix(in oklab, var(--lavender) 42%, var(--surface)); }
-.cal-day.lv3 { --cal-bg: color-mix(in oklab, var(--lavender) 68%, var(--surface)); --cal-ink: var(--on-accent); }
+.cal-day.lv3 { --cal-bg: color-mix(in oklab, var(--lavender) 86%, var(--surface)); --cal-ink: var(--on-accent); }
 .cal-day.lv4 { --cal-bg: var(--lavender-dark); --cal-ink: var(--on-accent); }
 
 .cal-day.is-future {
@@ -5187,6 +5191,11 @@ html[data-lang-loading] body {
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   opacity: 0.9;
+}
+
+.cal-day.lv3 .cal-amt,
+.cal-day.lv4 .cal-amt {
+  opacity: 1;
 }
 
 .cal-blank {
@@ -5742,9 +5751,9 @@ html[data-lang-loading] body {
   z-index: 40;
   min-width: 13.5rem;
   padding: 0.35rem;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--rule-raised);
   border-radius: 14px;
-  background: var(--surface);
+  background: var(--surface-raised);
   box-shadow: 0 14px 34px -14px rgba(var(--shadow-rgb), 0.4);
   animation: menu-up 140ms ease-out;
 }
@@ -6105,6 +6114,9 @@ html[data-lang-loading] body {
 .balance-card {
   --card-ink: #FFFFFF;
   --card-soft: #E7E2F6;
+  --chip-bg: rgba(20, 14, 54, 0.2);
+  --chip-hover: rgba(20, 14, 54, 0.3);
+  --chip-active: rgba(20, 14, 54, 0.36);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -6119,6 +6131,9 @@ html[data-lang-loading] body {
 }
 
 :root[data-theme="dark"] .balance-card {
+  --chip-bg: rgba(255, 255, 255, 0.1);
+  --chip-hover: rgba(255, 255, 255, 0.16);
+  --chip-active: rgba(255, 255, 255, 0.15);
   background: #3B2F78;
   box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.9);
 }
@@ -6288,7 +6303,7 @@ html[data-lang-loading] body {
   padding: 0.55rem 0.85rem;
   border: 1px solid transparent;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--chip-bg);
   color: var(--card-ink);
   font: inherit;
   text-align: left;
@@ -6297,7 +6312,7 @@ html[data-lang-loading] body {
 }
 
 .acct-chip:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--chip-hover);
 }
 
 .acct-chip:focus-visible {
@@ -6307,7 +6322,7 @@ html[data-lang-loading] body {
 
 .acct-chip.is-active {
   border-color: #E8C547;
-  background: rgba(255, 255, 255, 0.24);
+  background: var(--chip-active);
 }
 
 .acct-chip-name {
@@ -7315,5 +7330,170 @@ html[data-lang-loading] body {
 @media (max-width: 640px) {
   .up-day {
     grid-template-columns: 4rem minmax(0, 1fr);
+  }
+}
+
+/* ==========================================================================
+   Polish (v3.3): motion, and a few fixes for long Hindi and Gujarati words.
+   Every animation here is off when the device asks for less motion (the
+   rule near the dialogs turns all of them off).
+   ========================================================================== */
+
+/* Dialogs rise into place; on a phone the sheet slides up from the bottom. */
+.sheet[open] {
+  animation: sheet-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sheet[open]::backdrop {
+  animation: backdrop-in 200ms ease-out;
+}
+
+@keyframes sheet-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+}
+
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+}
+
+@keyframes backdrop-in {
+  from { opacity: 0; }
+}
+
+@media (max-width: 640px) {
+  .sheet[open] {
+    animation: sheet-up 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+/* The dashboard's one bigger moment: the radar on the balance card makes a
+   sweep as the page opens, then rests. */
+.balance-sweep {
+  transform-origin: 130px 130px;
+  animation: radar-sweep 1.4s cubic-bezier(0.25, 0.6, 0.3, 1) both;
+}
+
+@keyframes radar-sweep {
+  from { transform: rotate(-360deg); }
+}
+
+/* Where the money went: each part of the ring grows from its start. */
+.breakdown-arc {
+  animation: arc-grow 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes arc-grow {
+  from { stroke-dasharray: 0 302; }
+}
+
+/* The small 12-month lines draw in, then their end dot appears. */
+.spark-line {
+  stroke-dasharray: 1;
+  animation: spark-draw 900ms cubic-bezier(0.3, 0.6, 0.2, 1) both;
+}
+
+.spark-dot {
+  animation: dot-in 200ms ease-out 650ms both;
+}
+
+@keyframes spark-draw {
+  from { stroke-dashoffset: 1; }
+}
+
+@keyframes dot-in {
+  from { opacity: 0; }
+}
+
+/* A press you can feel. */
+.btn {
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, transform 80ms ease;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* The entry just added or changed glows once in the list. */
+.txn-row.is-new,
+.is-new > .txn-row {
+  animation: row-glow 1.6s ease-out;
+}
+
+@keyframes row-glow {
+  0%, 30% { background-color: var(--lavender-tint); }
+}
+
+/* Long words: on a phone, names in the next 30 days wrap instead of being
+   cut short, and "about" sits over its amount. */
+@media (max-width: 640px) {
+  .up-name,
+  .up-where {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .up-amount {
+    display: grid;
+    justify-items: end;
+    text-align: right;
+  }
+
+  /* Member since across the top, the two counts under it. */
+  .profile-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .profile-stats > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* On a narrow phone a recurring payment's amount and its next date share a
+   line when they fit, and the date moves under the amount when they don't. */
+@media (max-width: 640px) {
+  .rule-side {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.1rem 0.75rem;
+    white-space: normal;
+  }
+}
+
+/* A row of buttons (Download CSV, Download JSON) wraps when the words are
+   long; a field with its button keeps them side by side. */
+.settings-inline:not(:has(input)) {
+  flex-wrap: wrap;
+}
+
+/* Next 30 days on a small phone: the amount goes under the name, so names
+   and "Tomorrow" keep whole words, and a total keeps its sign. */
+.up-total dd {
+  white-space: nowrap;
+}
+
+.up-totals {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 420px) {
+  .up-day {
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+  }
+
+  .up-entry {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.2rem;
+  }
+
+  .up-amount {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-items: baseline;
+    gap: 0.35rem;
+    text-align: left;
   }
 }
