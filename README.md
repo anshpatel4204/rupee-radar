@@ -4,7 +4,7 @@ Track every rupee: where it comes from and where it goes.
 
 A personal budget tracker built with plain HTML, CSS and JavaScript (ES modules), [Supabase](https://supabase.com) for auth and the database, and GitHub Pages for hosting. No build step.
 
-## Status: v3 in progress (redesign)
+## Status: v3 in progress (redesign, v3.3 next)
 
 | Step | Scope | Status |
 |---|---|---|
@@ -19,7 +19,10 @@ A personal budget tracker built with plain HTML, CSS and JavaScript (ES modules)
 | v2.1 | Accounts (cash, bank, wallet, savings, credit card), transfers and split payments | ✅ Built |
 | v2.2 | Recurring payments, income and transfers | ✅ Built |
 | v2.3 | Insights: any period compared with the one before, money flow, what changed, category close-up, calendar and days, net worth | ✅ Built |
-| v3 | Redesign: sidebar and phone tab bar (step 1 ✅), dashboard and privacy mode, every other page and avatar photos, polish | 🚧 Step 1 of 4 |
+| v3.0 | Redesign, step 1: sidebar on wide screens, tab bar with a + on phones, version at the end of Profile | ✅ Built |
+| v3.1 | Redesign, step 2: the dashboard (balance card with accounts and the month's pace, Due soon tickets, stat cards, ring) and privacy mode | ✅ Built |
+| v3.2 | Redesign, step 3: every other page in the new style (lavender hero cards, groups as cards, tickets on Recurring) and a profile photo | ✅ Built |
+| v3.3 | Polish | 🚧 Next |
 
 Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 
@@ -30,10 +33,13 @@ Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 - Pages behind sign-in redirect to `login.html`
 - Add, edit and delete transactions: money out, money in or a transfer; amount, category, date, account, payment mode, note
 - Monthly view with previous / next month and a shareable `?month=2026-12` URL
+- **Dashboard:** the balance on a card with each account's balance (tap one to see its entries), how much of the month's income is spent against how much of the month has gone, and **Due soon** as tickets (what's due now, with Add and Skip, then the next 30 days). Money in, money out and left over each with last month's figure and a small 12-month line, and where the money went as a ring
+- **Privacy mode:** the eye button hides every amount on every page (₹••••) until you show them again. It stays on this device only, and exports keep the real amounts
+- **Profile photo:** add, change or remove one on the Profile page. It's cut to a square and shrunk to 256 × 256 in your browser before it's uploaded (which also drops the place and camera details a phone photo carries), and only you can see it
 - Carry forward: each month opens with what was left at the end of the month before
 - **Accounts:** cash, bank accounts, wallets, savings & investments and credit cards, each with its own balance. Every entry belongs to an account, picked in the form (it follows the payment mode: cash → Cash, a card account → card). Moving money between your own accounts (an ATM withdrawal, paying a card bill) is a transfer: it isn't counted as money in or out. Filter the list by account or show only transfers
 - **Split payment:** one purchase paid two to five ways (₹200 cash + ₹300 UPI), or money received two ways. Each part goes to its own account; the list shows one row with its parts
-- **Recurring payments and income:** rent, salary, subscriptions, SIPs. Set one up once: amount (or "changes each time"), category, account, every N days / weeks / months / years from a date (or the last day of the month), until a date, after N times or for ever. Each one is either **asked about first** (a "Due now" card on the dashboard to add it, change this time's amount or skip it) or **added automatically** on its date, by the server every hour and when the app opens. Pause and resume, edit or delete (entries already added stay)
+- **Recurring payments and income:** rent, salary, subscriptions, SIPs. Set one up once: amount (or "changes each time"), category, account, every N days / weeks / months / years from a date (or the last day of the month), until a date, after N times or for ever. Each one is either **asked about first** (a ticket in the dashboard's Due soon card to add it, change this time's amount or skip it) or **added automatically** on its date, by the server every hour and when the app opens. Pause and resume, edit or delete (entries already added stay)
 - **Next 30 days** on the Recurring page, day by day, and the **expected balance** by the end of the month on the dashboard
 - **Insights** page: pick a month, 3 months, a year or your own dates. See money in, money out, money saved and your savings rate, each compared with the period before (like for like while the period is still going on), and:
   - **Money flow:** where the money came from and where it went, in one picture
@@ -83,8 +89,8 @@ rupee-radar/
 │   ├── i18n.js              t() and friends: translations, plurals, built-in category names
 │   ├── i18n/                hi.js and gu.js dictionaries (English is the key)
 │   ├── version.js           The version shown at the end of Profile (the deploy stamps the build)
-│   ├── services/            Database calls (accounts, categories, transactions, recurring, settings, profile)
-│   ├── ui/                  Shared pieces of the page (account menu, tab bar More menu, language switch, account icons, starting balances, recurring form, Due now card)
+│   ├── services/            Database calls (accounts, categories, transactions, recurring, settings, profile, profile photo)
+│   ├── ui/                  Shared pieces of the page (account menu, tab bar More menu, privacy button, language switch, account icons, starting balances, recurring form, Due now card)
 │   ├── charts/              Category breakdown, 12-month trend, money flow, calendar, month bars, net worth (SVG, no chart library)
 │   ├── utils/               Formatting, carry forward, recurring dates, periods, export, error messages, DOM helpers
 │   └── pages/               One script per page
@@ -110,7 +116,7 @@ rupee-radar/
 4. Open **SQL Editor → New query**, paste [`supabase/schema.sql`](supabase/schema.sql) and click **Run**.
 5. Run [`supabase/seed.sql`](supabase/seed.sql) the same way to add the default categories.
 
-**Already set up with an earlier version?** Don't rerun `schema.sql`. Run the files in [`supabase/migrations/`](supabase/migrations/) that are newer than your setup, in order. Coming from v1.0, that's `v1.1_user_settings.sql`, `v1.2_categories.sql`, `v1.4_search.sql`, `v1.5_more_categories.sql`, `v1.6_more_income_categories.sql`, `v2.0_profile.sql`, `v2.1_accounts.sql`, `v2.1_split_payments.sql`, then `v2.2_recurring.sql`.
+**Already set up with an earlier version?** Don't rerun `schema.sql`. Run the files in [`supabase/migrations/`](supabase/migrations/) that are newer than your setup, in order. Coming from v1.0, that's `v1.1_user_settings.sql`, `v1.2_categories.sql`, `v1.4_search.sql`, `v1.5_more_categories.sql`, `v1.6_more_income_categories.sql`, `v2.0_profile.sql`, `v2.1_accounts.sql`, `v2.1_split_payments.sql`, `v2.2_recurring.sql`, then `v3.2_avatars.sql`.
 
 `v2.2_recurring.sql` (and `schema.sql`) also turns on **Supabase Cron** (the `pg_cron` extension) and schedules the job `rupee-radar-recurring`, which adds automatic recurring entries at 7 minutes past every hour. You can see it under **Integrations → Cron**. Where Cron isn't available the file says so and carries on; automatic entries are then added when the app opens.
 
@@ -185,10 +191,11 @@ It lists missing translations, mismatched `{placeholders}`, unused entries and J
 - `save_entries()` (split payments) is `security invoker` too: every part goes through the same row checks as any entry, a split can only replace your own entries, and it saves all parts or none.
 - `recurring_rules` has the same per-user RLS, and its insert/update policies check the category and both accounts the same way as entries do. `handle_due()` (add or skip a due date) and `post_due_recurring()` (add every due automatic entry) are `security invoker`: called from the app they only see your own rules. Each date is added at most once: a unique index on (rule, date) and a row lock on the rule stop a double add from two devices or the hourly job.
 - The hourly Cron job runs `post_due_recurring()` as the database owner, so it covers every user. It takes no arguments, writes each entry with its rule's owner, account and category (all checked when the rule was saved), and works out "today" in each user's own time zone. `anon` can't call it.
+- **Profile photos** are in a private `avatars` bucket (512 KB at most, WebP or JPEG only). Storage policies let each signed-in person read, add, replace and delete only the files in their own folder (`<user id>/…`); nobody else can, signed in or not. A photo is shown through a signed link that lasts a week, never a public one. `profiles.avatar_path` can only point into your own folder (a check constraint). Deleting your account deletes the photo first, since the database can't remove stored files.
 - CSV exports neutralise spreadsheet formulas: a note starting with `=`, `+`, `-` or `@` gets a leading `'`, so opening the file can't run it (CSV injection).
 - The `anon` role has no access to the tables. Everything needs a signed-in user.
 - User text (notes, category names) is rendered with `textContent`, never `innerHTML`, so it can't inject HTML or scripts.
-- Each page sets a Content Security Policy that only allows scripts from this site and `cdn.jsdelivr.net`, and network calls only to Supabase.
+- Each page sets a Content Security Policy that only allows scripts from this site and `cdn.jsdelivr.net`, network calls only to Supabase, and images only from this site and Supabase (the signed photo links).
 - The forgot-password page shows the same message whether or not the email has an account, so it can't be used to find registered emails.
 - Amounts are stored as integer paise (`bigint`), so there are no floating-point rounding errors.
 

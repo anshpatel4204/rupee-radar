@@ -4,7 +4,7 @@
 // Indian (₹1,23,456.00) or international (₹123,456.00) grouping, their date
 // format, and their time zone for "today". Exports always stay ISO.
 
-import { getPrefs } from '../prefs.js?v=__ASSET_VERSION__';
+import { getPrefs, amountsHidden } from '../prefs.js?v=__ASSET_VERSION__';
 import { t } from '../i18n.js?v=__ASSET_VERSION__';
 
 const MAX_PAISE = 100_000_000_000; // ₹100 crore, matches the database check
@@ -35,13 +35,20 @@ export function dateLocale() {
 
 const MONEY = { style: 'currency', currency: 'INR', minimumFractionDigits: 2, maximumFractionDigits: 2 };
 
+// Privacy mode (js/prefs.js): every amount is the same four dots, so not
+// even its length gives the size away. Exports use their own formatting
+// and are never hidden.
+const HIDDEN = '₹••••';
+
 export function formatPaise(paise) {
+  if (amountsHidden()) return HIDDEN;
   return memo('number', numberLocale(), MONEY).format((paise || 0) / 100);
 }
 
 // "+₹40,000.00" for income, "−₹420.00" for expense
 export function formatSigned(paise, type) {
   const sign = type === 'income' ? '+' : '−';
+  if (amountsHidden()) return sign + HIDDEN;
   return sign + memo('number', numberLocale(), MONEY).format(Math.abs(paise) / 100);
 }
 
@@ -52,6 +59,7 @@ export function formatCount(n) {
 
 // Chart axis labels: ₹50K, ₹1.5L, ₹2Cr (Indian) or ₹150K, ₹20M (international)
 export function formatCompactPaise(paise) {
+  if (amountsHidden()) return '₹••';
   return `₹${memo('number', numberLocale(), { notation: 'compact', maximumFractionDigits: 1 }).format(Math.round(paise / 100))}`;
 }
 

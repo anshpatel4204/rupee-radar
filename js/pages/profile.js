@@ -42,6 +42,7 @@ import { el, $, setBusy, setFormError, showToast, isValidEmail } from '../utils/
 import { friendlyDbError } from '../utils/errors.js?v=__ASSET_VERSION__';
 import { t, tp, tParts, categoryName, onLanguageChange } from '../i18n.js?v=__ASSET_VERSION__';
 import { APP_VERSION, BUILD, IS_DEPLOYED, REPO_URL } from '../version.js?v=__ASSET_VERSION__';
+import { avatarUrl, cachedAvatarUrl, squarePhoto, uploadAvatar, removeAvatarFiles, removeAllAvatarFiles, forgetAvatar } from '../services/avatar.js?v=__ASSET_VERSION__';
 
 const state = {
   user: null,
@@ -58,6 +59,14 @@ const ui = {
   account: $('#account'),
   appVersion: $('#app-version'),
   heroAvatar: $('#profile-avatar'),
+  avatarFile: $('#avatar-file'),
+  avatarPickText: $('#avatar-pick-text'),
+  avatarRemove: $('#avatar-remove'),
+  photoDialog: $('#photo-dialog'),
+  photoForm: $('#photo-form'),
+  photoPreview: $('#photo-preview'),
+  photoError: $('#photo-error'),
+  savePhoto: $('#save-photo'),
   heroName: $('#profile-name'),
   heroEmail: $('#profile-email'),
   statSince: $('#stat-since'),
@@ -115,6 +124,7 @@ if (session) start(session);
 
 async function start(session) {
   state.user = session.user;
+  state.photo = cachedAvatarUrl(state.user.id);
   const profilePromise = getProfile();
   state.menu = mountAccountMenu(ui.account, state.user, { profile: profilePromise.catch(() => null), current: 'profile' });
   document.body.dataset.auth = 'ready';
@@ -125,6 +135,7 @@ async function start(session) {
   renderPendingEmail();
 
   wireName();
+  wirePhoto();
   wirePreferences();
   renderPreferences();
   wireEmail();
@@ -158,6 +169,12 @@ async function start(session) {
 
   ui.nameInput.value = displayNameOf(state.profile, state.user);
   renderIdentity();
+  avatarUrl(state.user.id, state.profile?.avatar_path || null)
+    .then((url) => {
+      state.photo = url;
+      renderIdentity();
+    })
+    .catch((error) => console.warn(error));
   renderStats();
   renderOpening();
   renderDefaults();
@@ -214,8 +231,11 @@ function renderVersion() {
 
 function renderIdentity() {
   const name = currentName();
-  ui.heroAvatar.replaceWith((ui.heroAvatar = avatar(name, state.user.email, state.user.id, 'xl')));
+  ui.heroAvatar.replaceWith((ui.heroAvatar = avatar(name, state.user.email, state.user.id, 'xl', state.photo)));
   ui.heroAvatar.id = 'profile-avatar';
+  const hasPhoto = Boolean(state.profile?.avatar_path);
+  ui.avatarPickText.textContent = hasPhoto ? t('Change photo') : t('Add photo');
+  ui.avatarRemove.hidden = !hasPhoto;
   ui.heroName.textContent = name || t('Add your name');
   ui.heroName.classList.toggle('is-placeholder', !name);
   ui.heroEmail.textContent = state.user.email;
@@ -252,6 +272,101 @@ function openSheet(dialog, { errorBox, busyButtons = [], focus } = {}) {
   busyButtons.forEach((b) => setBusy(b, false));
   dialog.showModal();
   focus?.focus();
+}
+
+// ---------------------------------------------------------------------------
+// Photo (v3.2): picked here, shrunk to a 256 × 256 square in the browser,
+// checked in a preview, then uploaded to the user's own folder.
+// ---------------------------------------------------------------------------
+
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+
+function wirePhoto() {
+  wireSheet(ui.photoDialog);
+  let pending = null;
+  let previewUrl = null;
+
+  ui.avatarFile.addEventListener('change', async () => {
+    const file = ui.avatarFile.files[0];
+    ui.avatarFile.value = '';
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
+      showToast(t('Pick a JPEG, PNG or WebP photo.'));
+      return;
+    }
+    if (file.size > MAX_PHOTO_BYTES) {
+      showToast(t('That photo is over 10 MB. Pick a smaller one.'));
+      return;
+    }
+    try {
+      pending = await squarePhoto(file);
+    } catch {
+      // Not an image the browser can read (a broken or unusual file).
+      showToast(t('That photo couldn’t be opened. Try another one.'));
+      return;
+    }
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = URL.createObjectURL(pending);
+    ui.photoPreview.src = previewUrl;
+    openSheet(ui.photoDialog, { errorBox: ui.photoError, busyButtons: [ui.savePhoto], focus: ui.savePhoto });
+  });
+
+  ui.photoDialog.addEventListener('close', () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = null;
+    pending = null;
+    ui.photoPreview.removeAttribute('src');
+  });
+
+  ui.photoForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!pending) return;
+    setFormError(ui.photoError, '');
+    setBusy(ui.savePhoto, true, t('Saving…'));
+    const old = state.profile?.avatar_path || null;
+    try {
+      const path = await uploadAvatar(state.user.id, pending);
+      try {
+        state.profile = await saveChanges({ avatar_path: path });
+      } catch (error) {
+        await removeAvatarFiles([path]);
+        throw error;
+      }
+      await removeAvatarFiles([old]);
+      state.photo = await avatarUrl(state.user.id, path);
+    } catch (error) {
+      console.error(error);
+      setBusy(ui.savePhoto, false);
+      setFormError(ui.photoError, t('Couldn’t save the photo. {reason}', { reason: friendlyDbError(error) }));
+      return;
+    }
+    ui.photoDialog.close();
+    renderIdentity();
+    state.menu.setPhoto(state.photo);
+    showToast(t('Photo saved'));
+  });
+
+  ui.avatarRemove.addEventListener('click', async () => {
+    const old = state.profile?.avatar_path;
+    if (!old) return;
+    ui.avatarRemove.disabled = true;
+    try {
+      state.profile = await saveChanges({ avatar_path: null });
+    } catch (error) {
+      console.error(error);
+      ui.avatarRemove.disabled = false;
+      showToast(t('Couldn’t remove the photo. {reason}', { reason: friendlyDbError(error) }));
+      return;
+    }
+    await removeAvatarFiles([old]);
+    forgetAvatar(state.user.id);
+    state.photo = null;
+    ui.avatarRemove.disabled = false;
+    renderIdentity();
+    state.menu.setPhoto(null);
+    ui.avatarFile.focus();
+    showToast(t('Photo removed'));
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -747,6 +862,7 @@ function wireDeleteAccount() {
     }
     setBusy(confirm, true, t('Deleting…'));
     try {
+      await removeAllAvatarFiles(state.user.id); // the photo goes first: the database can't remove files
       await deleteMyAccount();
     } catch (error) {
       console.error(error);

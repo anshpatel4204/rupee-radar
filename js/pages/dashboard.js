@@ -4,9 +4,9 @@ import { getProfile } from '../services/profile.js?v=__ASSET_VERSION__';
 import { onPrefsChange } from '../prefs.js?v=__ASSET_VERSION__';
 import { listCategories, sortCategories } from '../services/categories.js?v=__ASSET_VERSION__';
 import { getSettings } from '../services/settings.js?v=__ASSET_VERSION__';
-import { listAccounts, openingTotal, accountName, isCard, isSavings } from '../services/accounts.js?v=__ASSET_VERSION__';
+import { listAccounts, listAccountMonthly, balancesAt, openingTotal, accountName, isCard, isSavings } from '../services/accounts.js?v=__ASSET_VERSION__';
 import { listRules, postDueRecurring } from '../services/recurring.js?v=__ASSET_VERSION__';
-import { renderDueList } from '../ui/due-list.js?v=__ASSET_VERSION__';
+import { renderDueList, dueRules, ticketStub } from '../ui/due-list.js?v=__ASSET_VERSION__';
 import { openRuleDialog } from '../ui/recurring-dialog.js?v=__ASSET_VERSION__';
 import { plannedEntries, plannedChange } from '../utils/recurring.js?v=__ASSET_VERSION__';
 import { REPEAT_ICON } from '../ui/account-icons.js?v=__ASSET_VERSION__';
@@ -43,6 +43,7 @@ import { carryForward } from '../utils/balance.js?v=__ASSET_VERSION__';
 import { transactionsToCsv, transactionsToJson, downloadFile } from '../utils/export.js?v=__ASSET_VERSION__';
 import { expenseByCategory, renderBreakdown } from '../charts/breakdown.js?v=__ASSET_VERSION__';
 import { renderTrend, renderTrendTable, rupeesCompact } from '../charts/trend.js?v=__ASSET_VERSION__';
+import { renderSpark } from '../charts/spark.js?v=__ASSET_VERSION__';
 import { el, $, setBusy, setFormError, showToast } from '../utils/dom.js?v=__ASSET_VERSION__';
 import { friendlyDbError as dbError } from '../utils/errors.js?v=__ASSET_VERSION__';
 import { t, tp, tParts, categoryName, currentLanguage, onLanguageChange } from '../i18n.js?v=__ASSET_VERSION__';
@@ -80,6 +81,7 @@ const state = {
   monthlyTotals: [], // [{ month, income_paise, expense_paise }] for carry forward
   settings: null, // { start_month } or null (no tracking start month set yet)
   accounts: [],
+  accountMonthly: [], // each account's change per month, for the balances on the card
   profile: null, // name and defaults for new transactions, or null
   userId: null,
   editing: null, // transaction being edited, or null when adding
@@ -105,6 +107,19 @@ const ui = {
   totalOut: $('#total-out'),
   meterFill: $('#meter-fill'),
   meterCaption: $('#meter-caption'),
+  meterToday: $('#meter-today'),
+  paceDay: $('#pace-day'),
+  paceNote: $('#pace-note'),
+  acctChips: $('#acct-chips'),
+  totalLeft: $('#total-left'),
+  statInSub: $('#stat-in-sub'),
+  statOutSub: $('#stat-out-sub'),
+  statLeftSub: $('#stat-left-sub'),
+  sparkIn: $('#spark-in'),
+  sparkOut: $('#spark-out'),
+  sparkLeft: $('#spark-left'),
+  soonList: $('#soon-list'),
+  soonFoot: $('#soon-foot'),
   carryItem: $('#carry-item'),
   carryLabel: $('#carry-label'),
   carryAmount: $('#carry-amount'),
@@ -200,6 +215,7 @@ async function start(session) {
   });
   ui.accountFilter.addEventListener('change', () => {
     state.accountFilter = ui.accountFilter.value;
+    renderAccountChips(state.tracked);
     renderLedger();
   });
 
@@ -277,13 +293,18 @@ async function start(session) {
 }
 
 // Ask-first recurring payments whose date has come.
+// "Due soon": what's due now (ask-first dates that have come, with Add and
+// Skip), then what's coming in the next 30 days, as tickets. Always about
+// today, whichever month is shown.
+const SOON_DAYS = 30;
 function renderDue() {
   if (!state.categories.length && !state.rules.length) return;
-  renderDueList(ui.dueSlot, {
+  const today = todayISO();
+  const due = renderDueList(ui.dueSlot, {
     rules: state.rules,
     accounts: state.accounts,
     categories: state.categories,
-    link: true,
+    variant: 'tickets',
     onToast: showToast,
     onHandled: async () => {
       state.rules = await listRules().catch(() => state.rules);
@@ -291,6 +312,51 @@ function renderDue() {
       await refreshAfterChange();
     },
   });
+
+  // Ask-first dates already due are above; the rest of the next 30 days here.
+  const dueNow = new Set(dueRules(state.rules, today).map((r) => r.id));
+  const coming = plannedEntries(state.rules, shiftDay(today, SOON_DAYS), 200)
+    .filter((e) => e.date > today || (!e.rule.auto_add && !dueNow.has(e.rule.id) && e.date === today));
+  const room = due >= 3 ? 1 : 3;
+  ui.soonList.replaceChildren(...coming.slice(0, room).map((entry) => soonTicket(entry, today)));
+
+  const more = coming.length - Math.min(room, coming.length);
+  if (more > 0) {
+    ui.soonFoot.replaceChildren(el('a', {
+      className: 'btn-text',
+      href: 'recurring.html#upcoming',
+      text: tp(more, '{count} more in the next 30 days', '{count} more in the next 30 days', { count: formatCount(more) }),
+    }));
+  } else if (!due && !coming.length) {
+    ui.soonFoot.replaceChildren(state.rules.length
+      ? el('p', { className: 'soon-empty', text: t('Nothing due in the next 30 days.') })
+      : el('div', { className: 'soon-empty' },
+          el('p', { text: t('Rent, salary, subscriptions, SIPs: set them up once and they show here before they’re due.') }),
+          el('a', { className: 'btn btn-ghost btn-small', href: 'recurring.html', text: t('Add recurring') }),
+        ));
+  } else {
+    ui.soonFoot.replaceChildren();
+  }
+}
+
+// A date to come: the day on the stub, then the name, amount and whether
+// it adds itself or asks first.
+function soonTicket({ rule, date }, today) {
+  const days = Math.round((Date.parse(date) - Date.parse(today)) / 86_400_000);
+  const when = days === 0 ? t('Today') : days === 1 ? t('Tomorrow') : tp(days, 'In {count} day', 'In {count} days', { count: formatCount(days) });
+  const base = rule.type === 'transfer' ? formatPaise(rule.amount_paise) : formatSigned(rule.amount_paise, rule.type);
+  const amount = rule.amount_varies ? t('about {amount}', { amount: base }) : base;
+  const how = rule.auto_add ? t('Added for you') : t('Asks you first');
+  return el('li', { className: `ticket is-${rule.type}` },
+    ticketStub(date),
+    el('div', { className: 'ticket-body' },
+      el('div', { className: 'ticket-top' },
+        el('span', { className: 'ticket-name', text: rule.name }),
+        el('span', { className: 'ticket-amount', text: amount }),
+      ),
+      el('p', { className: 'ticket-meta' }, el('span', { text: when }), el('span', { text: how })),
+    ),
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -422,13 +488,19 @@ async function loadMonth() {
   ui.insights.classList.add('is-loading'); // keep the old charts, dimmed, until new data arrives
 
   try {
-    const [transactions, monthlyTotals] = await Promise.all([
+    const [transactions, monthlyTotals, accountMonthly] = await Promise.all([
       listTransactions(monthRange(state.month)),
       listMonthlyTotals(),
+      // Only for the account balances on the card: without them the card just leaves them out.
+      listAccountMonthly().catch((error) => {
+        console.warn(error);
+        return null;
+      }),
     ]);
     if (token !== state.loadToken) return; // a newer month was requested
     state.transactions = transactions;
     state.monthlyTotals = monthlyTotals;
+    state.accountMonthly = accountMonthly;
     state.loaded = true;
     renderSummary();
     renderInsights();
@@ -476,6 +548,7 @@ function renderSummary() {
   ui.balance.textContent = formatPaise(shown);
   ui.balance.classList.toggle('is-negative', shown < 0);
   ui.balanceCaption.textContent = balanceCaption(carry.tracked);
+  state.tracked = carry.tracked;
 
   ui.carryItem.hidden = !carry.tracked;
   ui.carryLabel.textContent = carry.isStartMonth
@@ -484,11 +557,16 @@ function renderSummary() {
   ui.carryAmount.textContent = formatPaise(carry.broughtForward);
   ui.carryAmount.classList.toggle('is-negative', carry.broughtForward < 0);
 
-  ui.totalIn.textContent = formatPaise(income);
-  ui.totalOut.textContent = formatPaise(expense);
   renderOpeningNote();
   renderExpected(shown, carry.tracked);
+  renderPace(income, expense);
+  renderAccountChips(carry.tracked);
+  renderStats(income, expense);
+}
 
+// How much of the month's income has gone, and, for the month we're in,
+// how much of the month has: the white mark on the bar is today.
+function renderPace(income, expense) {
   let ratio = 0;
   let caption;
   if (income === 0 && expense === 0) {
@@ -506,6 +584,94 @@ function renderSummary() {
   ui.meterFill.style.width = `${(ratio * 100).toFixed(1)}%`;
   ui.meterFill.classList.toggle('is-over', expense > income);
   ui.meterCaption.textContent = caption;
+
+  const isCurrent = state.month === currentMonthKey();
+  ui.paceDay.hidden = !isCurrent;
+  ui.meterToday.hidden = !isCurrent;
+  ui.paceNote.hidden = true;
+  if (!isCurrent) return;
+  const day = Number(todayISO().slice(8, 10));
+  const days = Number(shiftDay(monthRange(state.month).to, -1).slice(8, 10));
+  const gone = day / days;
+  ui.paceDay.textContent = t('Day {day} of {days}', { day: formatCount(day), days: formatCount(days) });
+  ui.meterToday.style.left = `${(gone * 100).toFixed(1)}%`;
+  if (income > 0 && expense > 0 && expense <= income) {
+    const ahead = ratio - gone;
+    ui.paceNote.textContent = ahead < -0.05
+      ? t('You’re spending slower than the month is passing.')
+      : ahead > 0.05
+        ? t('You’re spending faster than the month is passing.')
+        : t('You’re spending about as fast as the month is passing.');
+    ui.paceNote.hidden = false;
+  }
+}
+
+// Each open account's balance at the end of the month, on the card. A tap
+// shows that account's entries in the list below (tap again for all).
+function renderAccountChips(tracked) {
+  const open = state.accounts.filter((a) => !a.archived);
+  if (!tracked || !open.length || !state.accountMonthly) {
+    ui.acctChips.hidden = true;
+    ui.acctChips.replaceChildren();
+    return;
+  }
+  const balances = balancesAt(state.month, state.accounts, state.accountMonthly, state.settings?.start_month || null);
+  ui.acctChips.replaceChildren(...open.map((account) => {
+    const balance = balances.get(account.id) || 0;
+    const card = isCard(account);
+    const owed = card ? -balance : 0;
+    const name = accountName(account);
+    const active = state.accountFilter === account.id;
+    const amount = card ? formatPaise(Math.abs(balance)) : formatPaise(balance);
+    const note = card ? (owed > 0 ? t('owed') : owed < 0 ? t('in credit') : t('nothing owed')) : null;
+    return el('li', {},
+      el('button', {
+        type: 'button',
+        className: `acct-chip${active ? ' is-active' : ''}${!card && balance < 0 ? ' is-negative' : ''}`,
+        'aria-pressed': String(active),
+        'aria-label': t('{name}: {amount}. Show its entries', { name, amount: note ? `${amount} ${note}` : amount }),
+        onclick: () => showAccountEntries(account.id),
+      },
+        el('span', { className: 'acct-chip-name', text: name }),
+        el('span', { className: 'acct-chip-amount' }, amount, note ? el('span', { className: 'acct-chip-note', text: ` ${note}` }) : null),
+      ),
+    );
+  }));
+  ui.acctChips.hidden = false;
+}
+
+function showAccountEntries(accountId) {
+  state.accountFilter = state.accountFilter === accountId ? 'all' : accountId;
+  ui.accountFilter.value = state.accountFilter;
+  renderAccountChips(true);
+  renderLedger();
+  if (state.accountFilter !== 'all') {
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById('ledger').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  }
+}
+
+// Money in, money out and what was left over, each with last month's
+// figure and a small line of the 12 months up to this one.
+function renderStats(income, expense) {
+  const left = income - expense;
+  ui.totalIn.textContent = formatPaise(income);
+  ui.totalOut.textContent = formatPaise(expense);
+  ui.totalLeft.textContent = formatPaise(left);
+  ui.totalLeft.classList.toggle('is-negative', left < 0);
+
+  const months = trendMonths();
+  const before = months[months.length - 2];
+  const beforeName = formatMonthName(before.key);
+  ui.statInSub.textContent = t('{month}: {amount}', { month: beforeName, amount: formatPaise(before.income) });
+  ui.statOutSub.textContent = t('{month}: {amount}', { month: beforeName, amount: formatPaise(before.expense) });
+  if (left < 0) ui.statLeftSub.textContent = t('More went out than came in');
+  else if (income > 0) ui.statLeftSub.textContent = t('{percent}% of money in kept', { percent: Math.round((left / income) * 100) });
+  else ui.statLeftSub.textContent = '';
+
+  renderSpark(ui.sparkIn, months.map((m) => m.income), 'in');
+  renderSpark(ui.sparkOut, months.map((m) => m.expense), 'out');
+  renderSpark(ui.sparkLeft, months.map((m) => m.income - m.expense), 'left');
 }
 
 function balanceCaption(tracked) {
@@ -601,6 +767,7 @@ function renderInsights() {
     emptyText: t('No money out in {month} yet. Once you add some, you’ll see which categories it went to.', { month: monthName }),
     onPick: showCategoryTransactions,
     onToggle: setBreakdownExpanded,
+    ring: true,
   });
 
   const months = trendMonths();
@@ -1168,6 +1335,7 @@ function clearFilters() {
   ui.typeFilter.querySelector('input[value="all"]').checked = true;
   renderCategoryFilter();
   renderAccountFilter();
+  renderAccountChips(state.tracked);
   renderLedger();
 }
 

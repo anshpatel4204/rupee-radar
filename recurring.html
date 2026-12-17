@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co; img-src 'self' data:; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co; img-src 'self' data: blob: https://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title data-i18n>Recurring · Rupee Radar</title>
   <link rel="icon" href="assets/logo.svg?v=__ASSET_VERSION__" type="image/svg+xml">
@@ -29,6 +29,11 @@
       <a href="recurring.html" aria-current="page"><svg class="nav-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg><span data-i18n>Recurring</span></a>
       <a href="categories.html"><svg class="nav-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span data-i18n>Categories</span></a>
     </nav>
+    <button type="button" class="privacy-btn" id="privacy-btn" aria-label="Hide amounts" data-i18n-attr="aria-label">
+      <svg class="eye-open" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+      <svg class="eye-closed" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6A17.4 17.4 0 0 0 2 12s3.6 7 10 7a9.8 9.8 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+      <span class="privacy-label" data-i18n>Hide amounts</span>
+    </button>
     <div class="account" id="account"></div>
   </header>
 
@@ -62,7 +67,13 @@
       <p class="rec-next" id="rec-next"></p>
     </section>
 
-    <div id="rec-due-slot"></div>
+    <section class="soon-card rec-due" id="rec-due" aria-labelledby="rec-due-title" hidden>
+      <div class="soon-head">
+        <h2 id="rec-due-title"><span data-i18n>Due now</span><span class="due-count" id="rec-due-count"></span></h2>
+      </div>
+      <p class="due-hint" data-i18n>These ask before they’re added. Change the amount if this time is different, or skip it.</p>
+      <div id="rec-due-slot"></div>
+    </section>
 
     <section class="panel upcoming" id="upcoming" aria-labelledby="upcoming-title" tabindex="-1" hidden>
       <header class="panel-head">

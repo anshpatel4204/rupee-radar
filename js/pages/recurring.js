@@ -58,6 +58,8 @@ const ui = {
   movedItem: $('#rec-moved-item'),
   next: $('#rec-next'),
   dueSlot: $('#rec-due-slot'),
+  due: $('#rec-due'),
+  dueCount: $('#rec-due-count'),
   upcoming: $('#upcoming'),
   upcomingSub: $('#upcoming-sub'),
   upIn: $('#up-in'),
@@ -154,13 +156,16 @@ function openDialog(rule, prefill = {}) {
 function render() {
   if (!state.loaded) return;
   renderHero();
-  renderDueList(ui.dueSlot, {
+  const due = renderDueList(ui.dueSlot, {
     rules: state.rules,
     accounts: state.accounts,
     categories: state.categories,
+    variant: 'tickets',
     onToast: showToast,
     onHandled: reload,
   });
+  ui.due.hidden = !due;
+  ui.dueCount.textContent = due ? formatCount(due) : '';
   renderUpcoming();
   if (!state.rules.length) {
     ui.lists.replaceChildren(renderEmpty());
