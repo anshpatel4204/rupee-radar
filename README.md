@@ -4,7 +4,7 @@ Track every rupee: where it comes from and where it goes.
 
 A personal budget tracker built with plain HTML, CSS and JavaScript (ES modules), [Supabase](https://supabase.com) for auth and the database, and GitHub Pages for hosting. No build step.
 
-## Status: v3 complete (redesign), v4 next
+## Status: v3.4 (instalment plans), v4 next
 
 | Step | Scope | Status |
 |---|---|---|
@@ -23,6 +23,7 @@ A personal budget tracker built with plain HTML, CSS and JavaScript (ES modules)
 | v3.1 | Redesign, step 2: the dashboard (balance card with accounts and the month's pace, Due soon tickets, stat cards, ring) and privacy mode | ✅ Built |
 | v3.2 | Redesign, step 3: every other page in the new style (lavender hero cards, groups as cards, tickets on Recurring) and a profile photo | ✅ Built |
 | v3.3 | Redesign, step 4: polish. Dark theme checked page by page, motion (off when your device asks for less), Hindi and Gujarati checked down to a 320px phone | ✅ Built |
+| v3.4 | Instalment plans (an EMI that ends when its total is paid; pay more one month and it ends sooner), Pay extra, and the version number on Profile and the sign-in page | ✅ Built |
 
 Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 
@@ -40,6 +41,7 @@ Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 - **Accounts:** cash, bank accounts, wallets, savings & investments and credit cards, each with its own balance. Every entry belongs to an account, picked in the form (it follows the payment mode: cash → Cash, a card account → card). Moving money between your own accounts (an ATM withdrawal, paying a card bill) is a transfer: it isn't counted as money in or out. Filter the list by account or show only transfers
 - **Split payment:** one purchase paid two to five ways (₹200 cash + ₹300 UPI), or money received two ways. Each part goes to its own account; the list shows one row with its parts
 - **Recurring payments and income:** rent, salary, subscriptions, SIPs. Set one up once: amount (or "changes each time"), category, account, every N days / weeks / months / years from a date (or the last day of the month), until a date, after N times or for ever. Each one is either **asked about first** (a ticket in the dashboard's Due soon card to add it, change this time's amount or skip it) or **added automatically** on its date, by the server every hour and when the app opens. Pause and resume, edit or delete (entries already added stay)
+- **Instalment plans (EMIs):** a recurring payment can end **when a total is paid** instead of on a date or after a number of times. Set ₹5,000 × 6 instalments and the total is ₹30,000. The money decides, not the count: pay ₹10,000 one month and the plan needs one instalment fewer, so it closes in the 5th month; pay less and it runs longer. The last instalment asks for only what's left (also when it's added automatically), and once nothing is left the plan closes and moves to **Finished**. Each plan shows a progress bar (paid, instalments left, when it ends), says how a payment changes the end date, and has **Pay extra** for a payment on top of its instalments. "Paid before" covers a loan you started before the app. Editing or deleting one of its entries works out what's left again, and opens a paid-off plan if money is owed again. Works for money in too (a friend paying you back in parts)
 - **Next 30 days** on the Recurring page, day by day, and the **expected balance** by the end of the month on the dashboard
 - **Insights** page: pick a month, 3 months, a year or your own dates. See money in, money out, money saved and your savings rate, each compared with the period before (like for like while the period is still going on), and:
   - **Money flow:** where the money came from and where it went, in one picture
@@ -92,7 +94,7 @@ rupee-radar/
 │   ├── i18n/                hi.js and gu.js dictionaries (English is the key)
 │   ├── version.js           The version shown at the end of Profile (the deploy stamps the build)
 │   ├── services/            Database calls (accounts, categories, transactions, recurring, settings, profile, profile photo)
-│   ├── ui/                  Shared pieces of the page (account menu, tab bar More menu, privacy button, language switch, account icons, starting balances, recurring form, Due now card)
+│   ├── ui/                  Shared pieces of the page (account menu, tab bar More menu, privacy button, language switch, account icons, starting balances, recurring form, Pay extra, Due now card)
 │   ├── charts/              Category breakdown and ring, 12-month trend, small 12-month lines, money flow, calendar, month bars, net worth (SVG, no chart library)
 │   ├── utils/               Formatting, carry forward, recurring dates, periods, export, error messages, DOM and motion helpers
 │   └── pages/               One script per page
@@ -118,7 +120,7 @@ rupee-radar/
 4. Open **SQL Editor → New query**, paste [`supabase/schema.sql`](supabase/schema.sql) and click **Run**.
 5. Run [`supabase/seed.sql`](supabase/seed.sql) the same way to add the default categories.
 
-**Already set up with an earlier version?** Don't rerun `schema.sql`. Run the files in [`supabase/migrations/`](supabase/migrations/) that are newer than your setup, in order. Coming from v1.0, that's `v1.1_user_settings.sql`, `v1.2_categories.sql`, `v1.4_search.sql`, `v1.5_more_categories.sql`, `v1.6_more_income_categories.sql`, `v2.0_profile.sql`, `v2.1_accounts.sql`, `v2.1_split_payments.sql`, `v2.2_recurring.sql`, then `v3.2_avatars.sql`.
+**Already set up with an earlier version?** Don't rerun `schema.sql`. Run the files in [`supabase/migrations/`](supabase/migrations/) that are newer than your setup, in order. Coming from v1.0, that's `v1.1_user_settings.sql`, `v1.2_categories.sql`, `v1.4_search.sql`, `v1.5_more_categories.sql`, `v1.6_more_income_categories.sql`, `v2.0_profile.sql`, `v2.1_accounts.sql`, `v2.1_split_payments.sql`, `v2.2_recurring.sql`, `v3.2_avatars.sql`, then `v3.4_instalments.sql`.
 
 `v2.2_recurring.sql` (and `schema.sql`) also turns on **Supabase Cron** (the `pg_cron` extension) and schedules the job `rupee-radar-recurring`, which adds automatic recurring entries at 7 minutes past every hour. You can see it under **Integrations → Cron**. Where Cron isn't available the file says so and carries on; automatic entries are then added when the app opens.
 
@@ -192,6 +194,7 @@ It lists missing translations, mismatched `{placeholders}`, unused entries and J
 - `set_starting_balances()` and `remove_account()` are `security invoker`: they only touch your own accounts, and fail as a whole if any part does.
 - `save_entries()` (split payments) is `security invoker` too: every part goes through the same row checks as any entry, a split can only replace your own entries, and it saves all parts or none.
 - `recurring_rules` has the same per-user RLS, and its insert/update policies check the category and both accounts the same way as entries do. `handle_due()` (add or skip a due date) and `post_due_recurring()` (add every due automatic entry) are `security invoker`: called from the app they only see your own rules. Each date is added at most once: a unique index on (rule, date) and a row lock on the rule stop a double add from two devices or the hourly job.
+- Instalment plans: `paid_paise` on a rule is worked out by the database (a trigger on the rule, and one on transactions when an entry of a plan is added, changed or deleted), so it can't be set by hand, and it counts only the rule owner's own entries. `handle_due()` and `pay_extra()` refuse more than what's left and a paid-off plan; `post_due_recurring()` adds only what's left and stops.
 - The hourly Cron job runs `post_due_recurring()` as the database owner, so it covers every user. It takes no arguments, writes each entry with its rule's owner, account and category (all checked when the rule was saved), and works out "today" in each user's own time zone. `anon` can't call it.
 - **Profile photos** are in a private `avatars` bucket (512 KB at most, WebP or JPEG only). Storage policies let each signed-in person read, add, replace and delete only the files in their own folder (`<user id>/…`); nobody else can, signed in or not. A photo is shown through a signed link that lasts a week, never a public one. `profiles.avatar_path` can only point into your own folder (a check constraint). Deleting your account deletes the photo first, since the database can't remove stored files.
 - CSV exports neutralise spreadsheet formulas: a note starting with `=`, `+`, `-` or `@` gets a leading `'`, so opening the file can't run it (CSV injection).

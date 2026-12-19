@@ -5982,11 +5982,6 @@ html[data-lang-loading] body {
   font-variant-numeric: tabular-nums;
 }
 
-.app-version-build a {
-  color: inherit;
-  text-underline-offset: 0.2em;
-}
-
 .app-version-link {
   flex: none;
   color: var(--lavender-dark);
@@ -7495,5 +7490,193 @@ html[data-lang-loading] body {
     align-items: baseline;
     gap: 0.35rem;
     text-align: left;
+  }
+}
+
+/* ---------- Version on the sign-in page (v3.4) ---------- */
+
+.auth-version {
+  margin: 1.25rem 0 0;
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   Instalment plans (v3.4): a recurring payment that ends when a total is
+   paid. A bar under its row, a way to pay extra, and the plan's fields in
+   the form.
+   ========================================================================== */
+
+/* Under the row: the bar, what's paid and left, and "Pay extra". Indented
+   to line up with the name, past the icon. */
+.plan-strip {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0 0.6rem 0.85rem calc(0.6rem + 2.5rem + 0.95rem);
+}
+
+.plan-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--lavender-tint);
+  overflow: hidden;
+}
+
+.plan-fill {
+  display: block;
+  width: calc(var(--share, 0) * 100%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--lavender);
+  transition: width 500ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.plan-strip.is-done .plan-fill {
+  background: var(--income);
+}
+
+.plan-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.plan-text {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-extra {
+  min-height: 44px;
+  font-size: var(--step--1);
+}
+
+/* On a due ticket: what's left to pay */
+.ticket-left,
+.due-left {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The form: instalments, total and what was paid before, side by side
+   where there's room, with what it comes to under them. */
+.plan-fields {
+  display: grid;
+  grid-template-columns: minmax(5.5rem, 0.6fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.plan-fields[hidden] {
+  display: none;
+}
+
+.plan-fields .field {
+  margin: 0;
+}
+
+.plan-fields input[type="number"] {
+  width: 100%;
+}
+
+.plan-preview {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  background: var(--lavender-tint);
+  font-size: var(--step--1);
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+/* Narrow: instalments and the total on one row, what was paid before
+   under them, so an amount like 30000.00 shows in full. */
+@media (max-width: 520px) {
+  .plan-fields {
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+  }
+
+  .plan-f-already {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Pay extra */
+.sheet-small {
+  width: min(440px, calc(100vw - 2rem));
+}
+
+.extra-plan {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+}
+
+.extra-all {
+  justify-self: start;
+  min-height: 44px;
+  font-size: var(--step--1);
+}
+
+.extra-effect {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  background: var(--lavender-tint);
+  font-size: var(--step--1);
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.extra-effect:empty {
+  display: none;
+}
+
+.extra-effect.is-warning {
+  background: color-mix(in oklab, var(--warn) 14%, var(--surface));
+  color: var(--ink);
+}
+
+/* Money out / Money in / Transfer on a 320px phone: the three share the
+   width instead of pushing the form wider than the screen. */
+.segmented-fill label {
+  min-width: 0;
+}
+
+@media (max-width: 360px) {
+  .segmented-fill span {
+    padding-inline: 0.5rem;
+    font-size: var(--step--1);
+  }
+}
+
+/* A form's footer never pushes the sheet wider than a small phone: its
+   buttons wrap. Editing a recurring payment has the most (Delete, Pause,
+   Cancel, Save changes), so on a phone Delete and Pause get a row of their
+   own above Cancel and Save. */
+.sheet-foot {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 420px) {
+  #rule-dialog .sheet-foot .spacer {
+    flex-basis: 100%;
+    height: 0;
+  }
+
+  #rule-dialog .sheet-foot .spacer + .btn {
+    margin-inline-start: auto;
+  }
+
+  /* Adding one: no Delete or Pause, so no row for them. */
+  #rule-dialog .sheet-foot .btn[hidden] + .btn[hidden] + .spacer {
+    flex-basis: 0;
   }
 }

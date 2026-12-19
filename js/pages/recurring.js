@@ -10,7 +10,18 @@ import { REPEAT_ICON, TRANSFER_ICON } from '../ui/account-icons.js?v=__ASSET_VER
 import { el, $, showToast } from '../utils/dom.js?v=__ASSET_VERSION__';
 import { friendlyDbError } from '../utils/errors.js?v=__ASSET_VERSION__';
 import { formatPaise, formatDate, formatCount, todayISO, shiftDay, dateLocale } from '../utils/format.js?v=__ASSET_VERSION__';
-import { scheduleText, isEnded, monthlyAmount, plannedEntries } from '../utils/recurring.js?v=__ASSET_VERSION__';
+import {
+  scheduleText,
+  isEnded,
+  monthlyAmount,
+  plannedEntries,
+  isPlan,
+  isPaidOff,
+  nextAmount,
+  planOutlook,
+  planSummary,
+} from '../utils/recurring.js?v=__ASSET_VERSION__';
+import { openExtraDialog } from '../ui/extra-dialog.js?v=__ASSET_VERSION__';
 import { onPrefsChange } from '../prefs.js?v=__ASSET_VERSION__';
 import { t, tp, categoryName, compareText, onLanguageChange } from '../i18n.js?v=__ASSET_VERSION__';
 
@@ -21,7 +32,7 @@ const GROUPS = [
   { key: 'income', title: 'Money in', test: (r) => r.type === 'income' && !r.paused && !isEnded(r) },
   { key: 'transfer', title: 'Transfers', test: (r) => r.type === 'transfer' && !r.paused && !isEnded(r) },
   { key: 'paused', title: 'Paused', test: (r) => r.paused && !isEnded(r) },
-  { key: 'ended', title: 'Ended', test: (r) => isEnded(r) },
+  { key: 'ended', title: 'Finished', test: (r) => isEnded(r) },
 ];
 
 // Ideas to start from when there are none yet.
@@ -191,7 +202,7 @@ function renderHero() {
   const soonest = [...active].sort((a, b) => a.next_due.localeCompare(b.next_due))[0];
   ui.next.textContent = t('Next: {name}, {amount} on {date}', {
     name: soonest.name,
-    amount: formatPaise(soonest.amount_paise),
+    amount: formatPaise(nextAmount(soonest)),
     date: formatDate(soonest.next_due, { sameYearShort: true }),
   });
 }
@@ -210,7 +221,7 @@ function renderUpcoming() {
   const entries = plannedEntries(active, shiftDay(today, UPCOMING_DAYS))
     .filter(({ rule, date }) => date > today || rule.auto_add);
 
-  const sum = (type) => entries.filter((e) => e.rule.type === type).reduce((total, e) => total + Number(e.rule.amount_paise), 0);
+  const sum = (type) => entries.filter((e) => e.rule.type === type).reduce((total, e) => total + e.amount, 0);
   const incoming = sum('income');
   const outgoing = sum('expense');
   ui.upInItem.hidden = !incoming;
@@ -264,14 +275,14 @@ function renderUpcomingDay(day, today) {
       el('span', { className: 'up-dmonth', text: new Intl.DateTimeFormat(locale, { month: 'short' }).format(date) }),
       el('span', { className: 'up-dweek', text: dayLabel }),
     ),
-    el('ul', { className: 'up-entries' }, day.entries.map(({ rule }) => el('li', {}, renderUpcomingEntry(rule, day.date)))),
+    el('ul', { className: 'up-entries' }, day.entries.map(({ rule, amount }) => el('li', {}, renderUpcomingEntry(rule, day.date, amount)))),
   );
 }
 
-function renderUpcomingEntry(rule, date) {
+function renderUpcomingEntry(rule, date, paise) {
   const { where } = metaParts(rule);
   const sign = rule.type === 'income' ? '+' : rule.type === 'expense' ? '−' : '';
-  const amount = `${sign}${formatPaise(rule.amount_paise)}`;
+  const amount = `${sign}${formatPaise(paise)}`;
   const shownAmount = rule.amount_varies ? t('about {amount}', { amount }) : amount;
   return el('button', {
     type: 'button',
@@ -319,7 +330,7 @@ function renderGroup(group) {
     el('h2', { className: 'cat-group-title', id: headingId },
       t(group.title), ' ', el('span', { className: 'cat-group-count', text: formatCount(items.length) }),
     ),
-    el('ul', { className: 'acct-list' }, items.map((rule) => el('li', {}, renderRow(rule)))),
+    el('ul', { className: 'acct-list' }, items.map((rule) => el('li', { className: isPlan(rule) ? 'is-plan' : null }, renderRow(rule), isPlan(rule) ? renderPlan(rule) : null))),
   );
 }
 
@@ -347,6 +358,7 @@ function metaParts(rule) {
 }
 
 function statusText(rule) {
+  if (isPaidOff(rule)) return t('Paid off');
   if (isEnded(rule)) return t('Ended');
   if (rule.paused) return t('Paused');
   const today = todayISO();
@@ -360,7 +372,8 @@ function renderRow(rule) {
   const sign = rule.type === 'income' ? '+' : rule.type === 'expense' ? '−' : '';
   const amount = `${sign}${formatPaise(rule.amount_paise)}`;
   const due = !rule.paused && !isEnded(rule) && !rule.auto_add && rule.next_due <= todayISO();
-  const label = [rule.name, rule.amount_varies ? t('about {amount}', { amount }) : amount, schedule, where, how, status].join(', ');
+  const label = [rule.name, rule.amount_varies ? t('about {amount}', { amount }) : amount, schedule, where, how, status, isPlan(rule) ? planSummary(rule) : null]
+    .filter(Boolean).join(', ');
 
   return el('button', {
     type: 'button',
@@ -383,6 +396,43 @@ function renderRow(rule) {
         amount,
       ),
       el('span', { className: `rule-status${due ? ' is-due' : ''}`, text: status }),
+    ),
+  );
+}
+
+// Under an instalment plan's row: how much is paid, what's left and when
+// it ends, and a way to pay extra.
+function renderPlan(rule) {
+  const o = planOutlook(rule);
+  const share = o.total ? Math.min(o.paid / o.total, 1) : 0;
+  const done = isPaidOff(rule);
+  const bar = el('div', {
+    className: 'plan-bar',
+    role: 'progressbar',
+    'aria-label': t('Paid so far'),
+    'aria-valuemin': '0',
+    'aria-valuemax': String(o.total),
+    'aria-valuenow': String(Math.min(o.paid, o.total)),
+    'aria-valuetext': planSummary(rule),
+  }, el('span', { className: 'plan-fill' }));
+  bar.firstChild.style.setProperty('--share', String(share));
+  return el('div', { className: `plan-strip${done ? ' is-done' : ''}` },
+    bar,
+    el('div', { className: 'plan-line' },
+      el('p', { className: 'plan-text', text: planSummary(rule) }),
+      done ? null : el('button', {
+        type: 'button',
+        className: 'btn-text plan-extra',
+        text: t('Pay extra'),
+        'aria-label': t('Pay extra towards “{name}”', { name: rule.name }),
+        onclick: () => openExtraDialog({
+          rule,
+          onPaid: async (message) => {
+            showToast(message);
+            await reload();
+          },
+        }),
+      }),
     ),
   );
 }

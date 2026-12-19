@@ -8,7 +8,7 @@ import { listAccounts, listAccountMonthly, balancesAt, openingTotal, accountName
 import { listRules, postDueRecurring } from '../services/recurring.js?v=__ASSET_VERSION__';
 import { renderDueList, dueRules, ticketStub } from '../ui/due-list.js?v=__ASSET_VERSION__';
 import { openRuleDialog } from '../ui/recurring-dialog.js?v=__ASSET_VERSION__';
-import { plannedEntries, plannedChange } from '../utils/recurring.js?v=__ASSET_VERSION__';
+import { plannedEntries, plannedChange, isPlan } from '../utils/recurring.js?v=__ASSET_VERSION__';
 import { REPEAT_ICON } from '../ui/account-icons.js?v=__ASSET_VERSION__';
 import { openStartingBalances } from '../ui/starting-balances.js?v=__ASSET_VERSION__';
 import {
@@ -342,10 +342,10 @@ function renderDue() {
 
 // A date to come: the day on the stub, then the name, amount and whether
 // it adds itself or asks first.
-function soonTicket({ rule, date }, today) {
+function soonTicket({ rule, date, amount: paise }, today) {
   const days = Math.round((Date.parse(date) - Date.parse(today)) / 86_400_000);
   const when = days === 0 ? t('Today') : days === 1 ? t('Tomorrow') : tp(days, 'In {count} day', 'In {count} days', { count: formatCount(days) });
-  const base = rule.type === 'transfer' ? formatPaise(rule.amount_paise) : formatSigned(rule.amount_paise, rule.type);
+  const base = rule.type === 'transfer' ? formatPaise(paise) : formatSigned(paise, rule.type);
   const amount = rule.amount_varies ? t('about {amount}', { amount: base }) : base;
   const how = rule.auto_add ? t('Added for you') : t('Asks you first');
   return el('li', { className: `ticket is-${rule.type}` },
@@ -1241,6 +1241,12 @@ function clearSearch({ focus = false } = {}) {
 
 // After a change, show fresh results for the current search too.
 async function refreshAfterChange() {
+  // A plan's paid amount follows its entries: an entry changed or deleted
+  // here can change what's left, or open a paid-off plan again.
+  if (state.rules.some(isPlan)) {
+    state.rules = await listRules().catch(() => state.rules);
+    renderDue();
+  }
   await loadMonth();
   if (isSearching()) await runSearch(state.search.query);
 }

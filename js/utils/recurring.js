@@ -2,8 +2,8 @@
 // Dates are calendar dates ("2026-12-14"), worked out exactly like
 // recurring_next() in the database, so the app and the server agree.
 
-import { t, currentLanguage, compareText } from '../i18n.js?v=__ASSET_VERSION__';
-import { formatCount, dateLocale } from './format.js?v=__ASSET_VERSION__';
+import { t, tp, currentLanguage, compareText } from '../i18n.js?v=__ASSET_VERSION__';
+import { formatCount, formatPaise, formatDate, dateLocale } from './format.js?v=__ASSET_VERSION__';
 
 const pad = (n) => String(n).padStart(2, '0');
 const parts = (iso) => iso.split('-').map(Number);
@@ -49,39 +49,129 @@ export function nextAfter(rule, after) {
   }
 }
 
-// Has the rule run its course (past its end date, or done its number of
-// times)?
+// ---------------------------------------------------------------------------
+// Instalment plans: a rule with a total ends once that much is paid (an EMI
+// of ₹5,000 until ₹30,000 is paid). The money decides, not the count: pay
+// more one month and fewer instalments are left. The database adds up the
+// plan's entries into paid_paise; already_paid_paise is what was paid
+// before the app.
+// ---------------------------------------------------------------------------
+
+export const isPlan = (rule) => rule.total_paise !== null && rule.total_paise !== undefined;
+export const planPaid = (rule) => Number(rule.already_paid_paise || 0) + Number(rule.paid_paise || 0);
+export const planLeft = (rule) => (isPlan(rule) ? Math.max(Number(rule.total_paise) - planPaid(rule), 0) : null);
+export const isPaidOff = (rule) => isPlan(rule) && planLeft(rule) === 0;
+
+// What the next entry asks for: the rule's amount, or, at the end of a
+// plan, what's left.
+export function nextAmount(rule) {
+  const amount = Number(rule.amount_paise);
+  return isPlan(rule) ? Math.min(amount, planLeft(rule)) : amount;
+}
+
+// A plan from its next date (or `from`): how much is left, in how many
+// instalments, the last one's amount and the date it comes.
+export function planOutlook(rule, from = rule.next_due) {
+  const step = Number(rule.amount_paise);
+  const left = planLeft(rule);
+  const count = left > 0 ? Math.ceil(left / step) : 0;
+  let end = null;
+  if (count) {
+    end = from;
+    for (let i = 1; i < count; i += 1) end = nextAfter(rule, end);
+  }
+  return {
+    total: Number(rule.total_paise),
+    paid: planPaid(rule),
+    left,
+    count,
+    last: count ? left - step * (count - 1) : 0,
+    end,
+  };
+}
+
+// What changes when `paise` is paid towards a plan: an instalment on its
+// date (`scheduled`, so the next date moves on), a skip (paise 0,
+// scheduled), or a payment on top (not scheduled). The message to show,
+// or null when the plan just goes on as planned.
+export function planNotice(rule, paise, { scheduled = true } = {}) {
+  if (!isPlan(rule)) return null;
+  const before = planOutlook(rule);
+  const paid = { ...rule, paid_paise: Number(rule.paid_paise || 0) + paise };
+  const after = planOutlook(paid, scheduled ? nextAfter(rule, rule.next_due) : rule.next_due);
+  const name = rule.name;
+  if (!after.left) return t('“{name}” is paid off. The plan is closed.', { name });
+  if (after.end === before.end) return null;
+  const date = formatDate(after.end, { sameYearShort: true, weekday: false });
+  const was = formatDate(before.end, { sameYearShort: true, weekday: false });
+  if (after.end < before.end) {
+    const fewer = before.count - (scheduled ? 1 : 0) - after.count;
+    return tp(fewer,
+      '{count} instalment fewer: “{name}” now ends on {date}, not {was}.',
+      '{count} instalments fewer: “{name}” now ends on {date}, not {was}.',
+      { count: formatCount(fewer), name, date, was });
+  }
+  if (!paise) return t('“{name}” skipped: the plan now ends on {date}, not {was}.', { name, date, was });
+  const more = after.count - (before.count - 1);
+  return tp(more,
+    '{count} more instalment: “{name}” now ends on {date}, not {was}.',
+    '{count} more instalments: “{name}” now ends on {date}, not {was}.',
+    { count: formatCount(more), name, date, was });
+}
+
+// "₹15,000 of ₹30,000 paid · 3 left · ends on 20 May": a plan in a line.
+export function planSummary(rule) {
+  const o = planOutlook(rule);
+  if (!o.left) return t('Paid off: {total}', { total: formatPaise(o.total) });
+  return [
+    t('{paid} of {total} paid', { paid: formatPaise(o.paid), total: formatPaise(o.total) }),
+    tp(o.count, '{count} instalment left', '{count} instalments left', { count: formatCount(o.count) }),
+    t('ends on {date}', { date: formatDate(o.end, { sameYearShort: true, weekday: false }) }),
+  ].join(' · ');
+}
+
+// Has the rule run its course (past its end date, done its number of
+// times, or, for a plan, paid off)?
 export function isEnded(rule) {
   return Boolean(
     (rule.end_date && rule.next_due > rule.end_date) ||
-    (rule.max_count && rule.times_done >= rule.max_count),
+    (rule.max_count && rule.times_done >= rule.max_count) ||
+    isPaidOff(rule),
   );
 }
 
-// The rule's dates from its next due date up to `until` (inclusive), at
-// most `limit` of them, stopping at its end.
-export function datesUntil(rule, until, limit = 60) {
-  const dates = [];
-  if (rule.paused || isEnded(rule)) return dates;
+// The rule's entries from its next due date up to `until` (inclusive), at
+// most `limit` of them, stopping at its end: [{ date, amount }]. A plan's
+// last one is what's left, and there are none after it.
+export function entriesUntil(rule, until, limit = 60) {
+  const list = [];
+  if (rule.paused || isEnded(rule)) return list;
+  const amount = Number(rule.amount_paise);
+  let left = planLeft(rule);
   let date = rule.next_due;
   let done = rule.times_done;
-  while (date <= until && dates.length < limit) {
+  while (date <= until && list.length < limit) {
     if (rule.end_date && date > rule.end_date) break;
     if (rule.max_count && done >= rule.max_count) break;
-    dates.push(date);
+    if (left !== null && left <= 0) break;
+    const step = left === null ? amount : Math.min(amount, left);
+    list.push({ date, amount: step });
+    if (left !== null) left -= step;
     done += 1;
     date = nextAfter(rule, date);
   }
-  return dates;
+  return list;
 }
 
-// Every date the rules still have, from each one's next due date up to
-// `until` (inclusive): [{ rule, date }], soonest first. Paused and ended
-// rules have none.
+export const datesUntil = (rule, until, limit = 60) => entriesUntil(rule, until, limit).map((e) => e.date);
+
+// Every entry the rules still have, from each one's next due date up to
+// `until` (inclusive): [{ rule, date, amount }], soonest first. Paused and
+// ended rules have none.
 export function plannedEntries(rules, until, limit = 60) {
   const list = [];
   for (const rule of rules) {
-    for (const date of datesUntil(rule, until, limit)) list.push({ rule, date });
+    for (const { date, amount } of entriesUntil(rule, until, limit)) list.push({ rule, date, amount });
   }
   return list.sort((a, b) => a.date.localeCompare(b.date) || compareText(a.rule.name, b.rule.name));
 }
@@ -90,9 +180,9 @@ export function plannedEntries(rules, until, limit = 60) {
 // Transfers move money between your own accounts, so they add nothing.
 export function plannedChange(entries) {
   let total = 0;
-  for (const { rule } of entries) {
-    if (rule.type === 'income') total += Number(rule.amount_paise);
-    else if (rule.type === 'expense') total -= Number(rule.amount_paise);
+  for (const { rule, amount } of entries) {
+    if (rule.type === 'income') total += Number(amount);
+    else if (rule.type === 'expense') total -= Number(amount);
   }
   return total;
 }

@@ -5,10 +5,10 @@
 import { t, tp, categoryName } from '../i18n.js?v=__ASSET_VERSION__';
 import { el } from '../utils/dom.js?v=__ASSET_VERSION__';
 import { friendlyDbError } from '../utils/errors.js?v=__ASSET_VERSION__';
-import { formatDate, formatCount, paiseToInput, parseRupeesToPaise, todayISO, dateLocale } from '../utils/format.js?v=__ASSET_VERSION__';
+import { formatDate, formatCount, formatPaise, paiseToInput, parseRupeesToPaise, todayISO, dateLocale } from '../utils/format.js?v=__ASSET_VERSION__';
 import { accountName } from '../services/accounts.js?v=__ASSET_VERSION__';
 import { handleDue } from '../services/recurring.js?v=__ASSET_VERSION__';
-import { datesUntil, isEnded } from '../utils/recurring.js?v=__ASSET_VERSION__';
+import { datesUntil, isEnded, isPlan, planLeft, nextAmount, planNotice } from '../utils/recurring.js?v=__ASSET_VERSION__';
 import { REPEAT_ICON, TRANSFER_ICON } from './account-icons.js?v=__ASSET_VERSION__';
 import { leave } from '../utils/motion.js?v=__ASSET_VERSION__';
 
@@ -79,6 +79,11 @@ function dueRow(rule, { today, accounts, categories, onHandled, onToast, variant
   const when = rule.next_due === today
     ? t('Due today')
     : t('Due since {date}', { date: formatDate(rule.next_due, { sameYearShort: true }) });
+  // A plan says what's left, rather than how many dates.
+  const left = planLeft(rule);
+  const progress = isPlan(rule)
+    ? t('{amount} left to pay', { amount: formatPaise(left) })
+    : more > 0 ? tp(more, '{count} more after this', '{count} more after this', { count: formatCount(more) }) : null;
 
   const icon = el('span', { className: `rule-icon${rule.type === 'transfer' ? ' is-transfer' : ''}`, 'aria-hidden': 'true' });
   icon.innerHTML = rule.type === 'transfer' ? TRANSFER_ICON : REPEAT_ICON;
@@ -89,7 +94,7 @@ function dueRow(rule, { today, accounts, categories, onHandled, onToast, variant
     id: inputId, type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: '0.00',
     'aria-label': t('Amount for {name}', { name: rule.name }),
   });
-  amount.value = paiseToInput(Number(rule.amount_paise));
+  amount.value = paiseToInput(nextAmount(rule));
   const add = el('button', { type: 'button', className: 'btn btn-primary btn-small due-add', text: t('Add') });
   const skip = el('button', { type: 'button', className: 'btn btn-ghost btn-small due-skip', text: t('Skip') });
   const error = el('p', { className: 'due-error', role: 'alert', hidden: true });
@@ -105,7 +110,7 @@ function dueRow(rule, { today, accounts, categories, onHandled, onToast, variant
           ),
           el('p', { className: 'ticket-meta' },
             el('span', { className: 'ticket-when', text: when }),
-            more > 0 ? el('span', { text: tp(more, '{count} more after this', '{count} more after this', { count: formatCount(more) }) }) : null,
+            progress ? el('span', { className: isPlan(rule) ? 'ticket-left' : null, text: progress }) : null,
             el('span', { text: where }),
           ),
           el('div', { className: 'ticket-actions' }, add, skip),
@@ -118,7 +123,7 @@ function dueRow(rule, { today, accounts, categories, onHandled, onToast, variant
           el('span', { className: 'due-name', text: rule.name }),
           el('span', { className: 'due-meta' },
             el('span', { className: 'due-when', text: when }),
-            more > 0 ? el('span', { className: 'due-more', text: tp(more, '{count} more after this', '{count} more after this', { count: formatCount(more) }) }) : null,
+            progress ? el('span', { className: isPlan(rule) ? 'due-left' : 'due-more', text: progress }) : null,
             el('span', { text: where }),
           ),
         ),
@@ -147,18 +152,28 @@ function dueRow(rule, { today, accounts, categories, onHandled, onToast, variant
         amount.focus();
         return;
       }
+      // Not more than what's left on a plan.
+      if (isPlan(rule) && paise > left) {
+        error.textContent = t('Only {amount} is left to pay. Enter {amount} or less.', { amount: formatPaise(left) });
+        error.hidden = false;
+        amount.value = paiseToInput(left);
+        amount.focus();
+        return;
+      }
     }
+    // Worked out before: the rule changes once this is handled.
+    const notice = planNotice(rule, action === 'add' ? paise : 0);
     busy(true);
     try {
       await handleDue(rule.id, rule.next_due, action, action === 'add' ? paise : null);
       await leave(row);
-      onToast?.(action === 'add'
+      onToast?.(notice || (action === 'add'
         ? t('“{name}” added for {date}', { name: rule.name, date: formatDate(rule.next_due, { sameYearShort: true }) })
-        : t('“{name}” skipped for {date}', { name: rule.name, date: formatDate(rule.next_due, { sameYearShort: true }) }));
+        : t('“{name}” skipped for {date}', { name: rule.name, date: formatDate(rule.next_due, { sameYearShort: true }) })));
       await onHandled?.({ rule, action, date: rule.next_due });
     } catch (err) {
       busy(false);
-      if (err?.code === '55000') {
+      if (err?.code === '55000' || (err?.code === '22023' && err?.hint === 'plan_left')) {
         // Another tab or device handled this date first.
         onToast?.(t('That one was already handled. Showing the latest.'));
         await onHandled?.({ rule, action: 'refresh', date: rule.next_due });

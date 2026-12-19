@@ -2,11 +2,21 @@ import { supabase } from '../supabaseClient.js?v=__ASSET_VERSION__';
 import { guestOnly, friendlyAuthError } from '../auth.js?v=__ASSET_VERSION__';
 import { initPasswordToggles } from '../utils/password-toggle.js?v=__ASSET_VERSION__';
 import { $, setBusy, setFormError, isValidEmail } from '../utils/dom.js?v=__ASSET_VERSION__';
-import { t } from '../i18n.js?v=__ASSET_VERSION__';
+import { t, onLanguageChange } from '../i18n.js?v=__ASSET_VERSION__';
 import { mountLanguageSwitch } from '../ui/language-switch.js?v=__ASSET_VERSION__';
+import { APP_VERSION, BUILD } from '../version.js?v=__ASSET_VERSION__';
 
 initPasswordToggles();
 mountLanguageSwitch($('#lang-switch'));
+
+// Which version this is, at the foot of the sign-in page.
+const version = $('#app-version');
+const showVersion = () => {
+  version.textContent = t('Version {version}', { version: APP_VERSION });
+  version.dataset.build = BUILD;
+};
+showVersion();
+onLanguageChange(showVersion);
 
 if (await guestOnly()) init();
 
