@@ -40,8 +40,8 @@ import { transactionsToCsv, transactionsToJson, downloadFile } from '../utils/ex
 import { initPasswordToggles } from '../utils/password-toggle.js?v=__ASSET_VERSION__';
 import { el, $, setBusy, setFormError, showToast, isValidEmail } from '../utils/dom.js?v=__ASSET_VERSION__';
 import { friendlyDbError } from '../utils/errors.js?v=__ASSET_VERSION__';
-import { t, tp, tParts, categoryName, onLanguageChange } from '../i18n.js?v=__ASSET_VERSION__';
-import { APP_VERSION, BUILD, IS_DEPLOYED, REPO_URL } from '../version.js?v=__ASSET_VERSION__';
+import { t, tp, categoryName, onLanguageChange } from '../i18n.js?v=__ASSET_VERSION__';
+import { APP_VERSION, BUILD } from '../version.js?v=__ASSET_VERSION__';
 import { avatarUrl, cachedAvatarUrl, squarePhoto, uploadAvatar, removeAvatarFiles, removeAllAvatarFiles, forgetAvatar } from '../services/avatar.js?v=__ASSET_VERSION__';
 
 const state = {
@@ -219,14 +219,11 @@ function currentName() {
   return displayNameOf(state.profile, state.user);
 }
 
-// The end of the page: which version this is, and its build (the commit).
+// The end of the page: which version this is. Just the number, like any
+// app; the build (the commit) rides along unseen, for support.
 function renderVersion() {
-  if (!IS_DEPLOYED) {
-    ui.appVersion.textContent = t('Version {version}, local copy', { version: APP_VERSION });
-    return;
-  }
-  const build = el('a', { href: `${REPO_URL}/commit/${BUILD}`, target: '_blank', rel: 'noopener', text: BUILD });
-  ui.appVersion.replaceChildren(...tParts('Version {version}, build {build}', { build }, { version: APP_VERSION }));
+  ui.appVersion.textContent = t('Version {version}', { version: APP_VERSION });
+  ui.appVersion.dataset.build = BUILD;
 }
 
 function renderIdentity() {

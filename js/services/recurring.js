@@ -3,13 +3,15 @@ import { supabase } from '../supabaseClient.js?v=__ASSET_VERSION__';
 
 const COLUMNS =
   'id, name, type, amount_paise, amount_varies, category_id, account_id, to_account_id, payment_mode, note, ' +
-  'every, unit, last_day, start_date, end_date, max_count, auto_add, paused, handled_through, times_done, next_due, created_at';
+  'every, unit, last_day, start_date, end_date, max_count, total_paise, already_paid_paise, paid_paise, ' +
+  'auto_add, paused, handled_through, times_done, next_due, created_at';
 
-// The fields a person sets; the rest (next_due, times_done...) the
-// database keeps.
+// The fields a person sets; the rest (next_due, times_done, paid_paise...)
+// the database keeps.
 const EDITABLE = [
   'name', 'type', 'amount_paise', 'amount_varies', 'category_id', 'account_id', 'to_account_id', 'payment_mode',
-  'note', 'every', 'unit', 'last_day', 'start_date', 'end_date', 'max_count', 'auto_add', 'paused',
+  'note', 'every', 'unit', 'last_day', 'start_date', 'end_date', 'max_count', 'total_paise', 'already_paid_paise',
+  'auto_add', 'paused',
 ];
 const pick = (data) => Object.fromEntries(EDITABLE.filter((k) => k in data).map((k) => [k, data[k]]));
 
@@ -46,6 +48,14 @@ export async function postDueRecurring() {
   const { data, error } = await supabase.rpc('post_due_recurring');
   if (error) throw error;
   return data || 0;
+}
+
+// An instalment plan: pay `amount` paise towards it on `date` (today if
+// not given), on top of its instalments. Returns the new entry's id.
+export async function payExtra(ruleId, amount, date = null) {
+  const { data, error } = await supabase.rpc('pay_extra', { p_rule: ruleId, p_amount: amount, p_date: date });
+  if (error) throw error;
+  return data || null;
 }
 
 // Ask-first rules: 'add' the entry due on `date` (with `amount` paise if

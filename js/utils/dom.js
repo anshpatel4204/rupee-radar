@@ -53,7 +53,8 @@ export function showToast(message) {
   toast.textContent = message;
   toast.classList.add('is-visible');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 3200);
+  // Longer messages stay a little longer (up to 8 seconds).
+  toastTimer = setTimeout(() => toast.classList.remove('is-visible'), Math.min(Math.max(3200, message.length * 60), 8000));
 }
 
 export function isValidEmail(value) {

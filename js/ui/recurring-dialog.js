@@ -8,6 +8,7 @@ import { friendlyDbError } from '../utils/errors.js?v=__ASSET_VERSION__';
 import {
   formatDate,
   formatCount,
+  formatPaise,
   paiseToInput,
   parseRupeesToPaise,
   todayISO,
@@ -15,7 +16,7 @@ import {
 } from '../utils/format.js?v=__ASSET_VERSION__';
 import { accountName, isCard, isSavings } from '../services/accounts.js?v=__ASSET_VERSION__';
 import { createRule, updateRule, deleteRule } from '../services/recurring.js?v=__ASSET_VERSION__';
-import { scheduleText, nextAfter, isLastDayOfMonth } from '../utils/recurring.js?v=__ASSET_VERSION__';
+import { scheduleText, nextAfter, isLastDayOfMonth, planOutlook } from '../utils/recurring.js?v=__ASSET_VERSION__';
 
 const CLOSE_ICON =
   '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -130,7 +131,7 @@ export function openRuleDialog({ rule = null, prefill = {}, accounts, categories
   const nextHint = el('p', { className: 'field-hint', id: 'rule-next-hint' });
   const preview = el('p', { className: 'rule-preview', 'aria-live': 'polite' });
 
-  const endsValue = values.end_date ? 'date' : values.max_count ? 'count' : 'never';
+  const endsValue = values.total_paise != null ? 'total' : values.end_date ? 'date' : values.max_count ? 'count' : 'never';
   const endRadio = (value, label) =>
     el('label', { className: 'rule-end-option' },
       el('input', { type: 'radio', name: 'rule-ends', value, checked: endsValue === value }),
@@ -140,13 +141,36 @@ export function openRuleDialog({ rule = null, prefill = {}, accounts, categories
   endDate.value = values.end_date || '';
   const endCount = el('input', { id: 'rule-end-count', type: 'number', min: 1, max: 1000, step: 1, inputmode: 'numeric', 'aria-label': t('Number of times') });
   endCount.value = values.max_count ? String(values.max_count) : '';
+
+  // An instalment plan: ends when a total is paid (₹5,000 × 6 = ₹30,000).
+  const planCount = el('input', { id: 'rule-plan-count', type: 'number', min: 1, max: 1000, step: 1, inputmode: 'numeric' });
+  const planTotal = el('input', { id: 'rule-plan-total', type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: '0.00' });
+  const planAlready = el('input', { id: 'rule-plan-already', type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: '0.00' });
+  if (values.total_paise != null) {
+    planTotal.value = paiseToInput(Number(values.total_paise));
+    if (Number(values.already_paid_paise)) planAlready.value = paiseToInput(Number(values.already_paid_paise));
+    if (values.amount_paise) planCount.value = String(Math.ceil(Number(values.total_paise) / Number(values.amount_paise)));
+  }
+  const planPreview = el('p', { className: 'plan-preview', id: 'rule-plan-preview', 'aria-live': 'polite' });
+  const money = (input) => el('div', { className: 'amount-input amount-input-sm' }, el('span', { 'aria-hidden': 'true', text: '₹' }), input);
+  const planFields = el('div', { className: 'plan-fields' },
+    el('div', { className: 'field plan-f-count' }, el('label', { for: 'rule-plan-count', text: t('Instalments') }), planCount),
+    el('div', { className: 'field plan-f-total' }, el('label', { for: 'rule-plan-total', text: t('Total to pay') }), money(planTotal)),
+    el('div', { className: 'field plan-f-already' },
+      el('label', { for: 'rule-plan-already' }, t('Paid before'), ' ', el('span', { className: 'optional', text: t('(optional)') })),
+      money(planAlready),
+    ),
+    planPreview,
+  );
   const endsField = el('fieldset', { className: 'rule-ends' },
     el('legend', { text: t('Ends') }),
     el('div', { className: 'rule-end-options' },
       endRadio('never', t('Never')),
       el('div', { className: 'rule-end-with' }, endRadio('date', t('On')), endDate),
       el('div', { className: 'rule-end-with' }, endRadio('count', t('After')), endCount, el('span', { className: 'rule-end-unit', text: t('times') })),
+      endRadio('total', t('When a total is paid')),
     ),
+    planFields,
   );
 
   const choice = (value, title, text) =>
@@ -362,7 +386,66 @@ export function openRuleDialog({ rule = null, prefill = {}, accounts, categories
     const ends = form.querySelector('input[name="rule-ends"]:checked').value;
     endDate.disabled = ends !== 'date';
     endCount.disabled = ends !== 'count';
+    planFields.hidden = ends !== 'total';
+    for (const input of [planCount, planTotal, planAlready]) input.disabled = ends !== 'total';
+    refreshPlan();
   }
+
+  // ---- Instalment plan: instalments × amount = total, and what that means
+  let totalTyped = values.total_paise != null && values.amount_paise
+    && Number(values.total_paise) % Number(values.amount_paise) !== 0;
+  function totalFromCount() {
+    const per = parseRupeesToPaise(amount.value);
+    const n = Number(planCount.value);
+    if (totalTyped || per === null || !Number.isInteger(n) || n < 1) return;
+    planTotal.value = paiseToInput(per * n);
+  }
+  function countFromTotal() {
+    const per = parseRupeesToPaise(amount.value);
+    const total = parseRupeesToPaise(planTotal.value);
+    if (per !== null && total !== null) planCount.value = String(Math.ceil(total / per));
+  }
+  // "4 instalments to go, the last ₹3,000, ending on 20 May 2027."
+  function refreshPlan() {
+    if (planFields.hidden) return;
+    const per = parseRupeesToPaise(amount.value);
+    const total = parseRupeesToPaise(planTotal.value);
+    const already = planAlready.value.trim() ? parseRupeesToPaise(planAlready.value) : 0;
+    const paid = Number(rule?.paid_paise || 0);
+    if (per === null || total === null || already === null || !/^\d{4}-\d{2}-\d{2}$/.test(next.value)) {
+      planPreview.textContent = t('Enter the amount of each instalment and how many there are.');
+      return;
+    }
+    const draft = { ...scheduleFromForm(), amount_paise: per, total_paise: total, already_paid_paise: already, paid_paise: paid };
+    const o = planOutlook(draft, next.value);
+    const sofar = o.paid ? t('{amount} paid so far.', { amount: formatPaise(o.paid) }) + ' ' : '';
+    if (!o.left) {
+      planPreview.textContent = sofar + t('Nothing is left to pay: raise the total, or lower what was paid before.');
+      return;
+    }
+    const ends = formatDate(o.end, { weekday: false });
+    planPreview.textContent = sofar + (o.last === per
+      ? tp(o.count, '{count} instalment of {amount} to go, on {date}.', '{count} instalments of {amount} to go, the last on {date}.',
+        { count: formatCount(o.count), amount: formatPaise(per), date: ends })
+      : tp(o.count, '{count} instalment to go: {last} on {date}.', '{count} instalments to go, the last one {last} on {date}.',
+        { count: formatCount(o.count), last: formatPaise(o.last), date: ends }));
+  }
+  planCount.addEventListener('input', () => {
+    totalTyped = false;
+    totalFromCount();
+    refreshPlan();
+  });
+  planTotal.addEventListener('input', () => {
+    totalTyped = true;
+    countFromTotal();
+    refreshPlan();
+  });
+  planAlready.addEventListener('input', refreshPlan);
+  amount.addEventListener('input', () => {
+    if (totalTyped) countFromTotal();
+    else totalFromCount();
+    refreshPlan();
+  });
 
   form.addEventListener('change', (event) => {
     const target = event.target;
@@ -381,16 +464,23 @@ export function openRuleDialog({ rule = null, prefill = {}, accounts, categories
     } else if (target === varies) {
       refreshWhen();
     } else if (target.name === 'rule-ends') {
+      // Picking a plan after "After 6 times": 6 instalments.
+      if (target.value === 'total' && !planCount.value && endCount.value) {
+        planCount.value = endCount.value;
+        totalFromCount();
+      }
       refreshEnds();
-      (target.value === 'date' ? endDate : target.value === 'count' ? endCount : null)?.focus();
+      (target.value === 'date' ? endDate : target.value === 'count' ? endCount : target.value === 'total' ? planCount : null)?.focus();
     }
       if (target === unit) followAnchor();
     if ([unit, next, lastDay].includes(target)) refreshSchedule();
+    if ([unit, next, lastDay].includes(target)) refreshPlan();
   });
   every.addEventListener('input', () => {
     fillUnits();
     followAnchor();
     refreshSchedule();
+    refreshPlan();
   });
   next.addEventListener('input', () => {
     anchorFollowed = false;
@@ -444,6 +534,8 @@ export function openRuleDialog({ rule = null, prefill = {}, accounts, categories
     const ends = form.querySelector('input[name="rule-ends"]:checked').value;
     let end_date = null;
     let max_count = null;
+    let total_paise = null;
+    let already_paid_paise = 0;
     if (ends === 'date') {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(endDate.value)) return { error: t('Pick the end date.'), field: endDate };
       if (endDate.value < next.value) return { error: t('The end date can’t be before the next date.'), field: endDate };
@@ -452,6 +544,15 @@ export function openRuleDialog({ rule = null, prefill = {}, accounts, categories
       const count = Number(endCount.value);
       if (!Number.isInteger(count) || count < 1 || count > 1000) return { error: t('Enter how many times, from 1 to 1,000.'), field: endCount };
       max_count = count;
+    } else if (ends === 'total') {
+      total_paise = parseRupeesToPaise(planTotal.value);
+      if (total_paise === null) return { error: t('Enter the total to pay, like 30,000.'), field: planTotal.value ? planTotal : planCount };
+      already_paid_paise = planAlready.value.trim() ? parseRupeesToPaise(planAlready.value) : 0;
+      if (already_paid_paise === null) return { error: t('Enter what was paid before, like 10,000, or leave it empty.'), field: planAlready };
+      const paid = already_paid_paise + Number(rule?.paid_paise || 0);
+      if (paid >= total_paise) {
+        return { error: t('The total has to be more than what’s paid already ({amount}).', { amount: formatPaise(paid) }), field: planTotal };
+      }
     }
     if (!account.value) return { error: t('Pick an account.'), field: account };
 
@@ -465,6 +566,8 @@ export function openRuleDialog({ rule = null, prefill = {}, accounts, categories
       last_day: s.last_day,
       end_date,
       max_count,
+      total_paise,
+      already_paid_paise,
       auto_add: !varies.checked && form.querySelector('input[name="rule-when"]:checked').value === 'auto',
       note: note.value.trim() || null,
     };
