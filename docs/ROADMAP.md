@@ -128,12 +128,19 @@ Asked for on 19 Dec 2026: "I have set a ₹5,000 EMI for 6 months; if I pay ₹1
 - [x] **Instalment plans:** a recurring payment can end when a total is paid. The money decides, not the count: paying more means fewer instalments (and a note of the new end date), paying less means more, and the last one asks for only what's left. A paid-off plan closes and moves to Finished. A progress bar on the Recurring page, **Pay extra** for a payment on top, "Paid before" for a loan started before the app. Editing or deleting one of its entries works it out again. `supabase/migrations/v3.4_instalments.sql` ran on the live project on 19 Dec 2026 (checked: the 3 new columns and 3 checks, the trigger on transactions, `pay_extra()` for signed-in users only, the hourly job still scheduled, all 113 transactions and 3 recurring payments intact).
 - Also fixed: on a 320px phone the Money out / in / Transfer switch and the recurring form's buttons pushed the form wider than the screen.
 
+## v3.5: install as an app
+Asked for on 20 Dec 2026: "when the app is open in Chrome on a phone, it should offer to install and use it like an app", popping up by itself on the website.
+- [x] **Install pop-up:** "Install Rupee Radar" appears by itself on Android Chrome and on Chrome or Edge on a computer, and Install opens the browser's own prompt. On an iPhone or iPad it shows the steps (Share, then Add to Home Screen). "Not now" waits 14 days; never in the installed app or once installed.
+- [x] **The app:** `manifest.webmanifest` (full screen, splash, shortcuts for Add expense and Insights), icons made from the radar logo (192, 512, a round-Android one and an iPhone one).
+- [x] **Offline page:** `sw.js` keeps only the offline page and its files. Pages always come from the network, so releases show at once; without internet the app shows "You're offline" in your language and carries on when it's back.
+- Full offline use (see and add entries without internet, synced later) stays in v5.
+
 ## v4
 - Monthly budget limit per category, with an alert when you overspend (moved from v2.3 on 14 Dec 2026, then from v3 on 16 Dec 2026)
 - Savings goals
 
 ## v5
-- PWA: install on phone, works offline
+- Works offline: see and add entries without internet, synced later (installing came in v3.5)
 - Google sign-in, two-factor authentication
 
 ## v6

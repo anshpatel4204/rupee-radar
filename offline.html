@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>You’re offline · Rupee Radar</title>
+  <link rel="icon" href="assets/logo.svg?v=__ASSET_VERSION__" type="image/svg+xml">
+  <script src="js/theme-init.js?v=__ASSET_VERSION__"></script>
+  <link rel="stylesheet" href="css/styles.css?v=__ASSET_VERSION__">
+  <script src="js/offline.js?v=__ASSET_VERSION__" defer></script>
+</head>
+<!-- What the installed app shows when there's no internet (sw.js answers
+     with this page when a page can't be loaded). Plain on purpose: it has to
+     work from the copy the service worker keeps. -->
+<body class="auth">
+  <main class="auth-layout">
+    <div class="auth-panel offline-panel">
+      <a class="wordmark" href="index.html">
+        <img src="assets/logo.svg?v=__ASSET_VERSION__" alt="" width="32" height="32">
+        <span>Rupee Radar</span>
+      </a>
+      <h1 class="auth-title" id="offline-title">You’re offline</h1>
+      <p class="auth-lede" id="offline-text">Rupee Radar needs the internet to load your money. Check your connection, then try again.</p>
+      <a class="btn btn-primary btn-block" id="offline-retry" href="index.html">Try again</a>
+    </div>
+  </main>
+</body>
+</html>

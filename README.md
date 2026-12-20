@@ -4,7 +4,7 @@ Track every rupee: where it comes from and where it goes.
 
 A personal budget tracker built with plain HTML, CSS and JavaScript (ES modules), [Supabase](https://supabase.com) for auth and the database, and GitHub Pages for hosting. No build step.
 
-## Status: v3.4 (instalment plans), v4 next
+## Status: v3.5 (install as an app), v4 next
 
 | Step | Scope | Status |
 |---|---|---|
@@ -24,6 +24,7 @@ A personal budget tracker built with plain HTML, CSS and JavaScript (ES modules)
 | v3.2 | Redesign, step 3: every other page in the new style (lavender hero cards, groups as cards, tickets on Recurring) and a profile photo | ✅ Built |
 | v3.3 | Redesign, step 4: polish. Dark theme checked page by page, motion (off when your device asks for less), Hindi and Gujarati checked down to a 320px phone | ✅ Built |
 | v3.4 | Instalment plans (an EMI that ends when its total is paid; pay more one month and it ends sooner), Pay extra, and the version number on Profile and the sign-in page | ✅ Built |
+| v3.5 | Install as an app: an install pop-up on phones and computers (with the Add to Home Screen steps on iPhone), app icons, full screen, an offline page | ✅ Built |
 
 Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 
@@ -64,6 +65,7 @@ Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 - **Export** a month or everything as CSV (opens in Excel / Google Sheets) or JSON (full backup with your accounts, starting balances and recurring payments). Files are made in the browser; nothing is uploaded
 - **Profile** (avatar menu, top right): your name and initials avatar, member since and stats; change email or password (asks for your current password; a new password signs out your other devices); sign out everywhere; accounts and starting balances; defaults for new transactions (account, payment mode, money-out and money-in category); display & region (English, Hindi or Gujarati; light, dark or match-device theme; Indian or international number grouping; date format; time zone); export everything; start fresh (delete all transactions, keep the account); delete account permanently
 - **Languages:** English, हिन्दी and ગુજરાતી for every page, message and built-in category (pick one on the sign-in pages or the profile). Your notes and your own category names stay as typed; amounts keep ₹ and Latin digits; exports stay in English
+- **Install it like an app (PWA):** on Android Chrome (and Chrome or Edge on a computer) an **"Install Rupee Radar"** pop-up appears by itself; Install opens the browser's own prompt. On an iPhone or iPad it shows the steps instead (Share, then Add to Home Screen). "Not now" puts it away for 14 days, and it never shows in the installed app. The app opens full screen from its icon, with a splash screen, and a long press on the icon offers **Add expense** and **Insights**. Without internet it shows a "You're offline" page (in your language) and carries on when the connection is back. Nothing of yours is kept on the phone: pages always come from the network, so a new release shows straight away
 - **Light and dark:** every text and background pair is at least 4.5:1 (3:1 for large text) in both themes, checked by the tests on every page. Menus sit on a raised surface in the dark theme, and the phone's browser bar takes the page colour
 - **Motion, kept small:** dialogs rise into place (a sheet slides up on phones), the radar on the balance card makes one sweep as the dashboard opens, the spending ring and the 12-month lines draw in, a due ticket slides away after Add or Skip, the entry you just saved glows once, and hiding amounts cross-fades. All of it is off when your device is set to reduce motion
 - Each user sees only their own data (Postgres Row Level Security)
@@ -82,7 +84,10 @@ rupee-radar/
 ├── register.html
 ├── forgot-password.html
 ├── reset-password.html
-├── assets/logo.svg
+├── offline.html             What the installed app shows without internet
+├── manifest.webmanifest     The app: name, icons, full screen, shortcuts
+├── sw.js                    Service worker: makes it installable, answers with the offline page
+├── assets/                  Logo, and the app icons (192, 512, round-Android and iPhone)
 ├── css/styles.css
 ├── js/
 │   ├── config.js            Supabase URL + publishable key
@@ -92,7 +97,9 @@ rupee-radar/
 │   ├── prefs.js             Display preferences: theme, number / date format, time zone, language
 │   ├── i18n.js              t() and friends: translations, plurals, built-in category names
 │   ├── i18n/                hi.js and gu.js dictionaries (English is the key)
-│   ├── version.js           The version shown at the end of Profile (the deploy stamps the build)
+│   ├── version.js           The version shown on Profile and the sign-in page (the deploy stamps the build)
+│   ├── pwa.js               Starts the service worker and shows the install pop-up
+│   ├── offline.js           The offline page in Hindi and Gujarati (works without the internet)
 │   ├── services/            Database calls (accounts, categories, transactions, recurring, settings, profile, profile photo)
 │   ├── ui/                  Shared pieces of the page (account menu, tab bar More menu, privacy button, language switch, account icons, starting balances, recurring form, Pay extra, Due now card)
 │   ├── charts/              Category breakdown and ring, 12-month trend, small 12-month lines, money flow, calendar, month bars, net worth (SVG, no chart library)

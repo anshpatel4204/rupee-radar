@@ -7680,3 +7680,104 @@ html[data-lang-loading] body {
     flex-basis: 0;
   }
 }
+
+/* ==========================================================================
+   Install the app (v3.5): the pop-up that offers it, and the offline page.
+   ========================================================================== */
+
+.install-card {
+  position: fixed;
+  z-index: 60;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  left: auto;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.9rem;
+  width: min(380px, calc(100vw - 2rem));
+  padding: 1rem 1.1rem 1.1rem;
+  border: 1px solid var(--rule-raised);
+  border-radius: 18px;
+  background: var(--surface-raised);
+  color: var(--ink);
+  box-shadow: 0 18px 44px -16px rgba(var(--shadow-rgb), 0.45);
+  animation: install-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes install-in {
+  from { opacity: 0; transform: translateY(16px); }
+}
+
+/* On a phone: across the bottom, above the tab bar when there is one. */
+@media (max-width: 640px) {
+  .install-card {
+    right: 0.75rem;
+    left: 0.75rem;
+    width: auto;
+  }
+}
+
+/* Clear of the tab bar's raised + button too. */
+@media (max-width: 1023px) {
+  body:has(.tab-bar) .install-card {
+    bottom: calc(4.25rem + env(safe-area-inset-bottom) + 1.75rem);
+  }
+}
+
+.install-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+}
+
+.install-body {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.install-title {
+  margin: 0;
+  font-size: var(--step-1);
+  line-height: 1.2;
+}
+
+.install-text {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+  line-height: 1.45;
+}
+
+/* The share icon, as iPhone shows it, inside the sentence. */
+.install-share {
+  display: inline-flex;
+  vertical-align: -0.25em;
+  margin-inline: 0.15em;
+  color: var(--ink);
+}
+
+.install-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+
+/* The offline page */
+.offline-panel .btn-block {
+  margin-top: 1.25rem;
+}
+
+/* Insights on a 320px phone: a long change ("Up ₹15,938.00 (1,610%)") wraps
+   inside its card instead of pushing the page wider; the stat cards stack. */
+.ins-delta {
+  max-width: 100%;
+  flex-wrap: wrap;
+  white-space: normal;
+}
+
+@media (max-width: 360px) {
+  .ins-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
