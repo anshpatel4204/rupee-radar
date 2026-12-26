@@ -4,7 +4,7 @@ Track every rupee: where it comes from and where it goes.
 
 A personal budget tracker built with plain HTML, CSS and JavaScript (ES modules), [Supabase](https://supabase.com) for auth and the database, and GitHub Pages for hosting. No build step.
 
-## Status: v4.0 (app lock), more of v4 next
+## Status: v4.1 step 1 (budgets), budgets on the dashboard and alerts next
 
 | Step | Scope | Status |
 |---|---|---|
@@ -26,6 +26,7 @@ A personal budget tracker built with plain HTML, CSS and JavaScript (ES modules)
 | v3.4 | Instalment plans (an EMI that ends when its total is paid; pay more one month and it ends sooner), Pay extra, and the version number on Profile and the sign-in page | ✅ Built |
 | v3.5 | Install as an app: an install pop-up on phones and computers (with the Add to Home Screen steps on iPhone), app icons, full screen, an offline page | ✅ Built |
 | v4.0 | App lock: a PIN on this device, and fingerprint or face; both off until you turn them on in Profile | ✅ Built |
+| v4.1 | Budgets: a monthly total and limits per category. Step 1: the Budgets page | 🚧 Step 1 built |
 
 Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 
@@ -67,6 +68,7 @@ Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 - **Profile** (avatar menu, top right): your name and initials avatar, member since and stats; change email or password (asks for your current password; a new password signs out your other devices); sign out everywhere; accounts and starting balances; defaults for new transactions (account, payment mode, money-out and money-in category); display & region (English, Hindi or Gujarati; light, dark or match-device theme; Indian or international number grouping; date format; time zone); export everything; start fresh (delete all transactions, keep the account); delete account permanently
 - **Languages:** English, हिन्दी and ગુજરાતી for every page, message and built-in category (pick one on the sign-in pages or the profile). Your notes and your own category names stay as typed; amounts keep ₹ and Latin digits; exports stay in English
 - **Install it like an app (PWA):** on Android Chrome (and Chrome or Edge on a computer) an **"Install Rupee Radar"** pop-up appears by itself; Install opens the browser's own prompt. On an iPhone or iPad it shows the steps instead (Share, then Add to Home Screen). "Not now" puts it away for 14 days, and it never shows in the installed app. The app opens full screen from its icon, with a splash screen, and a long press on the icon offers **Add expense** and **Insights**. Without internet it shows a "You're offline" page (in your language) and carries on when the connection is back. Nothing of yours is kept on the phone: pages always come from the network, so a new release shows straight away
+- **Budgets** (Budgets page; More on phones): a limit for all money out in the month, and limits for the money-out categories you choose. Each bar shows what's spent, the recurring payments still to come this month (striped), and a mark for today, so you can see at a glance if you're ahead of pace. It says what's left, a daily amount for the rest of the month, and where the month is heading at this pace (everyday spending carried on, plus rent and EMIs as they are). Green, amber from 80%, red when over; over budgets come first. Money spent on categories without a budget is listed with a **Set budget** button, and a new limit suggests the last 3 months' average. A change starts in the current month; earlier months keep their limits and show how each budget ended
 - **App lock** (Profile → Sign-in & security; off until you turn it on): a 4 or 6 digit PIN asked when Rupee Radar opens on this device, and again after it has been in the background longer than you chose (right away, or after 1, 5 or 15 minutes). **Fingerprint or face** is a second switch, also off until you turn it on: the lock screen asks for it first and the PIN always works. **Lock now** in the account menu. After 5 wrong PINs it makes you wait, and the 10th signs this device out; **Forgot PIN?** signs out too, so you sign in with your password and set a new one. Only this device is locked: your other phones and computers keep their own setting
 - **Light and dark:** every text and background pair is at least 4.5:1 (3:1 for large text) in both themes, checked by the tests on every page. Menus sit on a raised surface in the dark theme, and the phone's browser bar takes the page colour
 - **Motion, kept small:** dialogs rise into place (a sheet slides up on phones), the radar on the balance card makes one sweep as the dashboard opens, the spending ring and the 12-month lines draw in, a due ticket slides away after Add or Skip, the entry you just saved glows once, and hiding amounts cross-fades. All of it is off when your device is set to reduce motion
@@ -80,6 +82,7 @@ rupee-radar/
 ├── accounts.html            Accounts, balances, starting balances (signed-in only)
 ├── insights.html            Insights over any period (signed-in only)
 ├── recurring.html           Recurring payments and income, next 30 days (signed-in only)
+├── budgets.html             Budgets: the monthly total and category limits (signed-in only)
 ├── categories.html          Manage categories (signed-in only)
 ├── profile.html             Profile, security, defaults, display, your data (signed-in only)
 ├── login.html
@@ -103,7 +106,7 @@ rupee-radar/
 │   ├── version.js           The version shown on Profile and the sign-in page (the deploy stamps the build)
 │   ├── pwa.js               Starts the service worker and shows the install pop-up
 │   ├── offline.js           The offline page in Hindi and Gujarati (works without the internet)
-│   ├── services/            Database calls (accounts, categories, transactions, recurring, settings, profile, profile photo), and the app lock kept on this device
+│   ├── services/            Database calls (accounts, categories, transactions, recurring, budgets, settings, profile, profile photo), and the app lock kept on this device
 │   ├── ui/                  Shared pieces of the page (account menu, tab bar More menu, privacy button, language switch, account icons, starting balances, recurring form, Pay extra, Due now card, lock screen, PIN keys, app lock settings)
 │   ├── charts/              Category breakdown and ring, 12-month trend, small 12-month lines, money flow, calendar, month bars, net worth (SVG, no chart library)
 │   ├── utils/               Formatting, carry forward, recurring dates, periods, export, error messages, DOM and motion helpers
@@ -130,7 +133,7 @@ rupee-radar/
 4. Open **SQL Editor → New query**, paste [`supabase/schema.sql`](supabase/schema.sql) and click **Run**.
 5. Run [`supabase/seed.sql`](supabase/seed.sql) the same way to add the default categories.
 
-**Already set up with an earlier version?** Don't rerun `schema.sql`. Run the files in [`supabase/migrations/`](supabase/migrations/) that are newer than your setup, in order. Coming from v1.0, that's `v1.1_user_settings.sql`, `v1.2_categories.sql`, `v1.4_search.sql`, `v1.5_more_categories.sql`, `v1.6_more_income_categories.sql`, `v2.0_profile.sql`, `v2.1_accounts.sql`, `v2.1_split_payments.sql`, `v2.2_recurring.sql`, `v3.2_avatars.sql`, then `v3.4_instalments.sql`.
+**Already set up with an earlier version?** Don't rerun `schema.sql`. Run the files in [`supabase/migrations/`](supabase/migrations/) that are newer than your setup, in order. Coming from v1.0, that's `v1.1_user_settings.sql`, `v1.2_categories.sql`, `v1.4_search.sql`, `v1.5_more_categories.sql`, `v1.6_more_income_categories.sql`, `v2.0_profile.sql`, `v2.1_accounts.sql`, `v2.1_split_payments.sql`, `v2.2_recurring.sql`, `v3.2_avatars.sql`, `v3.4_instalments.sql`, then `v4.1_budgets.sql`.
 
 `v2.2_recurring.sql` (and `schema.sql`) also turns on **Supabase Cron** (the `pg_cron` extension) and schedules the job `rupee-radar-recurring`, which adds automatic recurring entries at 7 minutes past every hour. You can see it under **Integrations → Cron**. Where Cron isn't available the file says so and carries on; automatic entries are then added when the app opens.
 
@@ -204,6 +207,7 @@ It lists missing translations, mismatched `{placeholders}`, unused entries and J
 - `set_starting_balances()` and `remove_account()` are `security invoker`: they only touch your own accounts, and fail as a whole if any part does.
 - `save_entries()` (split payments) is `security invoker` too: every part goes through the same row checks as any entry, a split can only replace your own entries, and it saves all parts or none.
 - `recurring_rules` has the same per-user RLS, and its insert/update policies check the category and both accounts the same way as entries do. `handle_due()` (add or skip a due date) and `post_due_recurring()` (add every due automatic entry) are `security invoker`: called from the app they only see your own rules. Each date is added at most once: a unique index on (rule, date) and a row lock on the rule stop a double add from two devices or the hourly job.
+- `budgets` has the same per-user RLS; its insert/update policies only allow a money-out category that is a built-in or your own (or none, for the monthly total). `set_budget()` is `security invoker`, changes only the current month's row and drops any later one, so earlier months keep their limits.
 - Instalment plans: `paid_paise` on a rule is worked out by the database (a trigger on the rule, and one on transactions when an entry of a plan is added, changed or deleted), so it can't be set by hand, and it counts only the rule owner's own entries. `handle_due()` and `pay_extra()` refuse more than what's left and a paid-off plan; `post_due_recurring()` adds only what's left and stops.
 - The hourly Cron job runs `post_due_recurring()` as the database owner, so it covers every user. It takes no arguments, writes each entry with its rule's owner, account and category (all checked when the rule was saved), and works out "today" in each user's own time zone. `anon` can't call it.
 - **Profile photos** are in a private `avatars` bucket (512 KB at most, WebP or JPEG only). Storage policies let each signed-in person read, add, replace and delete only the files in their own folder (`<user id>/…`); nobody else can, signed in or not. A photo is shown through a signed link that lasts a week, never a public one. `profiles.avatar_path` can only point into your own folder (a check constraint). Deleting your account deletes the photo first, since the database can't remove stored files.

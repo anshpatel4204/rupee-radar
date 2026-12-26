@@ -8271,3 +8271,613 @@ html[data-locked] {
     gap: 0.6rem 1rem;
   }
 }
+
+/* ==========================================================================
+   Budgets (v4.1)
+   ========================================================================== */
+
+.bud-month {
+  margin: 0.25rem 0 1.25rem;
+}
+
+.bud-content {
+  display: grid;
+  gap: 1.75rem;
+  outline: none;
+  transition: opacity 200ms ease;
+}
+
+.bud-content.is-loading {
+  opacity: 0.55;
+}
+
+/* ---------- The bar ---------- */
+
+.bud-bar {
+  --track: var(--rule);
+  --fill: var(--lavender);
+  --mark: var(--ink);
+  --halo: var(--surface);
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--track);
+}
+
+.bud-fill,
+.bud-ahead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+}
+
+.bud-fill {
+  left: 0;
+  width: var(--w);
+  background: var(--fill);
+  transform-origin: left center;
+  animation: bud-grow 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Recurring payments still to come: striped, after what's spent. */
+.bud-ahead {
+  left: var(--x);
+  width: var(--w);
+  border-radius: 0 999px 999px 0;
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--fill) 55%, transparent) 0 3px, transparent 3px 7px);
+  animation: bud-fade 500ms 450ms ease both;
+}
+
+/* Today: where spending at an even pace would have reached. */
+.bud-today {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  left: var(--x);
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--mark);
+  box-shadow: 0 0 0 2px var(--halo);
+}
+
+.no-anim .bud-fill,
+.no-anim .bud-ahead {
+  animation: none;
+}
+
+@keyframes bud-grow {
+  from { transform: scaleX(0); }
+}
+
+@keyframes bud-fade {
+  from { opacity: 0; }
+}
+
+.lvl-warn .bud-bar {
+  --fill: var(--warn);
+}
+
+.lvl-over .bud-bar {
+  --fill: var(--expense);
+}
+
+/* ---------- The monthly total ---------- */
+
+.bud-hero {
+  position: relative;
+  display: grid;
+  gap: 1rem;
+  padding: 1.6rem 1.75rem 1.5rem;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #5B4B9A;
+  color: #FFFFFF;
+  box-shadow: 0 18px 40px -24px rgba(91, 75, 154, 0.8);
+}
+
+:root[data-theme="dark"] .bud-hero {
+  background: #3B2F78;
+  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.9);
+}
+
+.bud-hero .bud-bar {
+  --track: rgba(255, 255, 255, 0.2);
+  --fill: #FFFFFF;
+  --mark: #E8C547;
+  --halo: #5B4B9A;
+  height: 14px;
+}
+
+:root[data-theme="dark"] .bud-hero .bud-bar {
+  --halo: #3B2F78;
+}
+
+.bud-hero.lvl-warn .bud-bar {
+  --fill: #F2C46D;
+}
+
+.bud-hero.lvl-over .bud-bar {
+  --fill: #FFB3C1;
+}
+
+.bud-hero-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.bud-hero-title {
+  color: #E7E2F6;
+  font-size: var(--step-0);
+  font-weight: 600;
+}
+
+.bud-pill {
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(20, 14, 54, 0.28);
+  font-size: var(--step--1);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.bud-hero.lvl-warn .bud-pill {
+  background: #F2C46D;
+  color: #2B1D00;
+}
+
+.bud-hero.lvl-over .bud-pill {
+  background: #FFB3C1;
+  color: #4A0A18;
+}
+
+.bud-figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.6rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.bud-hero .bud-spent {
+  font-size: clamp(2.3rem, 6vw, 3.6rem);
+  font-weight: 700;
+  font-stretch: 118%;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.bud-hero .bud-of {
+  color: #E7E2F6;
+  font-size: var(--step-1);
+  font-weight: 500;
+}
+
+.bud-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  margin-top: -0.35rem;
+  color: #E7E2F6;
+  font-size: var(--step--1);
+}
+
+.bud-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.bud-key::before {
+  content: "";
+  width: 14px;
+  height: 8px;
+  border-radius: 999px;
+  background: #FFFFFF;
+}
+
+.bud-key-ahead::before {
+  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.7) 0 2px, transparent 2px 5px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+}
+
+.bud-key-today::before {
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: #E8C547;
+}
+
+.bud-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+}
+
+.bud-facts dt {
+  color: #E7E2F6;
+  font-size: var(--step--1);
+}
+
+.bud-facts dd {
+  margin: 0.1rem 0 0;
+  font-size: var(--step-1);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.bud-facts .is-bad dd {
+  color: #FFC2CD;
+}
+
+.bud-verdict {
+  padding-top: 0.85rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  font-weight: 550;
+}
+
+.bud-verdict::before {
+  content: "";
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-right: 0.5em;
+  border-radius: 50%;
+  background: #FFFFFF;
+  vertical-align: 0.1em;
+}
+
+.bud-verdict.is-good::before {
+  background: #7FE0B8;
+}
+
+.bud-verdict.is-bad::before {
+  background: #FFB3C1;
+}
+
+.bud-hero .bud-edit {
+  justify-self: start;
+  border-color: rgba(255, 255, 255, 0.45);
+  background: transparent;
+  color: #FFFFFF;
+}
+
+.bud-hero .bud-edit:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.bud-hero .bud-edit:focus-visible,
+.bud-hero .btn:focus-visible {
+  box-shadow: 0 0 0 3px #5B4B9A, 0 0 0 5px #FFFFFF;
+}
+
+/* No monthly total yet */
+.bud-hero.is-empty .bud-spent {
+  font-size: clamp(1.9rem, 5vw, 2.6rem);
+}
+
+.bud-hero.is-empty .bud-of {
+  font-size: var(--step-0);
+}
+
+.bud-hero-hint {
+  max-width: 52ch;
+  color: #E7E2F6;
+}
+
+.bud-hero.is-empty .btn-primary {
+  justify-self: start;
+  background: #FFFFFF;
+  color: #47397E;
+}
+
+.bud-hero.is-empty .btn-primary:hover {
+  background: #E7E2F6;
+}
+
+/* ---------- Category budgets ---------- */
+
+.bud-section {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.bud-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.bud-section-head h2 {
+  font-size: var(--step-1);
+  font-weight: 650;
+  font-stretch: 108%;
+}
+
+.bud-count,
+.bud-none,
+.bud-past-note {
+  color: var(--ink-soft);
+}
+
+.bud-none {
+  max-width: 60ch;
+}
+
+.bud-past-note {
+  font-size: var(--step--1);
+}
+
+.bud-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bud-row-btn {
+  display: grid;
+  gap: 0.7rem;
+  width: 100%;
+  height: 100%;
+  padding: 1rem 1.1rem 0.9rem;
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+}
+
+.bud-row-btn:hover {
+  border-color: var(--rule-strong);
+  box-shadow: 0 10px 24px -18px rgba(var(--shadow-rgb), 0.55);
+}
+
+.bud-row-btn:active:not(.is-static) {
+  transform: scale(0.99);
+}
+
+.bud-row-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.bud-row-btn.is-static {
+  cursor: default;
+}
+
+.bud-row-btn.is-static:hover {
+  border-color: var(--rule);
+  box-shadow: none;
+}
+
+.lvl-over .bud-row-btn {
+  border-color: color-mix(in srgb, var(--expense) 45%, var(--rule));
+}
+
+.bud-row-top,
+.bud-row-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.bud-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.bud-cat .txn-dot {
+  flex: none;
+}
+
+.bud-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.bud-amounts {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bud-amounts strong {
+  font-weight: 700;
+}
+
+.bud-amounts .bud-of {
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+}
+
+.bud-row-foot {
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+}
+
+.bud-line {
+  min-width: 0;
+}
+
+.bud-pct {
+  flex: none;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.lvl-warn .bud-pct {
+  color: var(--warn);
+}
+
+.lvl-over .bud-pct,
+.lvl-over .bud-line {
+  color: var(--error-ink);
+  font-weight: 650;
+}
+
+/* ---------- Spent on, no budget ---------- */
+
+.bud-loose {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  background: var(--surface);
+  list-style: none;
+}
+
+.bud-loose li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.9rem 0.7rem 1.1rem;
+}
+
+.bud-loose li + li {
+  border-top: 1px solid var(--rule);
+}
+
+.bud-loose-amount {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* ---------- First visit ---------- */
+
+.bud-welcome {
+  display: grid;
+  justify-items: start;
+  gap: 0.85rem;
+  max-width: 44rem;
+  padding: 1.75rem;
+  border: 1px solid var(--rule);
+  border-radius: 22px;
+  background: var(--surface);
+}
+
+.bud-welcome h2 {
+  font-size: var(--step-2);
+  font-weight: 700;
+  font-stretch: 110%;
+}
+
+.bud-welcome p {
+  max-width: 56ch;
+  color: var(--ink-soft);
+}
+
+.bud-welcome .bud-welcome-tip {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.bud-welcome-art {
+  display: grid;
+  gap: 7px;
+  width: 9rem;
+  margin-bottom: 0.25rem;
+}
+
+.bud-welcome-bar {
+  height: 9px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--rule);
+}
+
+.bud-welcome-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--lavender);
+  transform-origin: left center;
+  animation: bud-grow 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.bud-welcome-bar:nth-child(1) span { width: 62%; }
+.bud-welcome-bar:nth-child(2) span { width: 86%; background: var(--warn); animation-delay: 120ms; }
+.bud-welcome-bar:nth-child(3) span { width: 38%; animation-delay: 240ms; }
+
+.bud-welcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.25rem;
+}
+
+.bud-welcome-spent {
+  font-size: var(--step--1);
+}
+
+/* ---------- The budget sheet ---------- */
+
+.budget-facts {
+  display: grid;
+  gap: 0.35rem;
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+}
+
+.budget-tip {
+  color: var(--ink);
+}
+
+.budget-use {
+  font-weight: 650;
+}
+
+.budget-starts {
+  padding: 0.6rem 0.8rem;
+  border-radius: 10px;
+  background: var(--lavender-tint);
+  color: var(--ink);
+  font-size: var(--step--1);
+}
+
+@media (max-width: 640px) {
+  .bud-hero {
+    padding: 1.35rem 1.25rem 1.25rem;
+    border-radius: 18px;
+  }
+
+  .bud-facts {
+    gap: 0.65rem 1.5rem;
+  }
+
+  .bud-welcome {
+    padding: 1.35rem;
+  }
+
+  .bud-loose li {
+    gap: 0.5rem;
+    padding-left: 0.9rem;
+  }
+}
+
+@media (max-width: 340px) {
+  .bud-loose li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .bud-loose li .btn {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
