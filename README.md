@@ -4,7 +4,7 @@ Track every rupee: where it comes from and where it goes.
 
 A personal budget tracker built with plain HTML, CSS and JavaScript (ES modules), [Supabase](https://supabase.com) for auth and the database, and GitHub Pages for hosting. No build step.
 
-## Status: v3.5 (install as an app), v4 next
+## Status: v4.0 (app lock), more of v4 next
 
 | Step | Scope | Status |
 |---|---|---|
@@ -25,6 +25,7 @@ A personal budget tracker built with plain HTML, CSS and JavaScript (ES modules)
 | v3.3 | Redesign, step 4: polish. Dark theme checked page by page, motion (off when your device asks for less), Hindi and Gujarati checked down to a 320px phone | ✅ Built |
 | v3.4 | Instalment plans (an EMI that ends when its total is paid; pay more one month and it ends sooner), Pay extra, and the version number on Profile and the sign-in page | ✅ Built |
 | v3.5 | Install as an app: an install pop-up on phones and computers (with the Add to Home Screen steps on iPhone), app icons, full screen, an offline page | ✅ Built |
+| v4.0 | App lock: a PIN on this device, and fingerprint or face; both off until you turn them on in Profile | ✅ Built |
 
 Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 
@@ -66,6 +67,7 @@ Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 - **Profile** (avatar menu, top right): your name and initials avatar, member since and stats; change email or password (asks for your current password; a new password signs out your other devices); sign out everywhere; accounts and starting balances; defaults for new transactions (account, payment mode, money-out and money-in category); display & region (English, Hindi or Gujarati; light, dark or match-device theme; Indian or international number grouping; date format; time zone); export everything; start fresh (delete all transactions, keep the account); delete account permanently
 - **Languages:** English, हिन्दी and ગુજરાતી for every page, message and built-in category (pick one on the sign-in pages or the profile). Your notes and your own category names stay as typed; amounts keep ₹ and Latin digits; exports stay in English
 - **Install it like an app (PWA):** on Android Chrome (and Chrome or Edge on a computer) an **"Install Rupee Radar"** pop-up appears by itself; Install opens the browser's own prompt. On an iPhone or iPad it shows the steps instead (Share, then Add to Home Screen). "Not now" puts it away for 14 days, and it never shows in the installed app. The app opens full screen from its icon, with a splash screen, and a long press on the icon offers **Add expense** and **Insights**. Without internet it shows a "You're offline" page (in your language) and carries on when the connection is back. Nothing of yours is kept on the phone: pages always come from the network, so a new release shows straight away
+- **App lock** (Profile → Sign-in & security; off until you turn it on): a 4 or 6 digit PIN asked when Rupee Radar opens on this device, and again after it has been in the background longer than you chose (right away, or after 1, 5 or 15 minutes). **Fingerprint or face** is a second switch, also off until you turn it on: the lock screen asks for it first and the PIN always works. **Lock now** in the account menu. After 5 wrong PINs it makes you wait, and the 10th signs this device out; **Forgot PIN?** signs out too, so you sign in with your password and set a new one. Only this device is locked: your other phones and computers keep their own setting
 - **Light and dark:** every text and background pair is at least 4.5:1 (3:1 for large text) in both themes, checked by the tests on every page. Menus sit on a raised surface in the dark theme, and the phone's browser bar takes the page colour
 - **Motion, kept small:** dialogs rise into place (a sheet slides up on phones), the radar on the balance card makes one sweep as the dashboard opens, the spending ring and the 12-month lines draw in, a due ticket slides away after Add or Skip, the entry you just saved glows once, and hiding amounts cross-fades. All of it is off when your device is set to reduce motion
 - Each user sees only their own data (Postgres Row Level Security)
@@ -94,14 +96,15 @@ rupee-radar/
 │   ├── supabaseClient.js
 │   ├── auth.js              Route guards, sign out, auth error messages
 │   ├── theme-init.js        Puts the saved theme on the page before it paints (plain script)
+│   ├── lock-init.js         Keeps a locked page hidden until the lock screen is up (plain script)
 │   ├── prefs.js             Display preferences: theme, number / date format, time zone, language
 │   ├── i18n.js              t() and friends: translations, plurals, built-in category names
 │   ├── i18n/                hi.js and gu.js dictionaries (English is the key)
 │   ├── version.js           The version shown on Profile and the sign-in page (the deploy stamps the build)
 │   ├── pwa.js               Starts the service worker and shows the install pop-up
 │   ├── offline.js           The offline page in Hindi and Gujarati (works without the internet)
-│   ├── services/            Database calls (accounts, categories, transactions, recurring, settings, profile, profile photo)
-│   ├── ui/                  Shared pieces of the page (account menu, tab bar More menu, privacy button, language switch, account icons, starting balances, recurring form, Pay extra, Due now card)
+│   ├── services/            Database calls (accounts, categories, transactions, recurring, settings, profile, profile photo), and the app lock kept on this device
+│   ├── ui/                  Shared pieces of the page (account menu, tab bar More menu, privacy button, language switch, account icons, starting balances, recurring form, Pay extra, Due now card, lock screen, PIN keys, app lock settings)
 │   ├── charts/              Category breakdown and ring, 12-month trend, small 12-month lines, money flow, calendar, month bars, net worth (SVG, no chart library)
 │   ├── utils/               Formatting, carry forward, recurring dates, periods, export, error messages, DOM and motion helpers
 │   └── pages/               One script per page
@@ -208,6 +211,7 @@ It lists missing translations, mismatched `{placeholders}`, unused entries and J
 - The `anon` role has no access to the tables. Everything needs a signed-in user.
 - User text (notes, category names) is rendered with `textContent`, never `innerHTML`, so it can't inject HTML or scripts.
 - Each page sets a Content Security Policy that only allows scripts from this site and `cdn.jsdelivr.net`, network calls only to Supabase, and images only from this site and Supabase (the signed photo links).
+- **App lock** is kept on the device and never sent anywhere. The PIN isn't stored: only a PBKDF2-SHA-256 hash of it (150,000 rounds, a random 16-byte salt). Wrong PINs are counted on the device, with waits from the 5th and a sign-out on the 10th; turning the lock off or changing the PIN asks for the PIN or the account password. Fingerprint or face uses a passkey on the device with user verification required, and the app checks the "user verified" flag in the answer. Signing out removes the lock. It stops someone holding your unlocked phone or laptop; it can't stop someone who can open the browser's developer tools on it, so the account itself relies on the password (and, next, two-step sign-in).
 - The forgot-password page shows the same message whether or not the email has an account, so it can't be used to find registered emails.
 - Amounts are stored as integer paise (`bigint`), so there are no floating-point rounding errors.
 

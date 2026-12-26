@@ -1,5 +1,7 @@
 import { supabase, isConfigured } from './supabaseClient.js?v=__ASSET_VERSION__';
 import { t } from './i18n.js?v=__ASSET_VERSION__';
+import { removeLock } from './services/app-lock.js?v=__ASSET_VERSION__';
+import { guardAppLock } from './ui/lock-screen.js?v=__ASSET_VERSION__';
 
 // Absolute URL of a page next to the current one. Works on localhost and on
 // GitHub Pages (https://<user>.github.io/rupee-radar/).
@@ -17,7 +19,9 @@ function showConfigError() {
   document.querySelectorAll('form button, form input').forEach((n) => (n.disabled = true));
 }
 
-// For pages that need a signed-in user. Returns the session, or null after redirecting.
+// For pages that need a signed-in user. Returns the session, or null after
+// redirecting. When this device has an app lock that is due, it waits until
+// the person has unlocked it (js/ui/lock-screen.js).
 export async function requireAuth() {
   if (!isConfigured) {
     showConfigError();
@@ -28,8 +32,12 @@ export async function requireAuth() {
     window.location.replace('login.html');
     return null;
   }
+  await guardAppLock(data.session.user);
   supabase.auth.onAuthStateChange((event) => {
-    if (event === 'SIGNED_OUT') window.location.replace('login.html');
+    // A sign-out started on this page goes to its own page (with its note).
+    if (event === 'SIGNED_OUT' && !document.documentElement.hasAttribute('data-signing-out')) {
+      window.location.replace('login.html');
+    }
   });
   return data.session;
 }
@@ -59,7 +67,11 @@ export function ensureConfigured() {
 
 // scope 'global' signs out every device; 'local' only clears this browser
 // (used after the account is deleted, when the server has nothing left).
+// The app lock goes with it: the next sign-in on this device starts without one.
 export async function signOut({ scope = 'local', redirect = 'login.html' } = {}) {
+  removeLock();
+  // This page picks where to go next (with its note), not the listener above.
+  document.documentElement.setAttribute('data-signing-out', '');
   try {
     await supabase.auth.signOut({ scope });
   } catch {

@@ -15,6 +15,7 @@ import { listCategories, sortCategories } from '../services/categories.js?v=__AS
 import { listAllTransactions } from '../services/transactions.js?v=__ASSET_VERSION__';
 import { listRules } from '../services/recurring.js?v=__ASSET_VERSION__';
 import { mountAccountMenu, avatar } from '../ui/account-menu.js?v=__ASSET_VERSION__';
+import { mountLockSettings } from '../ui/lock-settings.js?v=__ASSET_VERSION__';
 import { displayNameOf, cacheName } from '../utils/person.js?v=__ASSET_VERSION__';
 import {
   PREF_KEYS,
@@ -140,6 +141,7 @@ async function start(session) {
   renderPreferences();
   wireEmail();
   wirePassword();
+  mountLockSettings(state.user, currentName);
   wireSignOutEverywhere();
   wireOpening();
   wireDefaults();
