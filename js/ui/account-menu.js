@@ -1,5 +1,5 @@
 // The avatar button in the header (the foot of the sidebar on wide screens)
-// and its small menu (Profile, Sign out). Used on every signed-in page,
+// and its small menu (Profile, Lock now when the app lock is on, Sign out). Used on every signed-in page,
 // which also wires the tab bar's More menu and the privacy button from here.
 
 import { signOut } from '../auth.js?v=__ASSET_VERSION__';
@@ -17,6 +17,8 @@ import { t, onLanguageChange } from '../i18n.js?v=__ASSET_VERSION__';
 import { mountMoreMenu } from './tab-bar.js?v=__ASSET_VERSION__';
 import { mountPrivacyToggle } from './privacy-toggle.js?v=__ASSET_VERSION__';
 import { avatarUrl, cachedAvatarUrl } from '../services/avatar.js?v=__ASSET_VERSION__';
+import { readLock } from '../services/app-lock.js?v=__ASSET_VERSION__';
+import { lockNow } from './lock-screen.js?v=__ASSET_VERSION__';
 
 function chevron() {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -79,10 +81,13 @@ export function mountAccountMenu(container, user, { profile, current } = {}) {
     'aria-current': current === 'profile' ? 'page' : null,
     text: t('Profile'),
   });
+  const lockItem = el('button', { type: 'button', role: 'menuitem', tabindex: '-1', id: 'lock-now', text: t('Lock now') });
+  lockItem.hidden = !readLock();
   const signOutItem = el('button', { type: 'button', role: 'menuitem', tabindex: '-1', text: t('Sign out') });
   const menu = el('div', { className: 'account-menu', id: 'account-menu', role: 'menu', 'aria-labelledby': 'account-btn', hidden: true },
     el('div', { className: 'account-menu-head', role: 'presentation' }, menuAvatar, el('div', {}, menuName, menuEmail)),
     profileLink,
+    lockItem,
     signOutItem,
   );
   container.replaceChildren(button, menu);
@@ -103,12 +108,14 @@ export function mountAccountMenu(container, user, { profile, current } = {}) {
     menuName.classList.toggle('is-placeholder', !name);
   }
 
-  const items = [profileLink, signOutItem];
+  // Lock now only shows while the app lock is on.
+  const menuItems = () => [profileLink, lockItem, signOutItem].filter((item) => !item.hidden);
 
   function open(focusIndex = 0) {
     menu.hidden = false;
     button.setAttribute('aria-expanded', 'true');
-    items[focusIndex]?.focus();
+    const items = menuItems();
+    items[(focusIndex + items.length) % items.length]?.focus();
   }
 
   function close({ focusButton = false } = {}) {
@@ -121,9 +128,10 @@ export function mountAccountMenu(container, user, { profile, current } = {}) {
   button.addEventListener('click', () => (menu.hidden ? open() : close()));
   button.addEventListener('keydown', (event) => {
     if (event.key === 'ArrowDown') { event.preventDefault(); open(0); }
-    if (event.key === 'ArrowUp') { event.preventDefault(); open(items.length - 1); }
+    if (event.key === 'ArrowUp') { event.preventDefault(); open(-1); }
   });
   menu.addEventListener('keydown', (event) => {
+    const items = menuItems();
     const index = items.indexOf(document.activeElement);
     if (event.key === 'Escape') { event.preventDefault(); close({ focusButton: true }); }
     else if (event.key === 'ArrowDown') { event.preventDefault(); items[(index + 1) % items.length].focus(); }
@@ -136,6 +144,14 @@ export function mountAccountMenu(container, user, { profile, current } = {}) {
     if (!container.contains(event.target)) close();
   });
 
+  lockItem.addEventListener('click', () => {
+    close();
+    lockNow();
+  });
+  window.addEventListener('rr-lock-change', () => {
+    lockItem.hidden = !readLock();
+  });
+
   signOutItem.addEventListener('click', async () => {
     signOutItem.disabled = true;
     signOutItem.textContent = t('Signing out…');
@@ -145,6 +161,7 @@ export function mountAccountMenu(container, user, { profile, current } = {}) {
   render();
   onLanguageChange(() => {
     profileLink.textContent = t('Profile');
+    lockItem.textContent = t('Lock now');
     signOutItem.textContent = t('Sign out');
     render();
   });

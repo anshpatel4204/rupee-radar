@@ -5,6 +5,7 @@ import { $, setBusy, setFormError, isValidEmail } from '../utils/dom.js?v=__ASSE
 import { t, onLanguageChange } from '../i18n.js?v=__ASSET_VERSION__';
 import { mountLanguageSwitch } from '../ui/language-switch.js?v=__ASSET_VERSION__';
 import { APP_VERSION, BUILD } from '../version.js?v=__ASSET_VERSION__';
+import { readLock, removeLock, markUnlocked } from '../services/app-lock.js?v=__ASSET_VERSION__';
 
 initPasswordToggles();
 mountLanguageSwitch($('#lang-switch'));
@@ -32,6 +33,10 @@ function init() {
       deleted: t('Your account and all its data were deleted.'),
       'signed-out-everywhere': t('You’re signed out on every device.'),
     },
+    lock: {
+      'signed-out': t('You were signed out after too many wrong PINs. Sign in with your password.'),
+      forgot: t('You’re signed out. Sign in with your password, then set a new PIN in Profile.'),
+    },
   };
   for (const [key, messages] of Object.entries(notices)) {
     const message = messages[params.get(key)];
@@ -53,13 +58,19 @@ function init() {
     if (!password) return setFormError(errorBox, t('Enter your password.'));
 
     setBusy(submit, true, t('Signing in…'));
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
       setBusy(submit, false);
       setFormError(errorBox, friendlyAuthError(error));
       form.password.select();
       return;
     }
+    // The password was just typed, so an app lock on this device doesn't ask
+    // for the PIN as well. A lock left by someone else goes.
+    const lock = readLock();
+    const userId = data?.user?.id ?? data?.session?.user?.id;
+    if (lock && lock.user === userId) markUnlocked(lock);
+    else if (lock) removeLock();
     window.location.replace('index.html');
   });
 }

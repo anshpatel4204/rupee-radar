@@ -136,12 +136,24 @@ Asked for on 20 Dec 2026: "when the app is open in Chrome on a phone, it should 
 - Full offline use (see and add entries without internet, synced later) stays in v5.
 
 ## v4
+Chosen 26 Dec 2026: security first, starting with the app lock. Faster entries moved to v5.
+
+### v4.0: app lock
+Ansh's ask: app lock and fingerprint, both turned on from the settings, off to begin with.
+- [x] **App lock** (Profile → Sign-in & security, off until you turn it on): a 4 or 6 digit PIN asked when Rupee Radar opens on this device, and again after it has been in the background longer than you chose: right away, or after 1, 5 or 15 minutes (1 minute to start). Easy PINs such as 1111 or 1234 aren't allowed. **Lock now** in the account menu. A page behind the lock doesn't load until it is unlocked, and a page with the lock due never paints first.
+- [x] **Fingerprint or face:** its own switch, also off until you turn it on (it shows once the app lock is on, greyed out where the device has none). It asks for the PIN, then the device's fingerprint, face or screen lock (a passkey kept on the device). The lock screen asks for it first, and the PIN always works.
+- [x] **Wrong PINs:** after 5, a wait (30 seconds, then 1, 2, 4 and 8 minutes); the 10th signs this device out. **Forgot PIN?** signs out too, then you sign in with your password and set a new PIN. Turning the lock off or changing the PIN asks for the PIN, or the account password if you forgot it. Signing out always removes the lock from the device.
+- What it guards against: someone holding your unlocked phone or laptop. The PIN stays on the device (a salted PBKDF2 hash, never the PIN). The account itself is guarded by the password; two-step sign-in comes next.
+
+### Next in v4
+- Two-step sign-in (authenticator app codes; moved up from v5)
 - Monthly budget limit per category, with an alert when you overspend (moved from v2.3 on 14 Dec 2026, then from v3 on 16 Dec 2026)
 - Savings goals
 
 ## v5
+- Faster entries (moved from v4 on 26 Dec 2026): a row of favourites on the dashboard for one-tap entries (suggested from your most common ones, or pinned by you), and a quicker form (categories as buttons, the account and payment mode remembered per category, note suggestions, Today and Yesterday, Save & add another)
 - Works offline: see and add entries without internet, synced later (installing came in v3.5)
-- Google sign-in, two-factor authentication
+- Google sign-in
 
 ## v6
 - Import bank statement CSV
@@ -149,8 +161,6 @@ Asked for on 20 Dec 2026: "when the app is open in Chrome on a phone, it should 
 
 ## Later versions (backlog)
 Deferred on purpose. Review this list at the start of every main version and pick what goes in.
-- Two-step verification (authenticator app + backup codes); v5 already lists it, could come sooner
-- App lock / passcode
 - Month start day (e.g. a month that runs from payday)
 - First day of week
 - Weekly summary email

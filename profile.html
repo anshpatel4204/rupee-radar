@@ -16,6 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&family=Anek+Devanagari:wdth,wght@75..125,100..800&family=Anek+Gujarati:wdth,wght@75..125,100..800&display=swap">
   <script src="js/theme-init.js?v=__ASSET_VERSION__"></script>
+  <script src="js/lock-init.js?v=__ASSET_VERSION__"></script>
   <link rel="stylesheet" href="css/styles.css?v=__ASSET_VERSION__">
   <script type="module" src="js/pages/profile.js?v=__ASSET_VERSION__"></script>
   <script type="module" src="js/pwa.js?v=__ASSET_VERSION__"></script>
@@ -201,6 +202,49 @@
         </div>
         <div class="settings-control">
           <button type="button" class="btn btn-ghost btn-small" id="change-password" data-i18n>Change password</button>
+        </div>
+      </div>
+      <div class="settings-row settings-row-switch" id="lock-row">
+        <div class="settings-label">
+          <h3 class="settings-name" id="lock-title" data-i18n>App lock</h3>
+          <p class="settings-hint" id="lock-hint" data-i18n>Asks for a PIN when Rupee Radar opens on this device. Your other phones and computers aren’t affected.</p>
+          <p class="settings-hint" id="lock-unavailable" hidden data-i18n>This browser can’t keep an app lock. Try Chrome, Edge or Safari, and don’t use a private window.</p>
+        </div>
+        <div class="settings-control">
+          <button type="button" class="switch" id="lock-switch" role="switch" aria-checked="false" aria-labelledby="lock-title" aria-describedby="lock-hint"><span class="switch-thumb" aria-hidden="true"></span></button>
+        </div>
+      </div>
+      <div class="settings-row settings-row-sub lock-option" hidden>
+        <div class="settings-label">
+          <label class="settings-name" for="lock-after" data-i18n>Lock after</label>
+          <p class="settings-hint" id="lock-after-hint" data-i18n>How long Rupee Radar can be in the background before it asks again. Opening it fresh always asks.</p>
+        </div>
+        <div class="settings-control">
+          <select class="settings-select" id="lock-after" aria-describedby="lock-after-hint">
+            <option value="0" data-i18n>Right away</option>
+            <option value="60" data-i18n>After 1 minute</option>
+            <option value="300" data-i18n>After 5 minutes</option>
+            <option value="900" data-i18n>After 15 minutes</option>
+          </select>
+        </div>
+      </div>
+      <div class="settings-row settings-row-sub settings-row-switch lock-option" id="bio-row" hidden>
+        <div class="settings-label">
+          <h3 class="settings-name" id="bio-title" data-i18n>Fingerprint or face</h3>
+          <p class="settings-hint" id="bio-hint" data-i18n>Unlock with this device’s fingerprint, face or screen lock. Your PIN still works.</p>
+          <p class="settings-hint" id="bio-unavailable" hidden data-i18n>Not available here: this device or browser has no fingerprint or face unlock.</p>
+        </div>
+        <div class="settings-control">
+          <button type="button" class="switch" id="bio-switch" role="switch" aria-checked="false" aria-labelledby="bio-title" aria-describedby="bio-hint"><span class="switch-thumb" aria-hidden="true"></span></button>
+        </div>
+      </div>
+      <div class="settings-row settings-row-sub lock-option" hidden>
+        <div class="settings-label">
+          <h3 class="settings-name" data-i18n>PIN</h3>
+          <p class="settings-hint" id="pin-length-hint"></p>
+        </div>
+        <div class="settings-control">
+          <button type="button" class="btn btn-ghost btn-small" id="change-pin" data-i18n>Change PIN</button>
         </div>
       </div>
       <div class="settings-row">
@@ -407,6 +451,43 @@
         <button type="button" class="btn btn-ghost" data-close data-i18n>Cancel</button>
         <button type="submit" class="btn btn-primary" id="save-photo" data-i18n>Use this photo</button>
       </footer>
+    </form>
+  </dialog>
+
+  <dialog class="sheet pin-sheet" id="pin-dialog" aria-labelledby="pin-dialog-title" aria-describedby="pin-dialog-lede">
+    <form id="pin-form" novalidate>
+      <header class="sheet-head">
+        <h2 id="pin-dialog-title"></h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close" data-i18n-attr="aria-label">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+      <div class="sheet-body pin-sheet-body">
+        <p class="pin-sheet-lede" id="pin-dialog-lede"></p>
+        <fieldset class="segmented pin-length" id="pin-length" hidden>
+          <legend class="visually-hidden" data-i18n>PIN length</legend>
+          <label><input type="radio" name="pin_length" value="4" checked><span data-i18n>4 digits</span></label>
+          <label><input type="radio" name="pin_length" value="6"><span data-i18n>6 digits</span></label>
+        </fieldset>
+        <div class="pin-sheet-pad" id="pin-pad-slot"></div>
+        <p class="pin-sheet-status" id="pin-status" role="status" aria-live="polite"></p>
+        <div class="pin-password" id="pin-password" hidden>
+          <div class="field">
+            <label for="pin-account-password" data-i18n>Your account password</label>
+            <input id="pin-account-password" name="password" type="password" autocomplete="current-password" data-password-toggle="Show password">
+          </div>
+          <button type="submit" class="btn btn-primary" id="pin-password-go" data-i18n>Continue</button>
+        </div>
+        <button type="button" class="btn-text pin-forgot" id="pin-forgot" hidden data-i18n>Forgot your PIN?</button>
+        <div class="pin-bio-offer" id="pin-bio-offer" hidden>
+          <span class="pin-bio-icon" aria-hidden="true"></span>
+          <p data-i18n>Unlock faster with this device’s fingerprint or face. Your PIN still works.</p>
+          <div class="pin-bio-actions">
+            <button type="button" class="btn btn-ghost" id="pin-bio-later" data-i18n>Not now</button>
+            <button type="button" class="btn btn-primary" id="pin-bio-yes" data-i18n>Use fingerprint or face</button>
+          </div>
+        </div>
+      </div>
     </form>
   </dialog>
 
