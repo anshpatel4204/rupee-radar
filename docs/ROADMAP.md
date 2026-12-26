@@ -145,9 +145,19 @@ Ansh's ask: app lock and fingerprint, both turned on from the settings, off to b
 - [x] **Wrong PINs:** after 5, a wait (30 seconds, then 1, 2, 4 and 8 minutes); the 10th signs this device out. **Forgot PIN?** signs out too, then you sign in with your password and set a new PIN. Turning the lock off or changing the PIN asks for the PIN, or the account password if you forgot it. Signing out always removes the lock from the device.
 - What it guards against: someone holding your unlocked phone or laptop. The PIN stays on the device (a salted PBKDF2 hash, never the PIN). The account itself is guarded by the password; two-step sign-in comes next.
 
+### v4.1: budgets
+Chosen 26 Dec 2026: option C, a monthly total plus limits for the categories you pick; monthly, repeating until changed; no carrying over of what's left (later); recurring payments shown as already committed. Its own page (More on phones, the sidebar on computers).
+- [x] **Step 1: the Budgets page.** `budgets` table (one row per change: a limit holds from its start month until the next row; an empty row ends it) and `set_budget()` (from this month on, in the person's time zone; earlier months keep theirs), with RLS (own rows; money-out categories only). Migration `supabase/migrations/v4.1_budgets.sql`, run on the live project on 26 Dec 2026 (checked: the table with RLS on and its 4 policies, one row per budget a month with empty categories counted as equal, `set_budget()` security invoker, nothing for anon; 141 transactions, 4 recurring rules and 35 categories untouched).
+  - The monthly total card: spent of the limit, a bar with recurring payments still to come (striped) and a mark for today, what's left, a daily amount for the days left, and the pace (everyday spending carried on to the month's end, plus fixed and still-to-come payments).
+  - Category budgets: one card each, over first, then the closest to their limit; green, amber from 80%, red when over.
+  - No budget yet: categories spent on this month, with Set budget; new limits suggest the last 3 months' average, rounded up.
+  - Earlier months (24 back): read-only, with how each budget ended (under or over).
+- [ ] Step 2: a Budgets card on the dashboard (the total and the 3 closest to their limit), and an alert right after saving an entry that takes a budget past 80% or over
+- [ ] Step 3: budget against actual for past months in Insights, polish
+- Later: carrying what's left into the next month; a month that starts on payday
+
 ### Next in v4
 - Two-step sign-in (authenticator app codes; moved up from v5)
-- Monthly budget limit per category, with an alert when you overspend (moved from v2.3 on 14 Dec 2026, then from v3 on 16 Dec 2026)
 - Savings goals
 
 ## v5

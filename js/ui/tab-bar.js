@@ -1,5 +1,5 @@
 // The "More" button in the phone tab bar opens a small menu above it with
-// the pages that don't fit in the bar (Recurring, Categories, Profile).
+// the pages that don't fit in the bar (Budgets, Recurring, Categories, Profile).
 // A disclosure: the button says whether it's open, the menu is plain links.
 
 export function mountMoreMenu() {
