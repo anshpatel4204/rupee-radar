@@ -137,8 +137,9 @@ function setupSection(onEdit) {
 }
 
 // card: the account; summary: utils/cards.js cardSummary.
-// onEdit({ focus }) opens the account's edit sheet.
-export function openCardSheet({ card, summary, onEdit }) {
+// onEdit({ focus }) opens the account's edit sheet; onPay() the Pay bill
+// sheet (left out: no Pay bill button).
+export function openCardSheet({ card, summary, onEdit, onPay }) {
   if (!dialog) {
     dialog = el('dialog', { className: 'sheet card-sheet', id: 'card-sheet', 'aria-labelledby': 'card-sheet-title' });
     dialog.addEventListener('click', (event) => {
@@ -160,6 +161,15 @@ export function openCardSheet({ card, summary, onEdit }) {
     : t('Credit card');
 
   const edit = el('button', { type: 'button', className: 'btn btn-ghost', id: 'card-edit', text: t('Edit card'), onclick: () => { dialog.close(); onEdit({}); } });
+  const c = summary.cycle;
+  const billDue = c && (c.status === 'due' || c.status === 'overdue');
+  const pay = onPay && (billDue || summary.owed > 0)
+    ? el('button', {
+        type: 'button', className: billDue ? 'btn btn-primary' : 'btn btn-ghost', id: 'card-pay',
+        text: billDue ? t('Pay bill') : t('Make a payment'),
+        onclick: () => onPay(),
+      })
+    : null;
 
   dialog.replaceChildren(
     el('header', { className: 'sheet-head card-sheet-head' },
@@ -180,7 +190,7 @@ export function openCardSheet({ card, summary, onEdit }) {
     el('footer', { className: 'sheet-foot' },
       edit,
       el('span', { className: 'spacer' }),
-      el('button', { type: 'button', className: 'btn btn-ghost', text: t('Close'), onclick: () => dialog.close() }),
+      pay || el('button', { type: 'button', className: 'btn btn-ghost', text: t('Close'), onclick: () => dialog.close() }),
     ),
   );
   if (!dialog.open) dialog.showModal();

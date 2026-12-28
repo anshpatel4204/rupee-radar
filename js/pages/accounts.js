@@ -21,6 +21,7 @@ import { getSettings } from '../services/settings.js?v=__ASSET_VERSION__';
 import { listRules } from '../services/recurring.js?v=__ASSET_VERSION__';
 import { listCardEntries, summarizeCards } from '../services/cards.js?v=__ASSET_VERSION__';
 import { openCardSheet, openCardId } from '../ui/card-sheet.js?v=__ASSET_VERSION__';
+import { openPayBill } from '../ui/pay-bill.js?v=__ASSET_VERSION__';
 import { billLine, billState } from '../ui/card-view.js?v=__ASSET_VERSION__';
 import { accountBadge, accountIcon } from '../ui/account-icons.js?v=__ASSET_VERSION__';
 import { openStartingBalances } from '../ui/starting-balances.js?v=__ASSET_VERSION__';
@@ -250,6 +251,29 @@ function showCard(card) {
     card,
     summary: state.cards.get(card.id),
     onEdit: ({ focus } = {}) => openAccountDialog(card, { focus }),
+    onPay: () => payBill(card),
+  });
+}
+
+// Pay a card's bill, then show the card again with the payment counted.
+function payBill(card) {
+  openPayBill({
+    card,
+    summary: state.cards.get(card.id),
+    accounts: state.accounts,
+    rules: state.rules,
+    txns: state.entries?.txns || [],
+    onPaid: async ({ amount }) => {
+      try {
+        state.monthly = await listAccountMonthly();
+        await loadCardEntries();
+      } catch (error) {
+        console.error(error);
+      }
+      render();
+      // render() also refreshes the card sheet underneath.
+      showToast(t('{amount} paid towards {name}', { amount: formatPaise(amount), name: accountName(card) }));
+    },
   });
 }
 

@@ -58,6 +58,12 @@ export function dueAfter(statement, dueDay) {
 
 export const hasCycle = (card) => Boolean(card?.statement_day && card?.due_day);
 
+// The first day on or after `date` that is the card's due day.
+export function nextDueDay(card, date) {
+  const d = dayIn(date.slice(0, 7), card.due_day);
+  return d >= date ? d : dayIn(shiftMonth(date.slice(0, 7), 1), card.due_day);
+}
+
 // Paid in full by this date, a purchase made on `date` costs no interest.
 export function interestFreeUntil(card, date) {
   if (!hasCycle(card)) return null;

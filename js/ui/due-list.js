@@ -27,8 +27,10 @@ export function dueRules(rules, today = todayISO()) {
 // link: show "All recurring payments".
 // variant: 'card' (a card with its own heading) or 'tickets' (just the
 // tickets, for a card that has its heading already).
+// amountFor(rule): { amount, note } to put in instead of the usual amount
+// (a card's bill for the payment that pays it), or null.
 // Returns how many are due.
-export function renderDueList(container, { rules, accounts, categories, onHandled, onToast, link = false, variant = 'card' }) {
+export function renderDueList(container, { rules, accounts, categories, onHandled, onToast, link = false, variant = 'card', amountFor = null }) {
   const today = todayISO();
   const due = dueRules(rules, today);
   if (!due.length) {
@@ -36,7 +38,7 @@ export function renderDueList(container, { rules, accounts, categories, onHandle
     return 0;
   }
 
-  const rows = due.map((rule) => dueRow(rule, { today, accounts, categories, onHandled, onToast, variant }));
+  const rows = due.map((rule) => dueRow(rule, { today, accounts, categories, onHandled, onToast, variant, suggested: amountFor?.(rule) || null }));
   if (variant === 'tickets') {
     container.replaceChildren(el('ul', { className: 'ticket-list', 'aria-label': t('Due now') }, rows));
     return due.length;
@@ -70,7 +72,7 @@ export function ticketStub(iso) {
   );
 }
 
-function dueRow(rule, { today, accounts, categories, onHandled, onToast, variant }) {
+function dueRow(rule, { today, accounts, categories, onHandled, onToast, variant, suggested }) {
   const more = datesUntil(rule, today).length - 1;
   const account = (id) => accountName(accounts.find((a) => a.id === id)) || '—';
   const category = categories.find((c) => c.id === rule.category_id);
@@ -82,9 +84,10 @@ function dueRow(rule, { today, accounts, categories, onHandled, onToast, variant
     : t('Due since {date}', { date: formatDate(rule.next_due, { sameYearShort: true }) });
   // A plan says what's left, rather than how many dates.
   const left = planLeft(rule);
-  const progress = isPlan(rule)
-    ? t('{amount} left to pay', { amount: formatPaise(left) })
-    : more > 0 ? tp(more, '{count} more after this', '{count} more after this', { count: formatCount(more) }) : null;
+  const progress = suggested?.note
+    || (isPlan(rule)
+      ? t('{amount} left to pay', { amount: formatPaise(left) })
+      : more > 0 ? tp(more, '{count} more after this', '{count} more after this', { count: formatCount(more) }) : null);
 
   const icon = el('span', { className: `rule-icon${rule.type === 'transfer' ? ' is-transfer' : ''}`, 'aria-hidden': 'true' });
   icon.innerHTML = rule.type === 'transfer' ? TRANSFER_ICON : REPEAT_ICON;
@@ -95,7 +98,7 @@ function dueRow(rule, { today, accounts, categories, onHandled, onToast, variant
     id: inputId, type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: '0.00',
     'aria-label': t('Amount for {name}', { name: rule.name }),
   });
-  amount.value = paiseToInput(nextAmount(rule));
+  amount.value = paiseToInput(suggested?.amount ?? nextAmount(rule));
   const add = el('button', { type: 'button', className: 'btn btn-primary btn-small due-add', text: t('Add') });
   const skip = el('button', { type: 'button', className: 'btn btn-ghost btn-small due-skip', text: t('Skip') });
   const error = el('p', { className: 'due-error', role: 'alert', hidden: true });

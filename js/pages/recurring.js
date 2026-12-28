@@ -1,6 +1,9 @@
 import { requireAuth } from '../auth.js?v=__ASSET_VERSION__';
 import { mountAccountMenu } from '../ui/account-menu.js?v=__ASSET_VERSION__';
-import { listAccounts, accountName } from '../services/accounts.js?v=__ASSET_VERSION__';
+import { listAccounts, listAccountMonthly, accountName, isCard } from '../services/accounts.js?v=__ASSET_VERSION__';
+import { getSettings } from '../services/settings.js?v=__ASSET_VERSION__';
+import { listCardEntries, summarizeCards } from '../services/cards.js?v=__ASSET_VERSION__';
+import { billSuggestion } from '../ui/card-view.js?v=__ASSET_VERSION__';
 import { listCategories, sortCategories } from '../services/categories.js?v=__ASSET_VERSION__';
 import { getProfile } from '../services/profile.js?v=__ASSET_VERSION__';
 import { listRules, postDueRecurring } from '../services/recurring.js?v=__ASSET_VERSION__';
@@ -50,6 +53,7 @@ const state = {
   accounts: [],
   categories: [],
   profile: null,
+  cards: new Map(), // bills of the cards that recurring payments pay (v4.3)
   loaded: false,
   showAllUpcoming: false,
 };
@@ -114,6 +118,7 @@ async function load() {
       getProfile().catch(() => null),
     ]);
     Object.assign(state, { rules, accounts, categories: sortCategories(categories), profile, loaded: true });
+    await loadCards();
     render();
   } catch (error) {
     console.error(error);
@@ -129,9 +134,29 @@ async function load() {
   }
 }
 
+// The bills of cards that a recurring payment pays, so its amount can
+// follow the bill. Without them the payments just keep their amounts.
+async function loadCards() {
+  const paid = new Set(state.rules.filter((r) => r.type === 'transfer').map((r) => r.to_account_id));
+  if (!state.accounts.some((a) => isCard(a) && !a.archived && paid.has(a.id))) {
+    state.cards = new Map();
+    return;
+  }
+  try {
+    const [monthly, settings] = await Promise.all([listAccountMonthly(), getSettings()]);
+    const startMonth = settings?.start_month || null;
+    const entries = await listCardEntries(startMonth);
+    state.cards = summarizeCards({ accounts: state.accounts, monthly, startMonth, entries, rules: state.rules });
+  } catch (error) {
+    console.warn(error);
+    state.cards = new Map();
+  }
+}
+
 async function reload() {
   try {
     state.rules = await listRules();
+    await loadCards();
     render();
   } catch (error) {
     console.error(error);
@@ -173,6 +198,7 @@ function render() {
     accounts: state.accounts,
     categories: state.categories,
     variant: 'tickets',
+    amountFor: (rule) => billSuggestion(rule, state.cards),
     onToast: showToast,
     onHandled: async ({ rule, action, date, amount, message } = {}) => {
       await reload();

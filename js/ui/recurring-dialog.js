@@ -17,6 +17,7 @@ import {
 import { accountName, isCard, isSavings } from '../services/accounts.js?v=__ASSET_VERSION__';
 import { createRule, updateRule, deleteRule } from '../services/recurring.js?v=__ASSET_VERSION__';
 import { scheduleText, nextAfter, isLastDayOfMonth, planOutlook } from '../utils/recurring.js?v=__ASSET_VERSION__';
+import { dayIn, nextDueDay } from '../utils/cards.js?v=__ASSET_VERSION__';
 
 const CLOSE_ICON =
   '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -213,10 +214,13 @@ export function openRuleDialog({ rule = null, prefill = {}, accounts, categories
   cancel.addEventListener('click', () => dialog.close());
   const save = el('button', { type: 'submit', className: 'btn btn-primary', id: 'save-rule', text: rule ? t('Save changes') : t('Add recurring') });
 
+  // Paying a card's bill (v4.3): offer the card's due day, and an amount
+  // that follows each bill.
+  const billHint = el('div', { className: 'rule-bill-hint', id: 'rule-bill-hint', 'aria-live': 'polite', hidden: true });
   const fields = el('div', { className: 'rule-fields', 'data-kind': 'money' },
     field('rule-f-category', t('Category'), category),
     el('div', { className: 'field rule-f-account' }, accountLabel, account),
-    field('rule-f-to', t('To'), toAccount),
+    field('rule-f-to', t('To'), toAccount, billHint),
     el('div', { className: 'field rule-f-mode' }, modeLabel, mode),
   );
 
@@ -328,6 +332,53 @@ export function openRuleDialog({ rule = null, prefill = {}, accounts, categories
     modeLabel.textContent = kind === 'income' ? t('Received via') : t('Paid with');
     if (transfer) fillTo(toAccount.value);
     name.placeholder = suggestedName();
+    refreshBillHint();
+  }
+
+  function billCard() {
+    if (type() !== 'transfer') return null;
+    const to = byId(toAccount.value);
+    return to && isCard(to) && to.due_day ? to : null;
+  }
+
+  function followsBill(card) {
+    return unit.value === 'month' && Number(every.value) === 1 && varies.checked
+      && /^\d{4}-\d{2}-\d{2}$/.test(next.value) && dayIn(next.value.slice(0, 7), card.due_day) === next.value;
+  }
+
+  function refreshBillHint() {
+    const card = billCard();
+    billHint.hidden = !card;
+    if (!card) {
+      billHint.replaceChildren();
+      return;
+    }
+    const cardName = accountName(card);
+    if (followsBill(card)) {
+      billHint.replaceChildren(el('p', { text: t('Pays the {name} bill on its due day. When it asks, the amount is that bill.', { name: cardName }) }));
+      return;
+    }
+    const match = el('button', { type: 'button', className: 'btn btn-ghost btn-small', id: 'rule-match-bill', text: t('Match the bill') });
+    match.addEventListener('click', () => {
+      every.value = '1';
+      fillUnits();
+      unit.value = 'month';
+      lastDay.checked = false;
+      anchorFollowed = false;
+      next.value = nextDueDay(card, today);
+      varies.checked = true;
+      if (!name.value.trim()) name.value = t('{name} bill', { name: cardName });
+      refreshWhen();
+      refreshSchedule();
+      refreshPlan();
+      refreshBillHint();
+      // It still needs a usual amount, for the coming-up list.
+      if (!amount.value.trim()) amount.focus();
+    });
+    billHint.replaceChildren(
+      el('p', { text: t('The {name} bill is due on day {day} each month.', { name: cardName, day: card.due_day }) }),
+      match,
+    );
   }
 
   function suggestedName() {
@@ -475,15 +526,18 @@ export function openRuleDialog({ rule = null, prefill = {}, accounts, categories
       if (target === unit) followAnchor();
     if ([unit, next, lastDay].includes(target)) refreshSchedule();
     if ([unit, next, lastDay].includes(target)) refreshPlan();
+    refreshBillHint();
   });
   every.addEventListener('input', () => {
     fillUnits();
     followAnchor();
     refreshSchedule();
     refreshPlan();
+    refreshBillHint();
   });
   next.addEventListener('input', () => {
     anchorFollowed = false;
+    refreshBillHint();
   });
 
   // From an entry: the first date of the schedule, counted from the

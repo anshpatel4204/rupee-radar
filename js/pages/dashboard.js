@@ -50,6 +50,9 @@ import { listBudgets } from '../services/budgets.js?v=__ASSET_VERSION__';
 import { TOTAL, limitsFor, spending, committedUntil, status as budgetStatus, byConcern } from '../utils/budgets.js?v=__ASSET_VERSION__';
 import { budgetBar, rowLine, verdict, verdictTone, categoryDot, percent, LEVEL_LABEL } from '../ui/budget-view.js?v=__ASSET_VERSION__';
 import { budgetNote, outgoings } from '../ui/budget-alerts.js?v=__ASSET_VERSION__';
+import { listCardEntries, summarizeCards, billPayers } from '../services/cards.js?v=__ASSET_VERSION__';
+import { billTicket, billSuggestion, limitNote } from '../ui/card-view.js?v=__ASSET_VERSION__';
+import { openPayBill } from '../ui/pay-bill.js?v=__ASSET_VERSION__';
 import { t, tp, tParts, categoryName, currentLanguage, onLanguageChange } from '../i18n.js?v=__ASSET_VERSION__';
 
 // On this page a foreign-key error means the chosen category or account
@@ -88,6 +91,8 @@ const state = {
   settings: null, // { start_month } or null (no tracking start month set yet)
   accounts: [],
   accountMonthly: [], // each account's change per month, for the balances on the card
+  cardEntries: null, // card entries since the statement before last (v4.3)
+  cards: new Map(), // card bill summaries by account id
   profile: null, // name and defaults for new transactions, or null
   userId: null,
   editing: null, // transaction being edited, or null when adding
@@ -147,6 +152,7 @@ const ui = {
   categoryFilter: $('#category-filter'),
   accountFilter: $('#account-filter'),
   dueSlot: $('#due-slot'),
+  billSlot: $('#bill-slot'),
   ledgerBody: $('#ledger-body'),
   ledgerTitle: $('#ledger-title'),
   search: $('#search'),
@@ -305,7 +311,69 @@ async function start(session) {
   applyLinkParams();
   renderAccountFilter();
   renderDue();
-  await loadMonth();
+  await Promise.all([loadMonth(), loadCards()]);
+  renderDue();
+}
+
+// ---------------------------------------------------------------------------
+// Card bills (v4.3): due within a week or overdue, in Due soon
+// ---------------------------------------------------------------------------
+
+const BILL_DAYS = 7;
+
+async function loadCards() {
+  if (!state.accounts.some((a) => isCard(a) && !a.archived)) {
+    state.cardEntries = null;
+    return;
+  }
+  state.cardEntries = await listCardEntries(state.settings?.start_month || null).catch((error) => {
+    console.warn(error);
+    return null;
+  });
+}
+
+function computeCards() {
+  state.cards = state.accountMonthly && state.cardEntries
+    ? summarizeCards({
+        accounts: state.accounts,
+        monthly: state.accountMonthly,
+        startMonth: state.settings?.start_month || null,
+        entries: state.cardEntries,
+        rules: state.rules,
+      })
+    : new Map();
+}
+
+// Bills to pay soon, as tickets. A recurring payment that's asking for a
+// card's bill stands in for it. Returns how many.
+function renderCardBills(today) {
+  if (!ui.billSlot) return 0;
+  const asking = new Set(dueRules(state.rules, today).map((r) => r.id));
+  const tickets = [];
+  for (const card of state.accounts) {
+    const summary = state.cards.get(card.id);
+    const c = summary?.cycle;
+    if (!c || (c.status !== 'due' && c.status !== 'overdue')) continue;
+    if (c.status === 'due' && c.daysToDue > BILL_DAYS) continue;
+    if (billPayers(state.rules, card.id).some((r) => asking.has(r.id))) continue;
+    tickets.push(billTicket(card, summary, { onPay: () => payBill(card) }));
+  }
+  ui.billSlot.replaceChildren(...(tickets.length ? [el('ul', { className: 'ticket-list', 'aria-label': t('Card bills') }, tickets)] : []));
+  return tickets.length;
+}
+
+function payBill(card) {
+  openPayBill({
+    card,
+    summary: state.cards.get(card.id),
+    accounts: state.accounts,
+    rules: state.rules,
+    txns: state.cardEntries?.txns || [],
+    onPaid: async ({ amount }) => {
+      showToast(t('{amount} paid towards {name}', { amount: formatPaise(amount), name: accountName(card) }));
+      await refreshAfterChange();
+    },
+  });
 }
 
 // Ask-first recurring payments whose date has come.
@@ -316,11 +384,14 @@ const SOON_DAYS = 30;
 function renderDue() {
   if (!state.categories.length && !state.rules.length) return;
   const today = todayISO();
-  const due = renderDueList(ui.dueSlot, {
+  computeCards();
+  const bills = renderCardBills(today);
+  const due = bills + renderDueList(ui.dueSlot, {
     rules: state.rules,
     accounts: state.accounts,
     categories: state.categories,
     variant: 'tickets',
+    amountFor: (rule) => billSuggestion(rule, state.cards),
     onToast: showToast,
     onHandled: async ({ rule, action, date, amount, message } = {}) => {
       state.rules = await listRules().catch(() => state.rules);
@@ -1272,7 +1343,9 @@ async function refreshAfterChange() {
     state.rules = await listRules().catch(() => state.rules);
     renderDue();
   }
-  await loadMonth();
+  // Card bills follow their entries too.
+  await Promise.all([loadMonth(), loadCards()]);
+  renderDue();
   if (isSearching()) await runSearch(state.search.query);
 }
 
@@ -1790,6 +1863,9 @@ async function onSave(event) {
   // What this entry brings to its month's budgets, against what it replaced.
   const added = outgoings(rows ? { ...data, parts: rows } : data);
   const removed = editing ? outgoings(editing) : [];
+  // Cards this entry spends from, to say when one nears its limit.
+  const cardsBefore = state.cards;
+  const spentFrom = new Set((rows || [data]).map((row) => row.account_id).filter(Boolean));
   try {
     await refreshAfterChange();
     const note = await budgetNote({
@@ -1799,7 +1875,12 @@ async function onSave(event) {
       removed,
       known: { month: state.month, transactions: state.transactions },
     });
-    if (note) showToast(`${message} ${note}`);
+    const limits = state.accounts
+      .filter((a) => spentFrom.has(a.id) && isCard(a))
+      .map((a) => limitNote(a, cardsBefore.get(a.id), state.cards.get(a.id)))
+      .filter(Boolean);
+    const notes = [note, ...limits].filter(Boolean).join(' ');
+    if (notes) showToast(`${message} ${notes}`);
   } finally {
     state.justSaved = null;
   }

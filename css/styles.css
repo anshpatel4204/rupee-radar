@@ -9384,3 +9384,121 @@ html[data-locked] {
     font-size: var(--step-3);
   }
 }
+
+/* Pay a card bill */
+.pay-choices {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.pay-choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 48px;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-control);
+  background: var(--choice-bg);
+  cursor: pointer;
+}
+
+.pay-choice:has(input:checked) {
+  border-color: var(--lavender);
+  background: var(--lavender-tint);
+  box-shadow: inset 0 0 0 1px var(--lavender);
+}
+
+.pay-choice:has(input:focus-visible) {
+  box-shadow: var(--focus);
+}
+
+.pay-choice input {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+  accent-color: var(--lavender);
+}
+
+.pay-choice-label {
+  font-weight: 600;
+}
+
+.pay-choice-amount {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.pay-effect {
+  margin: 0.5rem 0 0;
+  padding-inline-start: 0.7rem;
+  border-inline-start: 3px solid var(--rule-strong);
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+  line-height: 1.45;
+}
+
+.pay-effect:empty {
+  display: none;
+}
+
+.pay-effect.is-good { border-color: var(--income); color: var(--ink); }
+.pay-effect.is-warn { border-color: var(--warn); color: var(--ink); }
+.pay-effect.is-bad { border-color: var(--expense); color: var(--error-ink); }
+
+#pay-bill .field-row {
+  grid-template-columns: 1fr 1fr;
+}
+
+@media (max-width: 380px) {
+  #pay-bill .field-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Card bills on Home, in Due soon */
+.ticket.is-bill .ticket-stub {
+  background: var(--lavender-tint);
+  color: var(--lavender-dark);
+}
+
+.ticket.is-bill.is-bad .ticket-stub {
+  background: var(--expense-tint);
+  color: var(--error-ink);
+}
+
+.ticket.is-bill.is-warn .ticket-stub {
+  background: color-mix(in oklab, var(--warn) 16%, var(--surface));
+  color: var(--caps-ink);
+}
+
+.ticket-bill-note {
+  color: var(--error-ink);
+  font-weight: 600;
+}
+
+.ticket.is-bill .ticket-stub span {
+  color: inherit;
+}
+
+/* Paying a card's bill from a recurring transfer */
+.rule-bill-hint {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 10px;
+  background: var(--lavender-tint);
+  font-size: var(--step--1);
+  line-height: 1.45;
+}
+
+.rule-bill-hint p {
+  margin: 0;
+}
