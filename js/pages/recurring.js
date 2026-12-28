@@ -22,6 +22,7 @@ import {
   planSummary,
 } from '../utils/recurring.js?v=__ASSET_VERSION__';
 import { openExtraDialog } from '../ui/extra-dialog.js?v=__ASSET_VERSION__';
+import { budgetNote } from '../ui/budget-alerts.js?v=__ASSET_VERSION__';
 import { onPrefsChange } from '../prefs.js?v=__ASSET_VERSION__';
 import { t, tp, categoryName, compareText, onLanguageChange } from '../i18n.js?v=__ASSET_VERSION__';
 
@@ -173,7 +174,14 @@ function render() {
     categories: state.categories,
     variant: 'tickets',
     onToast: showToast,
-    onHandled: reload,
+    onHandled: async ({ rule, action, date, amount, message } = {}) => {
+      await reload();
+      // Adding a due payment can take a budget past 80% or over (v4.1).
+      if (action === 'add' && rule?.type === 'expense' && amount) {
+        const note = await budgetNote({ categories: state.categories, added: [{ date, category_id: rule.category_id, amount }] });
+        if (note) showToast(`${message || ''} ${note}`.trim());
+      }
+    },
   });
   ui.due.hidden = !due;
   ui.dueCount.textContent = due ? formatCount(due) : '';

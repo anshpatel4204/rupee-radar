@@ -7,11 +7,15 @@ import { mountAccountMenu } from '../ui/account-menu.js?v=__ASSET_VERSION__';
 import { listAllTransactions } from '../services/transactions.js?v=__ASSET_VERSION__';
 import { listAccounts, accountName, balancesAt, summarize, isCard, isSavings } from '../services/accounts.js?v=__ASSET_VERSION__';
 import { getSettings } from '../services/settings.js?v=__ASSET_VERSION__';
+import { listBudgets } from '../services/budgets.js?v=__ASSET_VERSION__';
+import { listCategories } from '../services/categories.js?v=__ASSET_VERSION__';
+import { TOTAL, limitsFor, spending, status as budgetStatus } from '../utils/budgets.js?v=__ASSET_VERSION__';
+import { budgetBar, percent, categoryDot } from '../ui/budget-view.js?v=__ASSET_VERSION__';
 import { accountBadge, accountIcon } from '../ui/account-icons.js?v=__ASSET_VERSION__';
 import { byCategory, renderBreakdown } from '../charts/breakdown.js?v=__ASSET_VERSION__';
 import { el, $, setFormError } from '../utils/dom.js?v=__ASSET_VERSION__';
 import { friendlyDbError } from '../utils/errors.js?v=__ASSET_VERSION__';
-import { formatPaise, formatCount, formatDate, formatMonth, todayISO, shiftMonth } from '../utils/format.js?v=__ASSET_VERSION__';
+import { formatPaise, formatCount, formatDate, formatMonth, formatMonthName, todayISO, shiftMonth } from '../utils/format.js?v=__ASSET_VERSION__';
 import {
   within,
   totals,
@@ -56,6 +60,8 @@ const MODE_ICONS = { upi: 'upi', cash: 'cash', card: 'credit_card', bank: 'bank'
 const MAX_CUSTOM_DAYS = 3660; // about ten years
 
 const state = {
+  budgets: [], // budget rows (v4.1), for the Budgets panel
+  categories: [],
   period: periodFromParam(new URLSearchParams(window.location.search).get('p')),
   transactions: [],
   accounts: [],
@@ -75,6 +81,9 @@ const USUAL_PERIODS = 3;
 
 const ui = {
   account: $('#account'),
+  budPanel: $('#bud-ins-panel'),
+  budSub: $('#bud-ins-sub'),
+  bud: $('#bud-ins'),
   presets: $('#period-presets'),
   prev: $('#period-prev'),
   next: $('#period-next'),
@@ -159,11 +168,16 @@ async function load() {
   ui.body.setAttribute('aria-busy', 'true');
   ui.body.classList.add('is-loading');
   try {
-    const [transactions, accounts, settings] = await Promise.all([
+    const [transactions, accounts, settings, budgets, categories] = await Promise.all([
       listAllTransactions(),
       listAccounts(),
       getSettings().catch(() => null),
+      // Only for the Budgets panel (v4.1): without them it stays hidden.
+      listBudgets().catch(() => []),
+      listCategories().catch(() => []),
     ]);
+    state.budgets = budgets;
+    state.categories = categories;
     state.transactions = transactions;
     state.accounts = accounts;
     state.settings = settings;
@@ -276,6 +290,7 @@ function render() {
   renderSummary(totals(current), before.length ? totals(before) : null);
   renderChanges(current, before, usual, comparison);
   renderFixed(current, before);
+  renderBudgets();
   renderCloseup(current, before);
   renderFlowPanel(current);
   renderIncome(current);
@@ -972,6 +987,134 @@ function netWorthMonths() {
   const keys = [];
   for (let key = startKey; key <= endKey; key = shiftMonth(key, 1)) keys.push(key);
   return keys;
+}
+
+// ---------------------------------------------------------------------------
+// Budgets (v4.1): each month of the period against its monthly total, and
+// how each category budget did. A budget is monthly, so a month counts in
+// full even when the period only touches part of it. Hidden without budgets.
+// ---------------------------------------------------------------------------
+
+const BUDGET_MONTHS = 12;
+
+function periodMonths(period) {
+  const last = [period.to, todayISO()].sort()[0].slice(0, 7);
+  const months = [];
+  for (let key = period.from.slice(0, 7); key <= last; key = shiftMonth(key, 1)) months.push(key);
+  return months.slice(-BUDGET_MONTHS);
+}
+
+function renderBudgets() {
+  const rows = state.budgets || [];
+  ui.budPanel.hidden = !rows.length;
+  if (!rows.length) return;
+  const today = todayISO();
+  const thisMonth = today.slice(0, 7);
+  const byId = new Map((state.categories || []).map((c) => [c.id, c]));
+  const months = periodMonths(state.period)
+    .map((key) => {
+      const limits = limitsFor(rows, key);
+      const spent = spending(state.transactions.filter((txn) => txn.date.startsWith(key)));
+      return { key, limits, spent };
+    })
+    .filter((m) => m.limits.size);
+
+  if (!months.length) {
+    ui.budSub.textContent = '';
+    ui.bud.replaceChildren(el('div', { className: 'chart-empty' }, el('p', { text: t('No budgets in this period.') })));
+    return;
+  }
+
+  const years = new Set(months.map((m) => m.key.slice(0, 4)));
+  const label = (key) => (years.size > 1 || key.slice(0, 4) !== thisMonth.slice(0, 4) ? formatMonth(key) : formatMonthName(key));
+  const make = (m, k) => budgetStatus({
+    limit: m.limits.get(k),
+    spent: k === TOTAL ? m.spent.total : m.spent.byCategory.get(k) || 0,
+    fixed: m.spent.fixed.get(k) || 0,
+    monthKey: m.key,
+    today: m.key === thisMonth ? today : null,
+  });
+
+  const parts = [];
+  // The monthly total, month by month.
+  const withTotal = months.filter((m) => m.limits.has(TOTAL));
+  if (withTotal.length) {
+    const list = el('ol', { className: 'bud-ins-months', role: 'list' });
+    let within = 0;
+    for (const m of withTotal) {
+      const s = make(m, TOTAL);
+      if (s.level !== 'over') within += 1;
+      const note = s.level === 'over'
+        ? t('Over by {amount}', { amount: formatPaise(s.over) })
+        : s.current ? t('{amount} left so far', { amount: formatPaise(s.left) }) : t('Under by {amount}', { amount: formatPaise(s.left) });
+      list.append(el('li', { className: `bud-ins-month lvl-${s.level}` },
+        el('span', { className: 'bud-ins-label', text: label(m.key) }),
+        budgetBar(s, { name: label(m.key) }),
+        el('span', { className: 'bud-ins-figures' },
+          el('span', { className: 'bud-amounts' },
+            el('strong', { text: formatPaise(s.spent) }), ' ',
+            el('span', { className: 'bud-of', text: t('of {amount}', { amount: formatPaise(s.limit) }) }),
+          ),
+          el('span', { className: 'bud-line', text: note }),
+        ),
+      ));
+    }
+    ui.budSub.textContent = tp(withTotal.length, 'Within the monthly total in {within} of {count} month', 'Within the monthly total in {within} of {count} months', { within: formatCount(within), count: formatCount(withTotal.length) });
+    parts.push(el('h3', { className: 'bud-ins-heading', text: t('Monthly total') }), list);
+  } else {
+    ui.budSub.textContent = t('Category budgets, month by month');
+  }
+
+  // Each category budget over the months it had one.
+  const stats = new Map();
+  for (const m of months) {
+    for (const k of m.limits.keys()) {
+      if (k === TOTAL || !byId.has(k)) continue;
+      const s = make(m, k);
+      const entry = stats.get(k) || { months: 0, within: 0, spent: 0, limit: 0, worst: 0 };
+      entry.months += 1;
+      if (s.level !== 'over') entry.within += 1;
+      entry.spent += s.spent;
+      entry.limit = s.limit; // the latest limit in the period
+      entry.worst = Math.max(entry.worst, s.over);
+      stats.set(k, entry);
+    }
+  }
+  if (stats.size) {
+    const sorted = [...stats.entries()].sort((a, b) => (a[1].within / a[1].months) - (b[1].within / b[1].months) || b[1].worst - a[1].worst);
+    const body = el('tbody');
+    for (const [k, e] of sorted) {
+      const category = byId.get(k);
+      const allWithin = e.within === e.months;
+      body.append(el('tr', { className: allWithin ? '' : 'is-over' },
+        el('th', { scope: 'row' }, el('span', { className: 'bud-cat' }, categoryDot(category), el('span', { className: 'bud-name', text: categoryName(category) }))),
+        el('td', { text: t('{within} of {count}', { within: formatCount(e.within), count: formatCount(e.months) }) }),
+        el('td', { text: formatPaise(Math.round(e.spent / e.months)) }),
+        el('td', { text: formatPaise(e.limit) }),
+        el('td', { text: e.worst ? formatPaise(e.worst) : '–' }),
+      ));
+    }
+    parts.push(
+      el('h3', { className: 'bud-ins-heading', text: t('Category budgets') }),
+      el('div', { className: 'bud-ins-table-wrap' },
+        el('table', { className: 'bud-ins-table' },
+          el('caption', { className: 'visually-hidden', text: t('How each category budget did in this period') }),
+          el('thead', {}, el('tr', {},
+            el('th', { scope: 'col', text: t('Category') }),
+            el('th', { scope: 'col', text: t('Months within') }),
+            el('th', { scope: 'col', text: t('Spent a month') }),
+            el('th', { scope: 'col', text: t('Limit') }),
+            el('th', { scope: 'col', text: t('Most over') }),
+          )),
+          body,
+        ),
+      ),
+    );
+  }
+  if (months.some((m) => m.key === thisMonth)) {
+    parts.push(el('p', { className: 'bud-ins-note', text: t('This month counts as it stands today.') }));
+  }
+  ui.bud.replaceChildren(...parts);
 }
 
 function renderNetWorthPanel() {

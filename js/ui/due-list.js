@@ -21,7 +21,8 @@ export function dueRules(rules, today = todayISO()) {
 
 // container: where the card goes (emptied when nothing is due).
 // rules, accounts, categories: the user's.
-// onHandled({ rule, action, date }): after an Add or a Skip.
+// onHandled({ rule, action, date, amount, message }): after an Add or a Skip
+// (amount: what was added; message: what was said).
 // onToast(message): to say what happened.
 // link: show "All recurring payments".
 // variant: 'card' (a card with its own heading) or 'tickets' (just the
@@ -167,10 +168,12 @@ function dueRow(rule, { today, accounts, categories, onHandled, onToast, variant
     try {
       await handleDue(rule.id, rule.next_due, action, action === 'add' ? paise : null);
       await leave(row);
-      onToast?.(notice || (action === 'add'
+      const message = notice || (action === 'add'
         ? t('“{name}” added for {date}', { name: rule.name, date: formatDate(rule.next_due, { sameYearShort: true }) })
-        : t('“{name}” skipped for {date}', { name: rule.name, date: formatDate(rule.next_due, { sameYearShort: true }) })));
-      await onHandled?.({ rule, action, date: rule.next_due });
+        : t('“{name}” skipped for {date}', { name: rule.name, date: formatDate(rule.next_due, { sameYearShort: true }) }));
+      onToast?.(message);
+      // amount and message: so the page can add a budget alert (v4.1).
+      await onHandled?.({ rule, action, date: rule.next_due, amount: action === 'add' ? paise : null, message });
     } catch (err) {
       busy(false);
       if (err?.code === '55000' || (err?.code === '22023' && err?.hint === 'plan_left')) {

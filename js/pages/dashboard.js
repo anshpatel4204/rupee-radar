@@ -46,6 +46,10 @@ import { renderTrend, renderTrendTable, rupeesCompact } from '../charts/trend.js
 import { renderSpark } from '../charts/spark.js?v=__ASSET_VERSION__';
 import { el, $, setBusy, setFormError, showToast } from '../utils/dom.js?v=__ASSET_VERSION__';
 import { friendlyDbError as dbError } from '../utils/errors.js?v=__ASSET_VERSION__';
+import { listBudgets } from '../services/budgets.js?v=__ASSET_VERSION__';
+import { TOTAL, limitsFor, spending, committedUntil, status as budgetStatus, byConcern } from '../utils/budgets.js?v=__ASSET_VERSION__';
+import { budgetBar, rowLine, verdict, verdictTone, categoryDot, percent, LEVEL_LABEL } from '../ui/budget-view.js?v=__ASSET_VERSION__';
+import { budgetNote, outgoings } from '../ui/budget-alerts.js?v=__ASSET_VERSION__';
 import { t, tp, tParts, categoryName, currentLanguage, onLanguageChange } from '../i18n.js?v=__ASSET_VERSION__';
 
 // On this page a foreign-key error means the chosen category or account
@@ -76,6 +80,7 @@ const state = {
   categoryFilter: 'all',
   accountFilter: 'all',
   rules: [], // recurring rules, for the Due card
+  budgets: [], // budget rows (v4.1), for the Budgets card and alerts
   justSaved: null, // id of the entry just saved, marked once in the list
   categories: [],
   transactions: [],
@@ -94,6 +99,7 @@ const state = {
 };
 
 const ui = {
+  budgets: $('#bud-home'),
   account: $('#account'),
   monthLabel: $('#month-label'),
   prevMonth: $('#prev-month'),
@@ -233,6 +239,7 @@ async function start(session) {
     renderDue();
     if (!state.loaded) return;
     renderSummary();
+    renderBudgets();
     renderInsights();
     renderLedger();
   });
@@ -245,6 +252,7 @@ async function start(session) {
     renderDue();
     if (!state.loaded) return;
     renderSummary();
+    renderBudgets();
     renderInsights();
     renderLedger();
   });
@@ -277,10 +285,17 @@ async function start(session) {
       listAccounts(),
       posted,
     ]);
-    state.rules = await listRules().catch((error) => {
-      console.error(error);
-      return [];
-    });
+    [state.rules, state.budgets] = await Promise.all([
+      listRules().catch((error) => {
+        console.error(error);
+        return [];
+      }),
+      // Only for the Budgets card and alerts: without them those just stay away.
+      listBudgets().catch((error) => {
+        console.warn(error);
+        return [];
+      }),
+    ]);
   } catch (error) {
     console.error(error);
     showLoadError(t('Couldn’t load your categories and settings.'), friendlyDbError(error));
@@ -307,10 +322,19 @@ function renderDue() {
     categories: state.categories,
     variant: 'tickets',
     onToast: showToast,
-    onHandled: async () => {
+    onHandled: async ({ rule, action, date, amount, message } = {}) => {
       state.rules = await listRules().catch(() => state.rules);
       renderDue();
       await refreshAfterChange();
+      if (action === 'add' && rule?.type === 'expense' && amount) {
+        const note = await budgetNote({
+          rows: state.budgets,
+          categories: state.categories,
+          added: [{ date, category_id: rule.category_id, amount }],
+          known: { month: state.month, transactions: state.transactions },
+        });
+        if (note) showToast(`${message || ''} ${note}`.trim());
+      }
     },
   });
 
@@ -504,6 +528,7 @@ async function loadMonth() {
     state.accountMonthly = accountMonthly;
     state.loaded = true;
     renderSummary();
+    renderBudgets();
     renderInsights();
     renderLedger();
   } catch (error) {
@@ -1331,8 +1356,9 @@ async function onExport(event) {
       range: range === 'month' ? { type: 'month', month: state.month } : { type: 'all' },
       startMonth: state.settings?.start_month || null,
       accounts: state.accounts,
-      // A full backup carries the recurring payments too.
+      // A full backup carries the recurring payments and budgets too.
       rules: range === 'all' ? await listRules().catch(() => state.rules) : null,
+      budgets: range === 'all' ? await listBudgets().catch(() => state.budgets) : null,
       categories: state.categories,
     }));
   }
@@ -1761,11 +1787,108 @@ async function onSave(event) {
   }
   showToast(message);
   state.justSaved = viaSplit ? null : saved?.id || null;
+  // What this entry brings to its month's budgets, against what it replaced.
+  const added = outgoings(rows ? { ...data, parts: rows } : data);
+  const removed = editing ? outgoings(editing) : [];
   try {
     await refreshAfterChange();
+    const note = await budgetNote({
+      rows: state.budgets,
+      categories: state.categories,
+      added,
+      removed,
+      known: { month: state.month, transactions: state.transactions },
+    });
+    if (note) showToast(`${message} ${note}`);
   } finally {
     state.justSaved = null;
   }
+}
+
+// ---------------------------------------------------------------------------
+// Budgets card (v4.1): the month's total and the three budgets closest to
+// their limit. With no budgets yet, a short invitation on this month; in a
+// month without any, nothing.
+// ---------------------------------------------------------------------------
+
+function renderBudgets() {
+  const card = ui.budgets;
+  const month = state.month;
+  const current = month === currentMonthKey();
+  const limits = limitsFor(state.budgets, month);
+  const link = (text) => el('a', { className: 'btn-text bud-home-link', href: current ? 'budgets.html' : `budgets.html?m=${month}`, text });
+  const head = (sub, linkText) => el('div', { className: 'panel-head' },
+    el('div', {},
+      el('h2', { id: 'bud-home-title', text: t('Budgets') }),
+      sub ? el('p', { className: 'panel-sub', text: sub }) : null,
+    ),
+    link(linkText),
+  );
+
+  if (!limits.size) {
+    card.hidden = !(current && !state.budgets.length);
+    card.classList.add('is-invite');
+    if (!card.hidden) {
+      card.replaceChildren(
+        head('', t('Set up budgets')),
+        el('p', { className: 'bud-home-invite', text: t('Set a limit for the month, or for a category, and see what’s left as you spend.') }),
+      );
+    }
+    return;
+  }
+  card.hidden = false;
+  card.classList.remove('is-invite');
+
+  const spent = spending(state.transactions);
+  const committed = current ? committedUntil(state.rules, month) : new Map();
+  const today = current ? todayISO() : null;
+  const make = (k) => budgetStatus({
+    limit: limits.get(k),
+    spent: k === TOTAL ? spent.total : spent.byCategory.get(k) || 0,
+    committed: committed.get(k) || 0,
+    fixed: spent.fixed.get(k) || 0,
+    monthKey: month,
+    today,
+  });
+  const byId = new Map(state.categories.map((c) => [c.id, c]));
+  const items = [...limits.keys()]
+    .filter((k) => k !== TOTAL && byId.has(k))
+    .map((k) => ({ id: k, category: byId.get(k), status: make(k) }))
+    .sort(byConcern);
+
+  const count = items.length + (limits.has(TOTAL) ? 1 : 0);
+  const block = (name, s, dot = null, extra = '') => el('div', { className: `bud-home-item lvl-${s.level} ${extra}` },
+    el('span', { className: 'bud-row-top' },
+      el('span', { className: 'bud-cat' }, dot, el('span', { className: 'bud-name', text: name })),
+      el('span', { className: 'bud-amounts' },
+        el('strong', { text: formatPaise(s.spent) }),
+        ' ',
+        el('span', { className: 'bud-of', text: t('of {amount}', { amount: formatPaise(s.limit) }) }),
+      ),
+    ),
+    budgetBar(s, { name }),
+    el('span', { className: 'bud-row-foot' },
+      el('span', { className: 'bud-line', text: rowLine(s) }),
+      el('span', { className: 'bud-pct', text: percent(s.used) }),
+    ),
+  );
+
+  const parts = [head(
+    tp(count, '{count} budget', '{count} budgets', { count: formatCount(count) }),
+    items.length > 3 ? t('All budgets ({count})', { count: formatCount(count) }) : t('All budgets'),
+  )];
+  if (limits.has(TOTAL)) {
+    const s = make(TOTAL);
+    const note = verdict(s);
+    parts.push(block(t('Monthly total'), s, null, 'is-total'));
+    if (note) parts.push(el('p', { className: `bud-home-verdict ${verdictTone(s)}`, text: note }));
+  }
+  if (items.length) {
+    parts.push(el('ul', { className: 'bud-home-list', role: 'list' },
+      ...items.slice(0, 3).map((item) => el('li', {}, block(categoryName(item.category), item.status, categoryDot(item.category)))),
+    ));
+  }
+  card.replaceChildren(...parts);
 }
 
 // Show an edit or a delete in the list straight away, so the row can't be
