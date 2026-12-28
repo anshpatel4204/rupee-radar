@@ -51,7 +51,8 @@ import { TOTAL, limitsFor, spending, committedUntil, status as budgetStatus, byC
 import { budgetBar, rowLine, verdict, verdictTone, categoryDot, percent, LEVEL_LABEL } from '../ui/budget-view.js?v=__ASSET_VERSION__';
 import { budgetNote, outgoings } from '../ui/budget-alerts.js?v=__ASSET_VERSION__';
 import { listCardEntries, summarizeCards, billPayers } from '../services/cards.js?v=__ASSET_VERSION__';
-import { billTicket, billSuggestion, limitNote } from '../ui/card-view.js?v=__ASSET_VERSION__';
+import { billTicket, billSuggestion, limitNote, shortDate } from '../ui/card-view.js?v=__ASSET_VERSION__';
+import { interestFreeUntil, daysBetween } from '../utils/cards.js?v=__ASSET_VERSION__';
 import { openPayBill } from '../ui/pay-bill.js?v=__ASSET_VERSION__';
 import { t, tp, tParts, categoryName, currentLanguage, onLanguageChange } from '../i18n.js?v=__ASSET_VERSION__';
 
@@ -172,6 +173,7 @@ const ui = {
   category: $('#txn-category'),
   fields: $('#txn-fields'),
   txnAccount: $('#txn-account'),
+  cardHint: $('#txn-card-hint'),
   accountLabel: $('#txn-account-label'),
   toAccount: $('#txn-to-account'),
   mode: $('#txn-mode'),
@@ -312,7 +314,7 @@ async function start(session) {
   renderAccountFilter();
   renderDue();
   await Promise.all([loadMonth(), loadCards()]);
-  renderDue();
+  if (state.cardEntries) renderDue();
 }
 
 // ---------------------------------------------------------------------------
@@ -360,6 +362,19 @@ function renderCardBills(today) {
   }
   ui.billSlot.replaceChildren(...(tickets.length ? [el('ul', { className: 'ticket-list', 'aria-label': t('Card bills') }, tickets)] : []));
   return tickets.length;
+}
+
+// After a change: the bills again, without redrawing what's due (an
+// amount may be half typed there), unless a payment asking for a card's
+// bill would now suggest another amount.
+function refreshCards() {
+  const before = state.cards;
+  computeCards();
+  const today = todayISO();
+  const asking = dueRules(state.rules, today).filter((r) => r.type === 'transfer' && state.cards.has(r.to_account_id));
+  const changed = asking.some((r) => before.get(r.to_account_id)?.cycle?.left !== state.cards.get(r.to_account_id)?.cycle?.left);
+  if (changed) renderDue();
+  else renderCardBills(today);
 }
 
 function payBill(card) {
@@ -1345,7 +1360,7 @@ async function refreshAfterChange() {
   }
   // Card bills follow their entries too.
   await Promise.all([loadMonth(), loadCards()]);
-  renderDue();
+  if (state.cardEntries) refreshCards();
   if (isSearching()) await runSearch(state.search.query);
 }
 
@@ -1499,7 +1514,9 @@ function wireDialog() {
     if (name === 'type') onTypeChange(event.target.value);
     else if (name === 'account') onAccountChange();
     else if (name === 'payment_mode') onModeChange();
+    renderCardHint();
   });
+  ui.form.date.addEventListener('input', renderCardHint);
 
   ui.form.addEventListener('submit', onSave);
 
@@ -1564,6 +1581,22 @@ function onAccountChange() {
 function onModeChange() {
   const next = accountForMode(ui.mode.value, accountById(ui.txnAccount.value));
   if (next) ui.txnAccount.value = next.id;
+}
+
+// Money out on a card with bill dates: until when it's interest-free
+// (v4.3). Not for a split: its parts can be on different cards.
+function renderCardHint() {
+  const card = accountById(ui.txnAccount.value);
+  const date = ui.form.date.value;
+  const show = currentType() === 'expense' && !splitOn() && card && isCard(card) && card.statement_day && card.due_day
+    && /^\d{4}-\d{2}-\d{2}$/.test(date);
+  ui.cardHint.hidden = !show;
+  if (!show) return;
+  const until = interestFreeUntil(card, date);
+  const today = todayISO();
+  ui.cardHint.textContent = until < today
+    ? t('This was on the bill due {date}.', { date: shortDate(until) })
+    : t('Interest-free until {date} ({days} days), if that bill is paid in full.', { date: shortDate(until), days: daysBetween(today, until) });
 }
 
 function syncModeToAccount() {
@@ -1730,6 +1763,7 @@ function openDialog(transaction, { type: startType = 'expense' } = {}) {
   }
 
   renderRepeatRow(transaction);
+  renderCardHint();
   ui.dialog.showModal();
   form.amount.focus();
   state.editingSnapshot = formSnapshot();
@@ -2041,6 +2075,7 @@ function setSplit(on, parts = null) {
   ui.fields.dataset.kind = on ? 'split' : currentTypeSafe() === 'transfer' ? 'transfer' : 'money';
   ui.txnAccount.required = !on;
   if (on) refreshSplit();
+  if (ui.form.date) renderCardHint();
 }
 
 

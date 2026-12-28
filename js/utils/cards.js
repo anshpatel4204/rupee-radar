@@ -98,7 +98,7 @@ export function minimumDue(card, statement) {
 //   amount still to be billed holds part of the limit.
 // Returns {
 //   owed, limit, available, used (0–1), level ('ok' | 'warn' | 'over'),
-//   emiLeft,
+//   emiLeft, emis ([{ id, name, left }]: card EMIs still to be billed),
 //   cycle: null | {
 //     statement, previous, next, due, daysToDue,
 //     billed, paid, left, minimum, minimumLeft,
@@ -116,12 +116,16 @@ export function cardSummary(card, { base = 0, txns = [], today, plans = [] }) {
 
   const owed = Math.max(-balanceAt(today), 0);
   const limit = card.credit_limit_paise ? Number(card.credit_limit_paise) : 0;
-  const emiLeft = plans.reduce((sum, p) => sum + Math.max(Number(p.total_paise || 0) - Number(p.already_paid_paise || 0) - Number(p.paid_paise || 0), 0), 0);
+  const emis = plans
+    .map((p) => ({ id: p.id, name: p.name, left: Math.max(Number(p.total_paise || 0) - Number(p.already_paid_paise || 0) - Number(p.paid_paise || 0), 0) }))
+    .filter((p) => p.left > 0);
+  const emiLeft = emis.reduce((sum, p) => sum + p.left, 0);
   const used = limit ? (owed + emiLeft) / limit : 0;
   const result = {
     owed,
     limit,
     emiLeft,
+    emis,
     available: limit ? limit - owed - emiLeft : null,
     used,
     level: !limit ? 'ok' : used > 1 ? 'over' : used >= 0.8 ? 'warn' : 'ok',
@@ -171,4 +175,42 @@ export function cardSummary(card, { base = 0, txns = [], today, plans = [] }) {
 export function freeDays(card, today) {
   const until = interestFreeUntil(card, today);
   return until ? daysBetween(today, until) : null;
+}
+
+// The card to spend on today: the one whose bill for today's spending is
+// due last, among cards with bill dates and limit to spare. Only when
+// there's a choice. items: [{ card, summary }]. Returns
+// { card, days, until } or null.
+export function bestCard(items, today) {
+  const choices = items
+    .filter(({ card, summary }) => hasCycle(card) && (summary.available === null || summary.available > 0))
+    .map(({ card, summary }) => ({ card, summary, until: interestFreeUntil(card, today) }));
+  if (items.filter(({ card }) => hasCycle(card)).length < 2 || !choices.length) return null;
+  choices.sort((a, b) => b.until.localeCompare(a.until)
+    || (b.summary.available ?? Infinity) - (a.summary.available ?? Infinity));
+  const best = choices[0];
+  return { card: best.card, until: best.until, days: daysBetween(today, best.until) };
+}
+
+// All open cards together: owed, bills left to pay (and the first due
+// date), and the limit used across cards that have one.
+export function cardsTotal(summaries) {
+  let owed = 0;
+  let toPay = 0;
+  let nextDue = null;
+  let limit = 0;
+  let used = 0;
+  for (const s of summaries) {
+    owed += s.owed;
+    const c = s.cycle;
+    if (c && (c.status === 'due' || c.status === 'overdue')) {
+      toPay += c.left;
+      if (!nextDue || c.due < nextDue) nextDue = c.due;
+    }
+    if (s.limit) {
+      limit += s.limit;
+      used += s.owed + s.emiLeft;
+    }
+  }
+  return { owed, toPay, nextDue, limit, used, share: limit ? used / limit : null };
 }

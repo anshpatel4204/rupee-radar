@@ -77,6 +77,16 @@ export function transactionsToJson({ transactions, range, startMonth = null, acc
       starting_balance_paise: Number(a.opening_balance_paise || 0),
       starting_balance: rupees(Number(a.opening_balance_paise || 0)),
       credit_limit_paise: a.credit_limit_paise === null || a.credit_limit_paise === undefined ? null : Number(a.credit_limit_paise),
+      // Credit cards (v4.3): the bill's days of the month, minimum due and
+      // interest a month, as set on the card (null when not set).
+      ...(a.type === 'credit_card'
+        ? {
+            statement_day: a.statement_day ?? null,
+            due_day: a.due_day ?? null,
+            min_due_percent: a.min_due_percent === null || a.min_due_percent === undefined ? null : Number(a.min_due_percent),
+            interest_percent: a.interest_percent === null || a.interest_percent === undefined ? null : Number(a.interest_percent),
+          }
+        : {}),
       archived: Boolean(a.archived),
     })),
     transaction_count: transactions.length,

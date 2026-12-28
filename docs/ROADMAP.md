@@ -162,9 +162,16 @@ Chosen 26 Dec 2026: option C, a monthly total plus limits for the categories you
   - The dashboard's Money in / Money out / Left over amounts stay on one line in narrow cards (they broke as "₹52,000.0 / 0" beside the sidebar): the sparkline gives way and the amount shrinks a little.
 - Later: carrying what's left into the next month; a month that starts on payday
 
+### v4.3: credit card bills
+Chosen 28 Dec 2026 from Ansh's idea: a card with its limit should be tracked and managed, and a recurring card payment should manage its bill too. Due date as a fixed day of the month; all four extras in. Spending after the statement date bills in the next cycle; the whole bill paid by the due date means no interest.
+- [x] **Step 1: bill dates, the bill, this cycle and the limit.** `accounts` gets `statement_day`, `due_day`, `min_due_percent` (5% unless set; at least ₹200, never more than the bill) and `interest_percent` (a month), all optional, with checks (credit cards only, the two days together). Migration `supabase/migrations/v4.3_cards.sql`. The bill is worked out from the card's entries: owed on the statement day, payments and refunds since, what's left, the minimum still due, status (paid, due, partly paid, overdue); month ends handled. Each card's row says what's to pay and when; tapping it opens the card sheet (the bill, spending since the statement, interest-free until, the limit used and available, late fee and interest notes). The limit bar turns red at 80%.
+- [x] **Step 2: paying bills.** Pay bill (full, minimum, all owed or another amount; from the usual account; says what it does), saved as a transfer to the card. Bills due within a week or overdue in Home's Due soon. A recurring payment into a card shows the card's bill and suggests it when its amount varies; Match the bill sets one up on the due day. Going past 80% of a limit, or over it, is said after saving.
+- [x] **Step 3: card EMIs, best card, all cards, statement view.** Card EMIs still to be billed hold the limit (striped on the bar, listed on the card). With two or more cards: owed and to pay across them, the limit used, and the best card to use today. The card sheet lists the entries of the last bill and of this cycle. The entry form shows until when money out on a card is interest-free.
+- Later: reward points, a bill's own amount typed in when it differs, statements imported (v6)
+
 ### Next in v4
+- v4.4: savings goals
 - Two-step sign-in (authenticator app codes; moved up from v5)
-- Savings goals
 
 ## v5
 - Faster entries (moved from v4 on 26 Dec 2026): a row of favourites on the dashboard for one-tap entries (suggested from your most common ones, or pinned by you), and a quicker form (categories as buttons, the account and payment mode remembered per category, note suggestions, Today and Yesterday, Save & add another)
@@ -184,5 +191,4 @@ Deferred on purpose. Review this list at the start of every main version and pic
 - More currencies
 - List of signed-in devices
 - Daily "log your spending" reminder
-- Credit card management: statement day, due date, minimum due, "pay bill" shortcut, overdue alerts (v2.1 has a basic card account)
 - Loans: money you owe and money owed to you (decide how Loan received fits)

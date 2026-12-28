@@ -22,7 +22,8 @@ import { listRules } from '../services/recurring.js?v=__ASSET_VERSION__';
 import { listCardEntries, summarizeCards } from '../services/cards.js?v=__ASSET_VERSION__';
 import { openCardSheet, openCardId } from '../ui/card-sheet.js?v=__ASSET_VERSION__';
 import { openPayBill } from '../ui/pay-bill.js?v=__ASSET_VERSION__';
-import { billLine, billState } from '../ui/card-view.js?v=__ASSET_VERSION__';
+import { billLine, billState, shortDate } from '../ui/card-view.js?v=__ASSET_VERSION__';
+import { bestCard, cardsTotal } from '../utils/cards.js?v=__ASSET_VERSION__';
 import { accountBadge, accountIcon } from '../ui/account-icons.js?v=__ASSET_VERSION__';
 import { openStartingBalances } from '../ui/starting-balances.js?v=__ASSET_VERSION__';
 import { el, $, setBusy, setFormError, showToast } from '../utils/dom.js?v=__ASSET_VERSION__';
@@ -32,6 +33,7 @@ import {
   formatCount,
   formatMonth,
   currentMonthKey,
+  todayISO,
   paiseToInput,
   parseRupeesToPaise,
   parseSignedRupeesToPaise,
@@ -250,6 +252,7 @@ function showCard(card) {
   openCardSheet({
     card,
     summary: state.cards.get(card.id),
+    accounts: state.accounts,
     onEdit: ({ focus } = {}) => openAccountDialog(card, { focus }),
     onPay: () => payBill(card),
   });
@@ -307,12 +310,40 @@ function renderGroup(group, current, counts) {
   const headingId = `group-${group.key}`;
   return el('section', { className: `acct-group acct-group-${group.key}`, 'aria-labelledby': headingId },
     el('h2', { className: 'cat-group-title', id: headingId, text: t(group.title) }),
+    group.key === 'cards' ? cardsOverview(group.items) : null,
     group.key === 'archived'
       ? el('p', { className: 'acct-group-note', text: t('Hidden when you add entries. Their balances still count in your totals.') })
       : null,
     el('ul', { className: 'acct-list' },
       group.items.map((account) => el('li', {}, renderRow(account, current.get(account.id) || 0, counts.get(account.id) || 0))),
     ),
+  );
+}
+
+// Two or more cards: what's owed and to pay across them, the limit used,
+// and which card to spend on today.
+function cardsOverview(cards) {
+  const items = cards.map((card) => ({ card, summary: state.cards.get(card.id) })).filter((x) => x.summary);
+  if (items.length < 2) return null;
+  const total = cardsTotal(items.map((x) => x.summary));
+  const best = bestCard(items, todayISO());
+  const item = (term, value, sub = null) =>
+    el('div', { className: 'card-fact' }, el('dt', { text: term }), el('dd', { text: value }), sub ? el('dd', { className: 'cards-sub', text: sub }) : null);
+  return el('div', { className: 'cards-overview' },
+    el('dl', { className: 'card-facts cards-totals' },
+      item(t('Owed on cards'), formatPaise(total.owed)),
+      item(t('Bills to pay'), formatPaise(total.toPay), total.nextDue ? t('First due {date}', { date: shortDate(total.nextDue) }) : t('None due')),
+      total.limit
+        ? item(t('Limit used'), `${Math.round(total.share * 100)}%`, t('of {amount}', { amount: formatPaise(total.limit) }))
+        : null,
+    ),
+    best
+      ? el('p', { className: 'card-best' },
+          el('strong', { text: t('Best card to use today: {name}.', { name: accountName(best.card) }) }),
+          ' ',
+          t('Spend on it and you have until {date} ({days} days) to pay without interest.', { date: shortDate(best.until), days: best.days }),
+        )
+      : null,
   );
 }
 

@@ -1,9 +1,9 @@
 // The card sheet (v4.3): one credit card's bill, this cycle and its limit.
 
-import { t } from '../i18n.js?v=__ASSET_VERSION__';
+import { t, categoryName } from '../i18n.js?v=__ASSET_VERSION__';
 import { el } from '../utils/dom.js?v=__ASSET_VERSION__';
-import { formatPaise, todayISO } from '../utils/format.js?v=__ASSET_VERSION__';
-import { daysBetween } from '../utils/cards.js?v=__ASSET_VERSION__';
+import { formatPaise, shiftDay, todayISO } from '../utils/format.js?v=__ASSET_VERSION__';
+import { daysBetween, effect } from '../utils/cards.js?v=__ASSET_VERSION__';
 import { accountName } from '../services/accounts.js?v=__ASSET_VERSION__';
 import { accountBadge } from './account-icons.js?v=__ASSET_VERSION__';
 import { shortDate, statePill, dayOfMonth } from './card-view.js?v=__ASSET_VERSION__';
@@ -117,15 +117,119 @@ function limitSection(summary) {
         ? t('Over 30% used. Keeping it under 30% is better for your credit score.')
         : null;
   const level = summary.level === 'ok' && summary.used > 0.3 ? 'high' : summary.level;
+  const label = summary.emiLeft
+    ? t('{used} of {limit} limit used, {emi} of it held for card EMIs', { used: formatPaise(used), limit: formatPaise(summary.limit), emi: formatPaise(summary.emiLeft) })
+    : t('{used} of {limit} limit used', { used: formatPaise(used), limit: formatPaise(summary.limit) });
   return el('section', { className: `card-section card-limit is-${level}`, 'aria-labelledby': 'card-limit-title' },
     el('h3', { className: 'card-section-title', id: 'card-limit-title', text: t('Limit') }),
-    meter(used, summary.limit, t('{used} of {limit} limit used', { used: formatPaise(used), limit: formatPaise(summary.limit) })),
+    limitMeter(summary, label),
     el('dl', { className: 'card-facts' },
       fact(t('Used'), formatPaise(used)),
       fact(t('Available'), formatPaise(Math.max(available, 0)), available < 0 ? 'is-bad' : ''),
       fact(t('Limit'), formatPaise(summary.limit)),
     ),
     note ? el('p', { className: 'card-limit-note', text: note }) : null,
+    emiList(summary),
+  );
+}
+
+// Owed, then card EMIs still to come (striped): both hold the limit.
+function limitMeter(summary, label) {
+  const node = el('span', { className: 'card-meter card-meter-split', role: 'img', 'aria-label': label });
+  const part = (paise, className) => {
+    const share = Math.max(0, Math.min(paise / summary.limit, 1));
+    const fill = el('span', { className });
+    fill.style.setProperty('--share', `${(share * 100).toFixed(1)}%`);
+    return fill;
+  };
+  const owed = Math.min(summary.owed, summary.limit);
+  node.append(part(owed, 'card-meter-fill'));
+  if (summary.emiLeft) node.append(part(Math.min(summary.emiLeft, summary.limit - owed), 'card-meter-emi'));
+  return node;
+}
+
+// Card EMIs: instalment plans billed on this card, and what each has
+// still to bill.
+function emiList(summary) {
+  if (!summary.emis?.length) return null;
+  return el('div', { className: 'card-emis' },
+    el('p', { className: 'card-emis-title' },
+      el('span', { className: 'card-emi-key', 'aria-hidden': 'true' }),
+      t('Card EMIs still to be billed: {amount}', { amount: formatPaise(summary.emiLeft) }),
+    ),
+    el('ul', { className: 'card-emi-list' },
+      summary.emis.map((p) => el('li', {},
+        el('span', { text: p.name }),
+        el('span', { className: 'card-emi-left', text: formatPaise(p.left) }),
+      )),
+    ),
+  );
+}
+
+// The entries of the last bill or of this cycle.
+function entryText(txn, card, accounts) {
+  const other = (id) => accountName(accounts.find((a) => a.id === id)) || '—';
+  if (txn.type === 'transfer') {
+    return txn.to_account_id === card.id
+      ? { title: t('Payment from {account}', { account: other(txn.account_id) }), sub: txn.note || null }
+      : { title: t('To {account}', { account: other(txn.to_account_id) }), sub: txn.note || null };
+  }
+  const category = txn.category ? categoryName(txn.category) : null;
+  return txn.note ? { title: txn.note, sub: category } : { title: category || '—', sub: null };
+}
+
+function entryList(txns, card, accounts, empty) {
+  if (!txns.length) return el('p', { className: 'card-muted card-entries-empty', text: empty });
+  return el('ul', { className: 'card-entries' },
+    txns.map((txn) => {
+      const change = effect(txn, card.id);
+      const { title, sub } = entryText(txn, card, accounts);
+      return el('li', { className: `card-entry ${change > 0 ? 'is-credit' : ''}`.trim() },
+        el('span', { className: 'card-entry-date', text: shortDate(txn.date) }),
+        el('span', { className: 'card-entry-main' },
+          el('span', { className: 'card-entry-title', text: title }),
+          sub ? el('span', { className: 'card-entry-sub', text: sub }) : null,
+        ),
+        el('span', { className: 'card-entry-amount', text: change > 0 ? `+${formatPaise(change)}` : formatPaise(-change) }),
+      );
+    }),
+  );
+}
+
+function statementSection(card, summary, accounts) {
+  const c = summary.cycle;
+  const views = [
+    {
+      key: 'bill', label: t('Last bill'),
+      range: t('{from} to {to}', { from: shortDate(shiftDay(c.previous, 1)), to: shortDate(c.statement) }),
+      txns: c.lastEntries, empty: t('No entries on this bill.'),
+    },
+    {
+      key: 'cycle', label: t('This cycle'),
+      range: t('Since {date}', { date: shortDate(shiftDay(c.statement, 1)) }),
+      txns: c.thisEntries, empty: t('Nothing spent since the statement.'),
+    },
+  ];
+  const range = el('p', { className: 'card-entries-range', 'aria-live': 'polite' });
+  const body = el('div', { className: 'card-entries-body' });
+  const buttons = views.map((view) => el('button', {
+    type: 'button', className: 'card-tab', 'aria-pressed': 'false', dataset: { view: view.key }, text: view.label,
+  }));
+  const show = (key) => {
+    const view = views.find((v) => v.key === key);
+    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === key)));
+    range.textContent = view.range;
+    body.replaceChildren(entryList(view.txns, card, accounts, view.empty));
+  };
+  buttons.forEach((b) => b.addEventListener('click', () => show(b.dataset.view)));
+  show(c.status === 'none' ? 'cycle' : 'bill');
+  return el('section', { className: 'card-section card-statement', 'aria-labelledby': 'card-statement-title' },
+    el('div', { className: 'card-statement-head' },
+      el('h3', { className: 'card-section-title', id: 'card-statement-title', text: t('Entries') }),
+      el('div', { className: 'card-tabs', role: 'group', 'aria-label': t('Entries') }, buttons),
+    ),
+    range,
+    body,
   );
 }
 
@@ -138,8 +242,8 @@ function setupSection(onEdit) {
 
 // card: the account; summary: utils/cards.js cardSummary.
 // onEdit({ focus }) opens the account's edit sheet; onPay() the Pay bill
-// sheet (left out: no Pay bill button).
-export function openCardSheet({ card, summary, onEdit, onPay }) {
+// sheet (left out: no Pay bill button). accounts: to name transfers.
+export function openCardSheet({ card, summary, accounts = [], onEdit, onPay }) {
   if (!dialog) {
     dialog = el('dialog', { className: 'sheet card-sheet', id: 'card-sheet', 'aria-labelledby': 'card-sheet-title' });
     dialog.addEventListener('click', (event) => {
@@ -186,6 +290,7 @@ export function openCardSheet({ card, summary, onEdit, onPay }) {
       summary.cycle ? billSection(card, summary) : setupSection(onEdit),
       summary.cycle ? cycleSection(summary, today) : null,
       limitSection(summary),
+      summary.cycle ? statementSection(card, summary, accounts) : null,
     ),
     el('footer', { className: 'sheet-foot' },
       edit,

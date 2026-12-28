@@ -9502,3 +9502,206 @@ html[data-locked] {
 .rule-bill-hint p {
   margin: 0;
 }
+
+/* Card EMIs on the limit: striped after what's owed */
+.card-meter-split {
+  display: flex;
+}
+
+.card-meter-split .card-meter-fill {
+  flex: none;
+  border-radius: 999px 0 0 999px;
+}
+
+.card-meter-emi {
+  display: block;
+  flex: none;
+  width: var(--share, 0%);
+  height: 100%;
+  background: repeating-linear-gradient(135deg, var(--lavender) 0 3px, transparent 3px 6px);
+  opacity: 0.75;
+}
+
+.card-emis {
+  display: grid;
+  gap: 0.4rem;
+  font-size: var(--step--1);
+}
+
+.card-emis-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-weight: 600;
+}
+
+.card-emi-key {
+  flex: none;
+  width: 0.9rem;
+  height: 0.6rem;
+  border-radius: 3px;
+  background: repeating-linear-gradient(135deg, var(--lavender) 0 3px, transparent 3px 6px);
+  box-shadow: inset 0 0 0 1px var(--lavender);
+}
+
+.card-emi-list {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0 0 0 1.4rem;
+  list-style: none;
+  color: var(--ink-soft);
+}
+
+.card-emi-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.card-emi-left {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Statement view */
+.card-statement-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.card-tabs {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--lavender-tint);
+}
+
+.card-tab {
+  min-height: 36px;
+  padding: 0.3rem 0.9rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--lavender-dark);
+  font: inherit;
+  font-size: var(--step--1);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.card-tab[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(var(--shadow-rgb), 0.16);
+}
+
+.card-tab:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.card-entries-range {
+  margin: -0.25rem 0 0;
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+}
+
+.card-entries {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card-entry {
+  display: grid;
+  grid-template-columns: 4.2rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.55rem 0;
+  border-top: 1px solid var(--rule);
+}
+
+.card-entry:first-child {
+  border-top: 0;
+}
+
+.card-entry-date {
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.card-entry-main {
+  display: grid;
+  min-width: 0;
+}
+
+.card-entry-title {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.card-entry-sub {
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+}
+
+.card-entry-amount {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.card-entry.is-credit .card-entry-amount {
+  color: var(--income);
+}
+
+/* All cards together, and the best card to use today */
+.cards-overview {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0.25rem 0 0.75rem;
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  background: var(--paper);
+}
+
+.cards-totals dd {
+  font-size: var(--step-1);
+}
+
+.cards-totals .cards-sub {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.card-best {
+  margin: 0;
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--rule-strong);
+  font-size: var(--step--1);
+  line-height: 1.5;
+}
+
+.card-best strong {
+  font-weight: 650;
+}
+
+/* Interest-free until, under the entry form's fields */
+.txn-card-hint {
+  margin: 0.25rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  background: var(--lavender-tint);
+  color: var(--ink);
+  font-size: var(--step--1);
+  line-height: 1.45;
+}
