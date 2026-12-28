@@ -6,7 +6,8 @@
 import { supabase } from '../supabaseClient.js?v=__ASSET_VERSION__';
 import { t, compareText } from '../i18n.js?v=__ASSET_VERSION__';
 
-const COLUMNS = 'id, user_id, name, type, color, opening_balance_paise, credit_limit_paise, archived, created_at';
+const COLUMNS =
+  'id, user_id, name, type, color, opening_balance_paise, credit_limit_paise, statement_day, due_day, min_due_percent, interest_percent, archived, created_at';
 
 // i18n: English keys, translated where shown
 export const ACCOUNT_TYPES = [

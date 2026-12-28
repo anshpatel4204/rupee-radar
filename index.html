@@ -86,6 +86,7 @@
           <a class="soon-all" href="recurring.html" data-i18n>Recurring</a>
         </div>
         <div class="soon-body" aria-live="polite">
+          <div id="bill-slot"></div>
           <div id="due-slot"></div>
           <ul class="ticket-list" id="soon-list"></ul>
           <div class="soon-foot" id="soon-foot"></div>
@@ -290,6 +291,8 @@
             </select>
           </div>
         </div>
+
+        <p class="txn-card-hint" id="txn-card-hint" aria-live="polite" hidden></p>
 
         <!-- Split payment: the parts of one purchase, each with its own
              amount, account and payment mode. Rows are built in dashboard.js. -->

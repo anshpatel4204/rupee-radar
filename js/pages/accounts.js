@@ -19,6 +19,11 @@ import {
 import { CATEGORY_COLORS } from '../services/categories.js?v=__ASSET_VERSION__';
 import { getSettings } from '../services/settings.js?v=__ASSET_VERSION__';
 import { listRules } from '../services/recurring.js?v=__ASSET_VERSION__';
+import { listCardEntries, summarizeCards } from '../services/cards.js?v=__ASSET_VERSION__';
+import { openCardSheet, openCardId } from '../ui/card-sheet.js?v=__ASSET_VERSION__';
+import { openPayBill } from '../ui/pay-bill.js?v=__ASSET_VERSION__';
+import { billLine, billState, shortDate } from '../ui/card-view.js?v=__ASSET_VERSION__';
+import { bestCard, cardsTotal } from '../utils/cards.js?v=__ASSET_VERSION__';
 import { accountBadge, accountIcon } from '../ui/account-icons.js?v=__ASSET_VERSION__';
 import { openStartingBalances } from '../ui/starting-balances.js?v=__ASSET_VERSION__';
 import { el, $, setBusy, setFormError, showToast } from '../utils/dom.js?v=__ASSET_VERSION__';
@@ -28,6 +33,7 @@ import {
   formatCount,
   formatMonth,
   currentMonthKey,
+  todayISO,
   paiseToInput,
   parseRupeesToPaise,
   parseSignedRupeesToPaise,
@@ -66,6 +72,8 @@ const state = {
   monthly: [],
   settings: null,
   rules: [], // recurring rules, to say which use an account
+  entries: null, // card entries since the statement before last: { from, txns }
+  cards: new Map(), // card bill summaries by account id
   editing: null, // account being edited, or null when adding
   removing: null,
   loaded: false,
@@ -93,6 +101,11 @@ const ui = {
   openingHint: $('#account-opening-hint'),
   limitField: $('#limit-field'),
   limitInput: $('#account-limit'),
+  billField: $('#card-bill-field'),
+  statementDay: $('#card-statement-day'),
+  dueDay: $('#card-due-day'),
+  minInput: $('#card-min'),
+  interestInput: $('#card-interest'),
   swatches: $('#account-swatches'),
   error: $('#account-error'),
   save: $('#save-account'),
@@ -123,6 +136,7 @@ async function start(session) {
 
   buildTypeOptions();
   buildSwatches();
+  buildDayOptions();
   wireDialog(ui.dialog);
   wireDialog(ui.removeDialog);
   ui.addButton.addEventListener('click', () => openAccountDialog(null));
@@ -153,6 +167,7 @@ async function start(session) {
   onLanguageChange(() => {
     buildTypeOptions();
     buildSwatches();
+    buildDayOptions();
     state.accounts = sortAccounts(state.accounts);
     render();
   });
@@ -170,6 +185,7 @@ async function load() {
       getSettings(),
       listRules().catch(() => []),
     ]);
+    await loadCardEntries();
     state.loaded = true;
     render();
   } catch (error) {
@@ -188,6 +204,18 @@ async function load() {
 
 const startMonth = () => state.settings?.start_month || null;
 
+// Entries the card bills need, once there's a card. A failure only hides
+// the bills: the rest of the page still works.
+async function loadCardEntries() {
+  if (!state.accounts.some((a) => isCard(a) && !a.archived)) return;
+  try {
+    state.entries = await listCardEntries(startMonth());
+  } catch (error) {
+    console.error(error);
+    state.entries = null;
+  }
+}
+
 function balances() {
   return balancesAt(currentMonthKey(), state.accounts, state.monthly, startMonth());
 }
@@ -199,6 +227,13 @@ function balances() {
 function render() {
   if (!state.loaded) return;
   const current = balances();
+  state.cards = summarizeCards({
+    accounts: state.accounts,
+    monthly: state.monthly,
+    startMonth: startMonth(),
+    entries: state.entries,
+    rules: state.rules,
+  });
   renderTotals(current);
   // A transfer needs two open accounts.
   ui.moveMoney.hidden = state.accounts.filter((a) => !a.archived).length < 2;
@@ -207,6 +242,42 @@ function render() {
     .map((group) => ({ ...group, items: state.accounts.filter(group.test) }))
     .filter((group) => group.items.length);
   ui.lists.replaceChildren(...groups.map((group) => renderGroup(group, current, counts)));
+  // Keep an open card sheet in step with what changed.
+  const open = openCardId();
+  const card = open && state.accounts.find((a) => a.id === open);
+  if (card && state.cards.has(card.id)) showCard(card);
+}
+
+function showCard(card) {
+  openCardSheet({
+    card,
+    summary: state.cards.get(card.id),
+    accounts: state.accounts,
+    onEdit: ({ focus } = {}) => openAccountDialog(card, { focus }),
+    onPay: () => payBill(card),
+  });
+}
+
+// Pay a card's bill, then show the card again with the payment counted.
+function payBill(card) {
+  openPayBill({
+    card,
+    summary: state.cards.get(card.id),
+    accounts: state.accounts,
+    rules: state.rules,
+    txns: state.entries?.txns || [],
+    onPaid: async ({ amount }) => {
+      try {
+        state.monthly = await listAccountMonthly();
+        await loadCardEntries();
+      } catch (error) {
+        console.error(error);
+      }
+      render();
+      // render() also refreshes the card sheet underneath.
+      showToast(t('{amount} paid towards {name}', { amount: formatPaise(amount), name: accountName(card) }));
+    },
+  });
 }
 
 function renderTotals(current) {
@@ -239,12 +310,40 @@ function renderGroup(group, current, counts) {
   const headingId = `group-${group.key}`;
   return el('section', { className: `acct-group acct-group-${group.key}`, 'aria-labelledby': headingId },
     el('h2', { className: 'cat-group-title', id: headingId, text: t(group.title) }),
+    group.key === 'cards' ? cardsOverview(group.items) : null,
     group.key === 'archived'
       ? el('p', { className: 'acct-group-note', text: t('Hidden when you add entries. Their balances still count in your totals.') })
       : null,
     el('ul', { className: 'acct-list' },
       group.items.map((account) => el('li', {}, renderRow(account, current.get(account.id) || 0, counts.get(account.id) || 0))),
     ),
+  );
+}
+
+// Two or more cards: what's owed and to pay across them, the limit used,
+// and which card to spend on today.
+function cardsOverview(cards) {
+  const items = cards.map((card) => ({ card, summary: state.cards.get(card.id) })).filter((x) => x.summary);
+  if (items.length < 2) return null;
+  const total = cardsTotal(items.map((x) => x.summary));
+  const best = bestCard(items, todayISO());
+  const item = (term, value, sub = null) =>
+    el('div', { className: 'card-fact' }, el('dt', { text: term }), el('dd', { text: value }), sub ? el('dd', { className: 'cards-sub', text: sub }) : null);
+  return el('div', { className: 'cards-overview' },
+    el('dl', { className: 'card-facts cards-totals' },
+      item(t('Owed on cards'), formatPaise(total.owed)),
+      item(t('Bills to pay'), formatPaise(total.toPay), total.nextDue ? t('First due {date}', { date: shortDate(total.nextDue) }) : t('None due')),
+      total.limit
+        ? item(t('Limit used'), `${Math.round(total.share * 100)}%`, t('of {amount}', { amount: formatPaise(total.limit) }))
+        : null,
+    ),
+    best
+      ? el('p', { className: 'card-best' },
+          el('strong', { text: t('Best card to use today: {name}.', { name: accountName(best.card) }) }),
+          ' ',
+          t('Spend on it and you have until {date} ({days} days) to pay without interest.', { date: shortDate(best.until), days: best.days }),
+        )
+      : null,
   );
 }
 
@@ -277,7 +376,7 @@ function renderRow(account, balance, count) {
   if (card && account.credit_limit_paise) {
     const limit = Number(account.credit_limit_paise);
     const used = Math.max(0, Math.min(owed / limit, 1));
-    const fill = el('span', { className: `acct-limit-fill${used > 0.3 ? ' is-high' : ''}` });
+    const fill = el('span', { className: `acct-limit-fill${used >= 0.8 ? ' is-warn' : used > 0.3 ? ' is-high' : ''}` });
     fill.style.setProperty('--used', `${(used * 100).toFixed(1)}%`);
     limitBar = el('span', { className: 'acct-limit' },
       el('span', { className: 'acct-limit-track', 'aria-hidden': 'true' }, fill),
@@ -288,15 +387,29 @@ function renderRow(account, balance, count) {
     );
   }
 
-  const label = card
-    ? t('{name}, {type}: {amount} owed. Edit', { name, type: t(typeInfo(account.type).label), amount: formatPaise(Math.max(owed, 0)) })
-    : t('{name}, {type}: balance {amount}. Edit', { name, type: t(typeInfo(account.type).label), amount: formatPaise(balance) });
+  // The bill, for open cards (the sheet has the rest).
+  const summary = card ? state.cards.get(account.id) : null;
+  let bill = null;
+  if (summary) {
+    const { tone } = billState(summary.cycle);
+    bill = el('span', { className: `acct-bill is-${summary.cycle ? tone : 'setup'}`, text: billLine(summary) });
+  }
 
-  return el('button', { type: 'button', className: 'acct-row', 'aria-label': label, onclick: () => openAccountDialog(account) },
+  const label = summary
+    ? t('{name}, {type}: {amount} owed. {bill}. Open', {
+        name, type: t(typeInfo(account.type).label), amount: formatPaise(Math.max(owed, 0)), bill: billLine(summary),
+      })
+    : card
+      ? t('{name}, {type}: {amount} owed. Edit', { name, type: t(typeInfo(account.type).label), amount: formatPaise(Math.max(owed, 0)) })
+      : t('{name}, {type}: balance {amount}. Edit', { name, type: t(typeInfo(account.type).label), amount: formatPaise(balance) });
+
+  const open = summary ? () => showCard(account) : () => openAccountDialog(account);
+  return el('button', { type: 'button', className: 'acct-row', 'aria-label': label, onclick: open },
     accountBadge(account),
     el('span', { className: 'acct-main' },
       el('span', { className: 'acct-name', text: name }),
       el('span', { className: 'acct-meta', text: metaText(account, name, count) }),
+      bill,
       limitBar,
     ),
     amount,
@@ -352,6 +465,7 @@ function setColor(value) {
 function onTypeChange(type, { keepColor = false } = {}) {
   const card = type === 'credit_card';
   ui.limitField.hidden = !card;
+  ui.billField.hidden = !card;
   ui.nameInput.placeholder = t(NAME_HINTS[type]);
   ui.openingLabel.textContent = card ? t('Amount owed at the start') : t('Starting balance');
   const start = startMonth();
@@ -366,7 +480,27 @@ function onTypeChange(type, { keepColor = false } = {}) {
   if (!keepColor && !state.editing) setColor(typeInfo(type).color);
 }
 
-function openAccountDialog(account) {
+function buildDayOptions() {
+  for (const select of [ui.statementDay, ui.dueDay]) {
+    const value = select.value;
+    select.replaceChildren(
+      el('option', { value: '', text: t('Not set') }),
+      ...Array.from({ length: 31 }, (_, i) => el('option', { value: String(i + 1), text: String(i + 1) })),
+    );
+    select.value = value;
+  }
+}
+
+// "5", "3.75%" → number; '' → null; anything else → NaN.
+function parsePercent(raw) {
+  const text = raw.trim().replace(/%$/, '').trim();
+  if (text === '') return null;
+  return /^\d{1,3}(\.\d{1,2})?$/.test(text) ? Number(text) : NaN;
+}
+
+const percentText = (value) => (value === null || value === undefined ? '' : String(Number(value)));
+
+function openAccountDialog(account, { focus } = {}) {
   state.editing = account;
   ui.form.reset();
   setFormError(ui.error, '');
@@ -388,13 +522,22 @@ function openAccountDialog(account) {
     const stored = Number(account.opening_balance_paise || 0);
     ui.openingInput.value = stored ? paiseToInput(isCard(account) ? -stored : stored) : '';
     ui.limitInput.value = account.credit_limit_paise ? paiseToInput(Number(account.credit_limit_paise)) : '';
+    ui.statementDay.value = account.statement_day ? String(account.statement_day) : '';
+    ui.dueDay.value = account.due_day ? String(account.due_day) : '';
+    ui.minInput.value = percentText(account.min_due_percent);
+    ui.interestInput.value = percentText(account.interest_percent);
     setColor(account.color);
   } else {
     setColor(typeInfo(type).color);
   }
 
   ui.dialog.showModal();
-  ui.nameInput.focus();
+  if (focus === 'statement' && !ui.billField.hidden) {
+    ui.statementDay.focus();
+    ui.billField.scrollIntoView({ block: 'nearest' });
+  } else {
+    ui.nameInput.focus();
+  }
 }
 
 async function onSaveAccount(event) {
@@ -409,6 +552,10 @@ async function onSaveAccount(event) {
   const opening = openingRaw === '' ? 0 : parseSignedRupeesToPaise(openingRaw);
   const limitRaw = ui.limitInput.value.trim();
   const limit = card && limitRaw !== '' ? parseRupeesToPaise(limitRaw) : null;
+  const statementDay = card && ui.statementDay.value ? Number(ui.statementDay.value) : null;
+  const dueDay = card && ui.dueDay.value ? Number(ui.dueDay.value) : null;
+  const minPercent = card ? parsePercent(ui.minInput.value) : null;
+  const interest = card ? parsePercent(ui.interestInput.value) : null;
 
   if (!name) {
     setFormError(ui.error, t('Give the account a name.'));
@@ -434,6 +581,21 @@ async function onSaveAccount(event) {
     ui.limitInput.focus();
     return;
   }
+  if (card && (statementDay === null) !== (dueDay === null)) {
+    setFormError(ui.error, t('Pick both the statement day and the due day, or neither.'));
+    (statementDay === null ? ui.statementDay : ui.dueDay).focus();
+    return;
+  }
+  if (card && (Number.isNaN(minPercent) || (minPercent !== null && (minPercent <= 0 || minPercent > 100)))) {
+    setFormError(ui.error, t('Enter the minimum due as a percent like 5, or leave it empty.'));
+    ui.minInput.focus();
+    return;
+  }
+  if (card && (Number.isNaN(interest) || (interest !== null && interest > 10))) {
+    setFormError(ui.error, t('Enter the interest a month as a percent like 3.5 (up to 10), or leave it empty.'));
+    ui.interestInput.focus();
+    return;
+  }
   if (!color) {
     setFormError(ui.error, t('Pick a colour.'));
     return;
@@ -445,6 +607,10 @@ async function onSaveAccount(event) {
     color,
     opening_balance_paise: card ? -opening : opening,
     credit_limit_paise: card ? limit : null,
+    statement_day: statementDay,
+    due_day: dueDay,
+    min_due_percent: minPercent,
+    interest_percent: interest,
   };
 
   setBusy(ui.save, true, editing ? t('Saving…') : t('Adding…'));
@@ -463,6 +629,7 @@ async function onSaveAccount(event) {
     return;
   }
   ui.dialog.close();
+  if (card && !state.entries) await loadCardEntries();
   render();
   showToast(editing ? t('Changes saved') : t('Account added'));
 }

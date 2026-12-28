@@ -9121,3 +9121,587 @@ html[data-locked] {
     grid-column: 2;
   }
 }
+
+/* ==========================================================================
+   Credit card bills (v4.3): the bill line on a card's row, the bill
+   details in the account sheet, and the card sheet.
+   ========================================================================== */
+
+.acct-bill {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45em;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.acct-bill::before {
+  content: "";
+  flex: none;
+  width: 0.55em;
+  height: 0.55em;
+  border-radius: 50%;
+  background: var(--lavender);
+  transform: translateY(-0.05em);
+}
+
+.acct-bill.is-good::before { background: var(--income); }
+.acct-bill.is-warn { color: var(--caps-ink); }
+.acct-bill.is-warn::before { background: var(--warn); }
+.acct-bill.is-bad { color: var(--error-ink); }
+.acct-bill.is-bad::before { background: var(--expense); }
+
+.acct-bill.is-setup {
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+.acct-bill.is-setup::before {
+  display: none;
+}
+
+.acct-limit-fill.is-warn {
+  background: var(--expense);
+}
+
+/* Bill details in the account sheet */
+.card-bill-field {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.9rem 1rem 1rem;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  min-inline-size: 0;
+}
+
+.card-bill-field legend {
+  padding: 0 0.35rem;
+  font-weight: 650;
+}
+
+.card-bill-field .field-hint {
+  margin: 0;
+}
+
+.card-bill-field .field-row {
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.pct-input input {
+  text-align: end;
+  padding-inline: 0.75rem 0.2rem;
+}
+
+.amount-input.pct-input span {
+  padding: 0 0.85rem 0 0;
+}
+
+/* The card sheet */
+.card-sheet-head {
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.card-sheet-name {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.card-sheet-name h2 {
+  overflow-wrap: anywhere;
+}
+
+.card-dates {
+  margin-top: 0.1rem;
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+}
+
+.card-sheet-body {
+  gap: 1.35rem;
+}
+
+.card-pill {
+  flex: none;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: var(--lavender-tint);
+  color: var(--lavender-dark);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.card-pill.is-good { background: var(--income-tint); color: var(--notice-ink); }
+.card-pill.is-warn { background: color-mix(in oklab, var(--warn) 16%, var(--surface)); color: var(--caps-ink); }
+.card-pill.is-bad { background: var(--expense-tint); color: var(--error-ink); }
+
+/* The bill reads like the stub of a paper bill: a tinted edge for its
+   state, the amount first and large. */
+.card-bill {
+  display: grid;
+  gap: 0.8rem;
+  padding: 1rem 1.15rem 1.15rem;
+  border: 1px solid var(--rule);
+  border-inline-start: 4px solid var(--lavender);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.card-bill.is-good { border-inline-start-color: var(--income); }
+.card-bill.is-warn { border-inline-start-color: var(--warn); }
+.card-bill.is-bad { border-inline-start-color: var(--expense); }
+
+.card-bill-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.card-bill-title {
+  color: var(--ink-soft);
+  font-size: var(--step-0);
+  font-weight: 650;
+}
+
+.card-bill-amount {
+  display: grid;
+  gap: 0.15rem;
+  font-size: var(--step-4);
+  font-weight: 700;
+  font-stretch: 118%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.card-bill-sub {
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+  font-weight: 600;
+  font-stretch: 100%;
+  letter-spacing: 0;
+}
+
+.card-bill-note,
+.card-limit-note,
+.card-muted {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+  line-height: 1.45;
+}
+
+.card-bill.is-bad .card-bill-note {
+  color: var(--error-ink);
+  font-weight: 550;
+}
+
+.card-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: 0.65rem 1rem;
+  margin: 0;
+}
+
+.card-fact dt {
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  font-weight: 550;
+}
+
+.card-fact dd {
+  margin: 0.1rem 0 0;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.card-fact.is-bad dd {
+  color: var(--expense);
+}
+
+.card-meter {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--lavender-tint);
+  overflow: hidden;
+}
+
+.card-meter-fill {
+  display: block;
+  width: var(--share, 0%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--lavender);
+}
+
+.card-bill.is-good .card-meter-fill { background: var(--income); }
+.card-limit.is-high .card-meter-fill { background: var(--warn); }
+.card-limit.is-warn .card-meter-fill,
+.card-limit.is-over .card-meter-fill { background: var(--expense); }
+.card-limit.is-warn .card-limit-note,
+.card-limit.is-over .card-limit-note { color: var(--ink); font-weight: 550; }
+
+.card-section {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.card-section-title {
+  font-size: var(--step-0);
+  font-weight: 700;
+}
+
+.card-free {
+  margin: 0;
+  padding: 0.7rem 0.85rem;
+  border-radius: 10px;
+  background: var(--lavender-tint);
+  font-size: var(--step--1);
+  line-height: 1.45;
+}
+
+.card-setup {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  padding: 1rem 1.15rem;
+  border: 1px dashed var(--rule-strong);
+  border-radius: 14px;
+  line-height: 1.5;
+}
+
+@media (max-width: 420px) {
+  .card-bill-amount {
+    font-size: var(--step-3);
+  }
+}
+
+/* Pay a card bill */
+.pay-choices {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.pay-choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 48px;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-control);
+  background: var(--choice-bg);
+  cursor: pointer;
+}
+
+.pay-choice:has(input:checked) {
+  border-color: var(--lavender);
+  background: var(--lavender-tint);
+  box-shadow: inset 0 0 0 1px var(--lavender);
+}
+
+.pay-choice:has(input:focus-visible) {
+  box-shadow: var(--focus);
+}
+
+.pay-choice input {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+  accent-color: var(--lavender);
+}
+
+.pay-choice-label {
+  font-weight: 600;
+}
+
+.pay-choice-amount {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.pay-effect {
+  margin: 0.5rem 0 0;
+  padding-inline-start: 0.7rem;
+  border-inline-start: 3px solid var(--rule-strong);
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+  line-height: 1.45;
+}
+
+.pay-effect:empty {
+  display: none;
+}
+
+.pay-effect.is-good { border-color: var(--income); color: var(--ink); }
+.pay-effect.is-warn { border-color: var(--warn); color: var(--ink); }
+.pay-effect.is-bad { border-color: var(--expense); color: var(--error-ink); }
+
+#pay-bill .field-row {
+  grid-template-columns: 1fr 1fr;
+}
+
+@media (max-width: 380px) {
+  #pay-bill .field-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Card bills on Home, in Due soon */
+.ticket.is-bill .ticket-stub {
+  background: var(--lavender-tint);
+  color: var(--lavender-dark);
+}
+
+.ticket.is-bill.is-bad .ticket-stub {
+  background: var(--expense-tint);
+  color: var(--error-ink);
+}
+
+.ticket.is-bill.is-warn .ticket-stub {
+  background: color-mix(in oklab, var(--warn) 16%, var(--surface));
+  color: var(--caps-ink);
+}
+
+.ticket-bill-note {
+  color: var(--error-ink);
+  font-weight: 600;
+}
+
+.ticket.is-bill .ticket-stub span {
+  color: inherit;
+}
+
+/* Paying a card's bill from a recurring transfer */
+.rule-bill-hint {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 10px;
+  background: var(--lavender-tint);
+  font-size: var(--step--1);
+  line-height: 1.45;
+}
+
+.rule-bill-hint p {
+  margin: 0;
+}
+
+/* Card EMIs on the limit: striped after what's owed */
+.card-meter-split {
+  display: flex;
+}
+
+.card-meter-split .card-meter-fill {
+  flex: none;
+  border-radius: 999px 0 0 999px;
+}
+
+.card-meter-emi {
+  display: block;
+  flex: none;
+  width: var(--share, 0%);
+  height: 100%;
+  background: repeating-linear-gradient(135deg, var(--lavender) 0 3px, transparent 3px 6px);
+  opacity: 0.75;
+}
+
+.card-emis {
+  display: grid;
+  gap: 0.4rem;
+  font-size: var(--step--1);
+}
+
+.card-emis-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-weight: 600;
+}
+
+.card-emi-key {
+  flex: none;
+  width: 0.9rem;
+  height: 0.6rem;
+  border-radius: 3px;
+  background: repeating-linear-gradient(135deg, var(--lavender) 0 3px, transparent 3px 6px);
+  box-shadow: inset 0 0 0 1px var(--lavender);
+}
+
+.card-emi-list {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0 0 0 1.4rem;
+  list-style: none;
+  color: var(--ink-soft);
+}
+
+.card-emi-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.card-emi-left {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Statement view */
+.card-statement-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.card-tabs {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--lavender-tint);
+}
+
+.card-tab {
+  min-height: 36px;
+  padding: 0.3rem 0.9rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--lavender-dark);
+  font: inherit;
+  font-size: var(--step--1);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.card-tab[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(var(--shadow-rgb), 0.16);
+}
+
+.card-tab:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.card-entries-range {
+  margin: -0.25rem 0 0;
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+}
+
+.card-entries {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card-entry {
+  display: grid;
+  grid-template-columns: 4.2rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.55rem 0;
+  border-top: 1px solid var(--rule);
+}
+
+.card-entry:first-child {
+  border-top: 0;
+}
+
+.card-entry-date {
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.card-entry-main {
+  display: grid;
+  min-width: 0;
+}
+
+.card-entry-title {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.card-entry-sub {
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+}
+
+.card-entry-amount {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.card-entry.is-credit .card-entry-amount {
+  color: var(--income);
+}
+
+/* All cards together, and the best card to use today */
+.cards-overview {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0.25rem 0 0.75rem;
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  background: var(--paper);
+}
+
+.cards-totals dd {
+  font-size: var(--step-1);
+}
+
+.cards-totals .cards-sub {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.card-best {
+  margin: 0;
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--rule-strong);
+  font-size: var(--step--1);
+  line-height: 1.5;
+}
+
+.card-best strong {
+  font-weight: 650;
+}
+
+/* Interest-free until, under the entry form's fields */
+.txn-card-hint {
+  margin: 0.25rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  background: var(--lavender-tint);
+  color: var(--ink);
+  font-size: var(--step--1);
+  line-height: 1.45;
+}

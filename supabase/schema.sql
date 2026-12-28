@@ -1854,3 +1854,28 @@ $$;
 
 revoke all on function public.set_budget(uuid, bigint) from public, anon;
 grant execute on function public.set_budget(uuid, bigint) to authenticated;
+
+-- -------------------------------------------------------------
+-- 19. Credit card bills (v4.3): statement and due days, minimum due,
+--     interest a month. Optional; the two days go together.
+-- -------------------------------------------------------------
+alter table public.accounts
+  add column if not exists statement_day smallint,
+  add column if not exists due_day smallint,
+  add column if not exists min_due_percent numeric(5,2),
+  add column if not exists interest_percent numeric(5,2);
+
+alter table public.accounts drop constraint if exists accounts_card_days;
+alter table public.accounts add constraint accounts_card_days check (
+  (statement_day is null and due_day is null)
+  or (type = 'credit_card'
+      and statement_day is not null and due_day is not null
+      and statement_day between 1 and 31
+      and due_day between 1 and 31)
+);
+
+alter table public.accounts drop constraint if exists accounts_card_rates;
+alter table public.accounts add constraint accounts_card_rates check (
+  (min_due_percent is null or (type = 'credit_card' and min_due_percent > 0 and min_due_percent <= 100))
+  and (interest_percent is null or (type = 'credit_card' and interest_percent >= 0 and interest_percent <= 10))
+);
