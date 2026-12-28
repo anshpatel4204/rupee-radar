@@ -145,6 +145,39 @@
           </div>
         </div>
 
+        <fieldset class="card-bill-field" id="card-bill-field" hidden>
+          <legend><span data-i18n>Bill details</span> <span class="optional" data-i18n>(optional)</span></legend>
+          <p class="field-hint" id="card-bill-hint" data-i18n>From your card bill. Rupee Radar then works out each bill, its due date and the minimum from your entries.</p>
+          <div class="field-row">
+            <div class="field">
+              <label for="card-statement-day" data-i18n>Statement day</label>
+              <select id="card-statement-day" name="statement_day" aria-describedby="card-bill-hint"></select>
+            </div>
+            <div class="field">
+              <label for="card-due-day" data-i18n>Due day</label>
+              <select id="card-due-day" name="due_day" aria-describedby="card-bill-hint"></select>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="card-min" data-i18n>Minimum due</label>
+              <div class="amount-input amount-input-sm pct-input">
+                <input id="card-min" name="min_due_percent" type="text" inputmode="decimal" autocomplete="off" placeholder="5" aria-describedby="card-min-hint">
+                <span aria-hidden="true">%</span>
+              </div>
+              <p class="field-hint" id="card-min-hint" data-i18n>Of the bill, at least ₹200.</p>
+            </div>
+            <div class="field">
+              <label for="card-interest" data-i18n>Interest a month</label>
+              <div class="amount-input amount-input-sm pct-input">
+                <input id="card-interest" name="interest_percent" type="text" inputmode="decimal" autocomplete="off" placeholder="3.5" aria-describedby="card-interest-hint">
+                <span aria-hidden="true">%</span>
+              </div>
+              <p class="field-hint" id="card-interest-hint" data-i18n>Shows what an unpaid bill costs.</p>
+            </div>
+          </div>
+        </fieldset>
+
         <fieldset class="swatches-field">
           <legend data-i18n>Colour</legend>
           <div class="swatches" id="account-swatches"></div>
