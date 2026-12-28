@@ -152,8 +152,14 @@ Chosen 26 Dec 2026: option C, a monthly total plus limits for the categories you
   - Category budgets: one card each, over first, then the closest to their limit; green, amber from 80%, red when over.
   - No budget yet: categories spent on this month, with Set budget; new limits suggest the last 3 months' average, rounded up.
   - Earlier months (24 back): read-only, with how each budget ended (under or over).
-- [ ] Step 2: a Budgets card on the dashboard (the total and the 3 closest to their limit), and an alert right after saving an entry that takes a budget past 80% or over
-- [ ] Step 3: budget against actual for past months in Insights, polish
+- [x] **Step 2: Budgets on the dashboard, and alerts.**
+  - A Budgets card on the dashboard for the month shown: the monthly total (with its pace) and the 3 budgets closest to their limit, linking to the Budgets page. With no budgets yet, a short invitation on this month; a month without budgets shows nothing.
+  - An alert added to the "saved" message when an entry takes a budget past 80% or over ("Food: 85% of the ₹1,000 budget used.", "Food is over budget: ₹1,060 of ₹1,000."): from the entry form (splits and edits too, counting only what the change adds), and from adding a due recurring payment on the dashboard or the Recurring page. Only a change of level is told, the category before the monthly total, two at most; an entry in another month names that month.
+- [x] **Step 3: budgets in Insights, and polish.**
+  - A Budgets panel in Insights for the months of the chosen period (up to 12; a budget is monthly, so a month counts in full): each month against its monthly total (under or over, this month "so far" with today marked), and a table of each category budget: months within it, what was spent a month on average, the latest limit, and the most it went over. Hidden until there are budgets; "No budgets in this period" otherwise.
+  - Full JSON backups carry the budgets too (each change from its month on).
+  - Budget cards on the Budgets page tell screen readers what they show, not only what they do.
+  - The dashboard's Money in / Money out / Left over amounts stay on one line in narrow cards (they broke as "₹52,000.0 / 0" beside the sidebar): the sparkline gives way and the amount shrinks a little.
 - Later: carrying what's left into the next month; a month that starts on payday
 
 ### Next in v4

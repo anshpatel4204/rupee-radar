@@ -9,6 +9,7 @@ import { listTransactions } from '../services/transactions.js?v=__ASSET_VERSION_
 import { listRules, postDueRecurring } from '../services/recurring.js?v=__ASSET_VERSION__';
 import { listBudgets } from '../services/budgets.js?v=__ASSET_VERSION__';
 import { openBudgetDialog } from '../ui/budget-dialog.js?v=__ASSET_VERSION__';
+import { budgetBar, verdict, verdictTone, rowLine, categoryDot, percent, LEVEL_LABEL } from '../ui/budget-view.js?v=__ASSET_VERSION__';
 import { el, $, showToast } from '../utils/dom.js?v=__ASSET_VERSION__';
 import { friendlyDbError } from '../utils/errors.js?v=__ASSET_VERSION__';
 import {
@@ -225,53 +226,6 @@ function renderMonthNav() {
   document.title = `${t('Budgets')} · Rupee Radar`;
 }
 
-const percent = (used) => `${formatCount(Math.round(used * 100))}%`;
-// i18n: English keys, translated where shown
-const levelLabel = { ok: 'On track', warn: 'Getting close', over: 'Over budget' };
-
-// The bar: what's spent, then the recurring payments still to come
-// (striped), and a mark for today: where spending at an even pace would be.
-function bar(s, { name }) {
-  const fill = Math.min(s.spent / s.limit, 1);
-  const ahead = s.committed ? Math.min(s.committed / s.limit, 1 - fill) : 0;
-  const parts = [t('{spent} of {limit} spent, {percent}', { spent: formatPaise(s.spent), limit: formatPaise(s.limit), percent: percent(s.used) })];
-  if (s.committed) parts.push(t('{amount} of recurring payments still to come', { amount: formatPaise(s.committed) }));
-  const node = el('div', { className: 'bud-bar', role: 'img', 'aria-label': `${name}: ${parts.join('; ')}` });
-  const fillNode = el('span', { className: 'bud-fill' });
-  fillNode.style.setProperty('--w', `${(fill * 100).toFixed(2)}%`);
-  node.append(fillNode);
-  if (ahead > 0.001) {
-    const stripe = el('span', { className: 'bud-ahead' });
-    stripe.style.setProperty('--x', `${(fill * 100).toFixed(2)}%`);
-    stripe.style.setProperty('--w', `${(ahead * 100).toFixed(2)}%`);
-    node.append(stripe);
-  }
-  if (s.current) {
-    const mark = el('span', { className: 'bud-today' });
-    mark.style.setProperty('--x', `${(s.elapsed * 100).toFixed(2)}%`);
-    node.append(mark);
-  }
-  return node;
-}
-
-// One line saying what matters most about a budget right now.
-function verdict(s) {
-  if (s.level === 'over') return t('Over by {amount}.', { amount: formatPaise(s.over) });
-  if (!s.current) return t('Under by {amount}.', { amount: formatPaise(s.left) });
-  if (s.free < 0) return t('Recurring payments still to come will take it over by {amount}.', { amount: formatPaise(-s.free) });
-  if (s.projected === null) return '';
-  if (s.projected > s.limit) {
-    return t('At this pace, about {amount} by the month’s end: {over} over.', { amount: formatPaise(s.projected), over: formatPaise(s.projected - s.limit) });
-  }
-  return t('On pace: about {amount} by the month’s end.', { amount: formatPaise(s.projected) });
-}
-
-function verdictTone(s) {
-  if (s.level === 'over' || s.free < 0 || (s.projected !== null && s.projected > s.limit)) return 'is-bad';
-  if (!s.current || s.level === 'ok') return 'is-good';
-  return '';
-}
-
 function renderTotal(m) {
   const heading = () => el('h2', {
     className: 'bud-hero-title',
@@ -311,14 +265,14 @@ function renderTotal(m) {
   const section = el('section', { className: `bud-hero lvl-${s.level}`, 'aria-labelledby': 'bud-total-title' },
     el('div', { className: 'bud-hero-head' },
       heading(),
-      el('span', { className: 'bud-pill', text: `${percent(s.used)} · ${t(levelLabel[s.level])}` }),
+      el('span', { className: 'bud-pill', text: `${percent(s.used)} · ${t(LEVEL_LABEL[s.level])}` }),
     ),
     el('p', { className: 'bud-figure' },
       el('span', { className: 'bud-spent', text: formatPaise(s.spent) }),
       ' ',
       el('span', { className: 'bud-of', text: t('of {amount}', { amount: formatPaise(s.limit) }) }),
     ),
-    bar(s, { name: t('Monthly total') }),
+    budgetBar(s, { name: t('Monthly total') }),
     s.current ? legend(s) : null,
     facts,
     note ? el('p', { className: `bud-verdict ${verdictTone(s)}`, text: note }) : null,
@@ -334,20 +288,6 @@ function legend(s) {
   if (s.committed) items.push(el('span', { className: 'bud-key bud-key-ahead', text: t('Still to come') }));
   items.push(el('span', { className: 'bud-key bud-key-today', text: t('Today') }));
   return el('p', { className: 'bud-legend', 'aria-hidden': 'true' }, ...items);
-}
-
-function rowLine(s) {
-  if (s.level === 'over') return t('Over by {amount}', { amount: formatPaise(s.over) });
-  const bits = [t('{amount} left', { amount: formatPaise(s.left) })];
-  if (s.current && s.perDay > 0) bits.push(t('{amount} a day', { amount: formatPaise(s.perDay) }));
-  if (s.committed) bits.push(t('{amount} still to come', { amount: formatPaise(s.committed) }));
-  return bits.join(' · ');
-}
-
-function dot(category) {
-  const node = el('span', { className: 'txn-dot', 'aria-hidden': 'true' });
-  if (/^#[0-9a-f]{6}$/i.test(category.color)) node.style.setProperty('--dot', category.color);
-  return node;
 }
 
 function renderCategories(m) {
@@ -369,21 +309,27 @@ function renderCategories(m) {
     const name = categoryName(item.category);
     const body = [
       el('span', { className: 'bud-row-top' },
-        el('span', { className: 'bud-cat' }, dot(item.category), el('span', { className: 'bud-name', text: name })),
+        el('span', { className: 'bud-cat' }, categoryDot(item.category), el('span', { className: 'bud-name', text: name })),
         el('span', { className: 'bud-amounts' },
           el('strong', { text: formatPaise(s.spent) }),
           ' ',
           el('span', { className: 'bud-of', text: t('of {amount}', { amount: formatPaise(s.limit) }) }),
         ),
       ),
-      bar(s, { name }),
+      budgetBar(s, { name }),
       el('span', { className: 'bud-row-foot' },
         el('span', { className: 'bud-line', text: rowLine(s) }),
         el('span', { className: 'bud-pct', text: percent(s.used) }),
       ),
     ];
     const row = m.current
-      ? el('button', { type: 'button', className: 'bud-row-btn', 'aria-label': t('Change the {name} budget', { name }), onclick: () => openEdit(item.id) }, ...body)
+      ? el('button', {
+        type: 'button',
+        className: 'bud-row-btn',
+        // The name says what the card shows, then what the button does.
+        'aria-label': `${name}: ${t('{spent} of {limit} spent, {percent}', { spent: formatPaise(s.spent), limit: formatPaise(s.limit), percent: percent(s.used) })}. ${rowLine(s)}. ${t('Change the {name} budget', { name })}`,
+        onclick: () => openEdit(item.id),
+      }, ...body)
       : el('div', { className: 'bud-row-btn is-static' }, ...body);
     list.append(el('li', { className: `bud-row lvl-${s.level}`, dataset: { id: item.id } }, row));
   }
@@ -397,7 +343,7 @@ function renderLoose(m) {
   for (const item of m.loose) {
     const name = categoryName(item.category);
     list.append(el('li', { dataset: { id: item.id } },
-      el('span', { className: 'bud-cat' }, dot(item.category), el('span', { className: 'bud-name', text: name })),
+      el('span', { className: 'bud-cat' }, categoryDot(item.category), el('span', { className: 'bud-name', text: name })),
       el('span', { className: 'bud-loose-amount', text: formatPaise(item.spent) }),
       m.current
         ? el('button', {

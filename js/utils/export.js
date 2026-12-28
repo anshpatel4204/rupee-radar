@@ -60,7 +60,7 @@ export function transactionsToCsv(transactions, accounts = []) {
 // startMonth: '2026-11-01' or null. accounts: with their starting balances.
 // rules: recurring payments (a full backup only), with categories to name
 // theirs.
-export function transactionsToJson({ transactions, range, startMonth = null, accounts = [], rules = null, categories = [] }) {
+export function transactionsToJson({ transactions, range, startMonth = null, accounts = [], rules = null, budgets = null, categories = [] }) {
   const nameOf = accountNamer(accounts);
   const categoryOf = (id) => categories.find((c) => c.id === id)?.name || null;
   const payload = {
@@ -117,6 +117,16 @@ export function transactionsToJson({ transactions, range, startMonth = null, acc
       paused: Boolean(r.paused),
       next_date: r.next_due,
       times_done: r.times_done,
+    }));
+  }
+  // v4.1: each budget change, from its month on (category null: the monthly
+  // total; amount null: the budget ended that month).
+  if (budgets) {
+    payload.budgets = budgets.map((b) => ({
+      category: b.category_id ? categoryOf(b.category_id) : null,
+      from_month: String(b.start_month).slice(0, 7),
+      limit_paise: b.amount_paise === null || b.amount_paise === undefined ? null : Number(b.amount_paise),
+      limit: b.amount_paise === null || b.amount_paise === undefined ? null : rupees(Number(b.amount_paise)),
     }));
   }
   return `${JSON.stringify(payload, null, 2)}\n`;
