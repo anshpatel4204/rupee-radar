@@ -1879,3 +1879,18 @@ alter table public.accounts add constraint accounts_card_rates check (
   (min_due_percent is null or (type = 'credit_card' and min_due_percent > 0 and min_due_percent <= 100))
   and (interest_percent is null or (type = 'credit_card' and interest_percent >= 0 and interest_percent <= 10))
 );
+
+-- -------------------------------------------------------------
+-- 20. Keep the free project awake (v4.4): a daily call from a GitHub
+--     Action. Reads nothing, changes nothing.
+-- -------------------------------------------------------------
+create or replace function public.keep_alive()
+returns boolean
+language sql
+stable
+security invoker
+set search_path = ''
+as $$ select true $$;
+
+revoke all on function public.keep_alive() from public;
+grant execute on function public.keep_alive() to anon, authenticated;

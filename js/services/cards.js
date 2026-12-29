@@ -38,11 +38,16 @@ export function summarizeCards({ accounts, monthly, startMonth, entries, rules =
   const cards = accounts.filter((a) => isCard(a) && !a.archived);
   const result = new Map();
   if (!cards.length || !entries) return result;
-  const base = balancesAt(shiftMonth(entries.from, -1), cards, monthly, startMonth);
+  // Entries from before tracking started don't count (fetched without
+  // knowing the start month, the window can begin earlier).
+  const start = startMonth ? String(startMonth).slice(0, 7) : null;
+  const from = start && start > entries.from ? start : entries.from;
+  const txns = from === entries.from ? entries.txns : entries.txns.filter((t) => t.date >= `${from}-01`);
+  const base = balancesAt(shiftMonth(from, -1), cards, monthly || [], startMonth);
   for (const card of cards) {
     result.set(card.id, cardSummary(card, {
       base: base.get(card.id) || 0,
-      txns: entries.txns,
+      txns,
       today,
       plans: cardPlans(rules, card.id),
     }));

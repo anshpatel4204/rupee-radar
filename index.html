@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co; img-src 'self' data: blob: https://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="description" content="Your money this month: balance, what came in and went out, what’s due soon, budgets and every entry.">
   <title>Rupee Radar</title>
   <link rel="icon" href="assets/logo.svg?v=__ASSET_VERSION__" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
@@ -14,12 +15,61 @@
   <meta name="apple-mobile-web-app-title" content="Rupee Radar">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- The database and the Supabase library: connect while the page loads. -->
+  <link rel="preconnect" href="https://mizshsnbuyfffwfittsl.supabase.co" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&family=Anek+Devanagari:wdth,wght@75..125,100..800&family=Anek+Gujarati:wdth,wght@75..125,100..800&display=swap">
   <script src="js/theme-init.js?v=__ASSET_VERSION__"></script>
   <script src="js/lock-init.js?v=__ASSET_VERSION__"></script>
   <link rel="stylesheet" href="css/styles.css?v=__ASSET_VERSION__">
   <script type="module" src="js/pages/dashboard.js?v=__ASSET_VERSION__"></script>
   <script type="module" src="js/pwa.js?v=__ASSET_VERSION__"></script>
+  <!-- modulepreload:start -->
+  <link rel="modulepreload" href="js/auth.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/supabaseClient.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm" crossorigin>
+  <link rel="modulepreload" href="js/config.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/utils/snapshot.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/i18n.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/prefs.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/services/app-lock.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/ui/lock-screen.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/utils/dom.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/utils/motion.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/utils/person.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/services/avatar.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/ui/pin-pad.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/ui/account-menu.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/services/profile.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/ui/tab-bar.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/ui/privacy-toggle.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/services/categories.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/services/settings.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/services/accounts.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/services/recurring.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/ui/due-list.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/utils/errors.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/utils/format.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/utils/recurring.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/ui/account-icons.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/ui/recurring-dialog.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/utils/cards.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/ui/starting-balances.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/services/transactions.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/utils/balance.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/utils/export.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/charts/breakdown.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/charts/kit.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/charts/trend.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/charts/spark.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/services/budgets.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/utils/budgets.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/ui/budget-view.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/ui/budget-alerts.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/services/cards.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/ui/card-view.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="js/ui/pay-bill.js?v=__ASSET_VERSION__">
+  <!-- modulepreload:end -->
 </head>
 <body class="app" data-auth="pending">
   <a class="skip-link" href="#ledger" data-i18n>Skip to transactions</a>

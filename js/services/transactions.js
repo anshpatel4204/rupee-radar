@@ -28,12 +28,13 @@ export async function listMonthlyTotals() {
 }
 
 const MAX_AMOUNT_PAISE = 100_000_000_000;
+const PARALLEL_PAGES = 4;
 const PAGE_SIZE = 1000; // Supabase returns at most 1000 rows per request
 
 // Every transaction of the signed-in user, newest first, fetched page by page.
 export async function listAllTransactions() {
-  const all = [];
-  for (let from = 0; ; from += PAGE_SIZE) {
+  const page = async (index) => {
+    const from = index * PAGE_SIZE;
     const { data, error } = await supabase
       .from('transactions')
       .select(COLUMNS)
@@ -42,8 +43,18 @@ export async function listAllTransactions() {
       .order('id', { ascending: true })
       .range(from, from + PAGE_SIZE - 1);
     if (error) throw error;
-    all.push(...data);
-    if (data.length < PAGE_SIZE) return all;
+    return data;
+  };
+  // The first page, then (when it's full) the next few pages at once (v4.4):
+  // years of entries take a wait or two instead of one per thousand.
+  const all = await page(0);
+  if (all.length < PAGE_SIZE) return all;
+  for (let next = 1; ; next += PARALLEL_PAGES) {
+    const pages = await Promise.all(Array.from({ length: PARALLEL_PAGES }, (_, i) => page(next + i)));
+    for (const rows of pages) {
+      all.push(...rows);
+      if (rows.length < PAGE_SIZE) return all;
+    }
   }
 }
 

@@ -91,7 +91,8 @@ if (session) start(session);
 
 async function start(session) {
   document.body.dataset.auth = 'ready';
-  mountAccountMenu(ui.account, session.user);
+  state.profilePromise = getProfile().catch(() => null);
+  mountAccountMenu(ui.account, session.user, { profile: state.profilePromise });
   ui.addButton.addEventListener('click', () => openDialog(null));
   ui.upMore.addEventListener('click', () => {
     state.showAllUpcoming = !state.showAllUpcoming;
@@ -109,17 +110,22 @@ async function start(session) {
 async function load() {
   ui.lists.setAttribute('aria-busy', 'true');
   try {
-    // Catch up first: automatic rules add what's due before we list them.
-    await postDueRecurring().catch((error) => console.error(error));
+    // Automatic rules add what's due in the background; when they added
+    // anything, the rules are listed again (their next dates moved on).
+    const posted = postDueRecurring().catch((error) => {
+      console.error(error);
+      return 0;
+    });
     const [rules, accounts, categories, profile] = await Promise.all([
       listRules(),
       listAccounts(),
       listCategories(),
-      getProfile().catch(() => null),
+      state.profilePromise,
     ]);
     Object.assign(state, { rules, accounts, categories: sortCategories(categories), profile, loaded: true });
     await loadCards();
     render();
+    if ((await posted) > 0) await reload();
   } catch (error) {
     console.error(error);
     ui.lists.replaceChildren(
@@ -143,9 +149,8 @@ async function loadCards() {
     return;
   }
   try {
-    const [monthly, settings] = await Promise.all([listAccountMonthly(), getSettings()]);
+    const [monthly, settings, entries] = await Promise.all([listAccountMonthly(), getSettings(), listCardEntries(null)]);
     const startMonth = settings?.start_month || null;
-    const entries = await listCardEntries(startMonth);
     state.cards = summarizeCards({ accounts: state.accounts, monthly, startMonth, entries, rules: state.rules });
   } catch (error) {
     console.warn(error);

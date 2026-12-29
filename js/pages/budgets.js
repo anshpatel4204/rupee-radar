@@ -77,19 +77,30 @@ const isCurrent = () => state.month === currentMonthKey();
 async function load() {
   ui.content.setAttribute('aria-busy', 'true');
   try {
-    // Automatic recurring entries that are due are added first, so they count.
-    await postDueRecurring().catch((error) => console.error(error));
+    // Automatic recurring entries that are due are added in the background;
+    // when any were, the month is loaded again so they count.
+    const posted = postDueRecurring().catch((error) => {
+      console.error(error);
+      return 0;
+    });
     const now = currentMonthKey();
-    const [rows, categories, rules, past] = await Promise.all([
+    const [rows, categories, rules, past, transactions] = await Promise.all([
       listBudgets(),
       listCategories(),
       listRules(),
       listTransactions({ from: `${shiftMonth(now, -3)}-01`, to: `${now}-01` }),
+      listTransactions(monthRange(state.month)),
     ]);
-    Object.assign(state, { rows, categories: sortCategories(categories), rules, past });
-    state.transactions = await listTransactions(monthRange(state.month));
-    state.loaded = true;
+    Object.assign(state, { rows, categories: sortCategories(categories), rules, past, transactions, loaded: true });
     render();
+    if ((await posted) > 0) {
+      const month = state.month;
+      const [fresh, freshRules] = await Promise.all([listTransactions(monthRange(month)), listRules()]);
+      if (month === state.month) {
+        Object.assign(state, { transactions: fresh, rules: freshRules });
+        render();
+      }
+    }
   } catch (error) {
     console.error(error);
     showLoadError(error);

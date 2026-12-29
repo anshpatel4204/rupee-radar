@@ -2,6 +2,7 @@ import { supabase, isConfigured } from './supabaseClient.js?v=__ASSET_VERSION__'
 import { t } from './i18n.js?v=__ASSET_VERSION__';
 import { removeLock } from './services/app-lock.js?v=__ASSET_VERSION__';
 import { guardAppLock } from './ui/lock-screen.js?v=__ASSET_VERSION__';
+import { clearSnapshots } from './utils/snapshot.js?v=__ASSET_VERSION__';
 
 // Absolute URL of a page next to the current one. Works on localhost and on
 // GitHub Pages (https://<user>.github.io/rupee-radar/).
@@ -29,11 +30,13 @@ export async function requireAuth() {
   }
   const { data } = await supabase.auth.getSession();
   if (!data.session) {
+    clearSnapshots();
     window.location.replace('login.html');
     return null;
   }
   await guardAppLock(data.session.user);
   supabase.auth.onAuthStateChange((event) => {
+    if (event === 'SIGNED_OUT') clearSnapshots();
     // A sign-out started on this page goes to its own page (with its note).
     if (event === 'SIGNED_OUT' && !document.documentElement.hasAttribute('data-signing-out')) {
       window.location.replace('login.html');
@@ -70,6 +73,7 @@ export function ensureConfigured() {
 // The app lock goes with it: the next sign-in on this device starts without one.
 export async function signOut({ scope = 'local', redirect = 'login.html' } = {}) {
   removeLock();
+  clearSnapshots();
   // This page picks where to go next (with its note), not the listener above.
   document.documentElement.setAttribute('data-signing-out', '');
   try {

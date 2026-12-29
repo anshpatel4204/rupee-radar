@@ -47,14 +47,27 @@ export function setBusy(button, busy, busyLabel) {
 }
 
 let toastTimer;
-export function showToast(message) {
+// A short message at the bottom. With an action (v4.4), a button beside it,
+// like Undo, and the message stays 8 seconds.
+export function showToast(message, { action = null } = {}) {
   const toast = document.getElementById('toast');
   if (!toast) return;
-  toast.textContent = message;
+  const hide = () => toast.classList.remove('is-visible', 'has-action');
+  toast.replaceChildren(document.createTextNode(message));
+  toast.classList.toggle('has-action', Boolean(action));
+  if (action) {
+    const button = el('button', { type: 'button', className: 'toast-action', text: action.label });
+    button.addEventListener('click', () => {
+      clearTimeout(toastTimer);
+      hide();
+      action.onClick();
+    });
+    toast.append(button);
+  }
   toast.classList.add('is-visible');
   clearTimeout(toastTimer);
   // Longer messages stay a little longer (up to 8 seconds).
-  toastTimer = setTimeout(() => toast.classList.remove('is-visible'), Math.min(Math.max(3200, message.length * 60), 8000));
+  toastTimer = setTimeout(hide, action ? 8000 : Math.min(Math.max(3200, message.length * 60), 8000));
 }
 
 export function isValidEmail(value) {

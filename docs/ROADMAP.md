@@ -169,8 +169,14 @@ Chosen 28 Dec 2026 from Ansh's idea: a card with its limit should be tracked and
 - [x] **Step 3: card EMIs, best card, all cards, statement view.** Card EMIs still to be billed hold the limit (striped on the bar, listed on the card). With two or more cards: owed and to pay across them, the limit used, and the best card to use today. The card sheet lists the entries of the last bill and of this cycle. The entry form shows until when money out on a card is interest-free.
 - Later: reward points, a bill's own amount typed in when it differs, statements imported (v6)
 
+### v4.4: speed, bug fixes, professional polish
+Chosen 29 Dec 2026, after Ansh found the app slow to load (the live Home took about 3.6 s: 50 JS files found one after another, then 4 rounds of queries). Option C, everything: speed, a bug hunt, polish, Undo and keep-alive. Savings goals moved to v4.5.
+- [x] **Step 1: speed.** Every page preloads its modules (`scripts/build.mjs` writes the lists); the service worker keeps the release's files and the pinned Supabase library (2.121.0) on the device; preconnect to the database and the CDN; one round of queries on every page (Home 4 → 1, Budgets 3 → 1, Recurring and Accounts 2 → 1), due recurring entries added in the background; years of entries fetched a few pages at a time; Home's instant start from the last-seen copy (per person, dropped on sign-out and on any change from the device, kept with a notice when offline).
+- [x] **Step 2: bug hunt and fixes.** A sweep of every page × English/Hindi/Gujarati × light/dark × 320–1280 px, and behaviour checks (a new person, the server down, saving twice). Fixed: Insights froze when net worth was below ₹0 in every month; Home and Profile with the server down; double submits; a faint negative expected balance. Added: Home refreshes after 5 minutes away; a card bill payment shows the bill in Due soon.
+- [x] **Step 3: polish and extras.** Delete an entry straight away with Undo (8 seconds; a split comes back whole); a 404 page in three languages; a description, theme colour and share preview on every page; keep-alive (`keep_alive()` + a daily GitHub Action); CHANGELOG.md.
+
 ### Next in v4
-- v4.4: savings goals
+- v4.5: savings goals
 - Two-step sign-in (authenticator app codes; moved up from v5)
 
 ## v5

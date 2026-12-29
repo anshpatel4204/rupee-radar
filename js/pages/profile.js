@@ -165,7 +165,15 @@ async function start(session) {
     state.loaded = true;
   } catch (error) {
     console.error(error);
-    showToast(`${t('Couldn’t load your profile.')} ${friendlyDbError(error)}`);
+    // Said at the top, with Try again; the settings kept on this device
+    // (theme, language and the rest) still work below.
+    document.querySelector('#profile-main')?.prepend(
+      el('div', { className: 'empty is-error profile-load-error', role: 'alert' },
+        el('p', { className: 'empty-title', text: t('Couldn’t load your profile.') }),
+        el('p', { text: friendlyDbError(error) }),
+        el('button', { type: 'button', className: 'btn btn-ghost', text: t('Try again'), onclick: () => window.location.reload() }),
+      ),
+    );
     return;
   }
 
