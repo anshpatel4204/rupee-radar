@@ -20,6 +20,7 @@ import { CATEGORY_COLORS } from '../services/categories.js?v=__ASSET_VERSION__';
 import { getSettings } from '../services/settings.js?v=__ASSET_VERSION__';
 import { listRules } from '../services/recurring.js?v=__ASSET_VERSION__';
 import { listCardEntries, summarizeCards } from '../services/cards.js?v=__ASSET_VERSION__';
+import { readSnapshot } from '../utils/snapshot.js?v=__ASSET_VERSION__';
 import { openCardSheet, openCardId } from '../ui/card-sheet.js?v=__ASSET_VERSION__';
 import { openPayBill } from '../ui/pay-bill.js?v=__ASSET_VERSION__';
 import { billLine, billState, shortDate } from '../ui/card-view.js?v=__ASSET_VERSION__';
@@ -132,6 +133,7 @@ if (session) start(session);
 
 async function start(session) {
   document.body.dataset.auth = 'ready';
+  state.userId = session.user.id;
   mountAccountMenu(ui.account, session.user);
 
   buildTypeOptions();
@@ -179,13 +181,16 @@ async function start(session) {
 async function load() {
   ui.lists.setAttribute('aria-busy', 'true');
   try {
+    // Card entries at the same time when this device knows there are cards.
+    const knownCards = (readSnapshot(state.userId, 'home')?.accounts || []).some((a) => isCard(a) && !a.archived);
+    const early = knownCards ? listCardEntries(null).catch(() => null) : null;
     [state.accounts, state.monthly, state.settings, state.rules] = await Promise.all([
       listAccounts(),
       listAccountMonthly(),
       getSettings(),
       listRules().catch(() => []),
     ]);
-    await loadCardEntries();
+    await loadCardEntries(early);
     state.loaded = true;
     render();
   } catch (error) {
@@ -206,10 +211,10 @@ const startMonth = () => state.settings?.start_month || null;
 
 // Entries the card bills need, once there's a card. A failure only hides
 // the bills: the rest of the page still works.
-async function loadCardEntries() {
+async function loadCardEntries(early = null) {
   if (!state.accounts.some((a) => isCard(a) && !a.archived)) return;
   try {
-    state.entries = await listCardEntries(startMonth());
+    state.entries = (early && await early) || await listCardEntries(null);
   } catch (error) {
     console.error(error);
     state.entries = null;

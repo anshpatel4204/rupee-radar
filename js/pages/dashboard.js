@@ -51,6 +51,7 @@ import { TOTAL, limitsFor, spending, committedUntil, status as budgetStatus, byC
 import { budgetBar, rowLine, verdict, verdictTone, categoryDot, percent, LEVEL_LABEL } from '../ui/budget-view.js?v=__ASSET_VERSION__';
 import { budgetNote, outgoings } from '../ui/budget-alerts.js?v=__ASSET_VERSION__';
 import { listCardEntries, summarizeCards, billPayers } from '../services/cards.js?v=__ASSET_VERSION__';
+import { readSnapshot, writeSnapshot } from '../utils/snapshot.js?v=__ASSET_VERSION__';
 import { billTicket, billSuggestion, limitNote, shortDate } from '../ui/card-view.js?v=__ASSET_VERSION__';
 import { interestFreeUntil, daysBetween } from '../utils/cards.js?v=__ASSET_VERSION__';
 import { openPayBill } from '../ui/pay-bill.js?v=__ASSET_VERSION__';
@@ -100,6 +101,7 @@ const state = {
   editingSnapshot: '', // the form as it opened, to tell whether it was changed
   loadToken: 0,
   loaded: false, // true once the first month has been shown
+  fresh: false, // true once the server's data has replaced the last-seen copy
   // Search across all months. results is null when not searching.
   search: { query: '', results: null, truncated: false, token: 0 },
 };
@@ -197,9 +199,6 @@ const ui = {
   confirmDeleteButton: $('#confirm-delete-btn'),
 };
 
-const session = await requireAuth();
-if (session) start(session);
-
 // ---------------------------------------------------------------------------
 // Setup
 // ---------------------------------------------------------------------------
@@ -278,22 +277,28 @@ async function start(session) {
   wireSearch();
   wireExport();
 
-  // Automatic recurring entries that are due are added first (the server
-  // job does this every hour too), so the month below includes them.
+  // Instant start (v4.4): this month as it was last seen on this device,
+  // drawn at once; then everything is fetched together and drawn again.
+  const snapshot = state.month === currentMonthKey() ? readSnapshot(state.userId, 'home') : null;
+  if (snapshot?.month === state.month) showSnapshot(snapshot);
+
+  // Automatic recurring entries that are due are added in the background
+  // (the server job does this every hour too); when any were, the page
+  // loads again once it's drawn.
   const posted = postDueRecurring().catch((error) => {
     console.error(error);
     return 0;
   });
+  const monthData = fetchMonth(state.month);
+  // Card entries straight away when this device knows there are cards.
+  const cardData = (snapshot?.accounts || []).some((a) => isCard(a) && !a.archived) ? listCardEntries(null).catch(() => null) : null;
 
   try {
-    [state.categories, state.settings, state.profile, state.accounts] = await Promise.all([
+    [state.categories, state.settings, state.profile, state.accounts, state.rules, state.budgets] = await Promise.all([
       listCategories(),
       getSettings(),
       profilePromise,
       listAccounts(),
-      posted,
-    ]);
-    [state.rules, state.budgets] = await Promise.all([
       listRules().catch((error) => {
         console.error(error);
         return [];
@@ -306,15 +311,88 @@ async function start(session) {
     ]);
   } catch (error) {
     console.error(error);
-    showLoadError(t('Couldn’t load your categories and settings.'), friendlyDbError(error));
+    if (state.loaded) {
+      offlineNotice(error);
+    } else {
+      showLoadError(t('Couldn’t load your categories and settings.'), friendlyDbError(error));
+    }
     return;
   }
   renderCategoryFilter();
   applyLinkParams();
   renderAccountFilter();
   renderDue();
-  await Promise.all([loadMonth(), loadCards()]);
+  await Promise.all([loadMonth(monthData), loadCards(cardData)]);
   if (state.cardEntries) renderDue();
+  state.fresh = true;
+  document.body.classList.remove('is-refreshing');
+  saveSnapshot();
+
+  if ((await posted) > 0) {
+    state.rules = await listRules().catch(() => state.rules);
+    await refreshAfterChange();
+  }
+}
+
+// The last-seen copy of this month: drawn as if loaded, while the list
+// says it's still busy (it is: the server's copy is on its way).
+function showSnapshot(snapshot) {
+  Object.assign(state, {
+    categories: snapshot.categories || [],
+    settings: snapshot.settings || null,
+    profile: snapshot.profile || null,
+    accounts: snapshot.accounts || [],
+    rules: snapshot.rules || [],
+    budgets: snapshot.budgets || [],
+    transactions: snapshot.transactions || [],
+    monthlyTotals: snapshot.monthlyTotals || [],
+    accountMonthly: snapshot.accountMonthly || null,
+    cardEntries: snapshot.cardEntries || null,
+    loaded: true,
+  });
+  try {
+    document.body.classList.add('is-refreshing');
+    renderCategoryFilter();
+    renderAccountFilter();
+    renderDue();
+    renderSummary();
+    renderBudgets();
+    renderInsights();
+    renderLedger();
+    ui.ledgerBody.setAttribute('aria-busy', 'true');
+  } catch (error) {
+    // A copy from an older release that no longer fits: just wait.
+    console.warn(error);
+  }
+}
+
+// This month, kept for next time (only the current month, and only data
+// fetched from the server).
+function saveSnapshot() {
+  if (!state.fresh || state.month !== currentMonthKey()) return;
+  writeSnapshot(state.userId, 'home', {
+    month: state.month,
+    categories: state.categories,
+    settings: state.settings,
+    profile: state.profile,
+    accounts: state.accounts,
+    rules: state.rules,
+    budgets: state.budgets,
+    transactions: state.transactions,
+    monthlyTotals: state.monthlyTotals,
+    accountMonthly: state.accountMonthly,
+    cardEntries: state.cardEntries,
+  });
+}
+
+// Showing the last-seen copy and the server can't be reached.
+function offlineNotice(error) {
+  document.body.classList.remove('is-refreshing');
+  ui.ledgerBody.setAttribute('aria-busy', 'false');
+  ui.insights.classList.remove('is-loading');
+  showToast(navigator.onLine === false
+    ? t('You’re offline. Showing what you saw last.')
+    : t('Couldn’t update. Showing what you saw last. {reason}', { reason: friendlyDbError(error) }));
 }
 
 // ---------------------------------------------------------------------------
@@ -323,12 +401,14 @@ async function start(session) {
 
 const BILL_DAYS = 7;
 
-async function loadCards() {
+// early: card entries already asked for, or null.
+async function loadCards(early = null) {
   if (!state.accounts.some((a) => isCard(a) && !a.archived)) {
     state.cardEntries = null;
     return;
   }
-  state.cardEntries = await listCardEntries(state.settings?.start_month || null).catch((error) => {
+  const entries = early ? await early : null;
+  state.cardEntries = entries || await listCardEntries(null).catch((error) => {
     console.warn(error);
     return null;
   });
@@ -592,22 +672,30 @@ function goToMonth(key) {
 // Data
 // ---------------------------------------------------------------------------
 
-async function loadMonth() {
+// A month's entries, the monthly totals and the account balances.
+function fetchMonth(month) {
+  return Promise.all([
+    listTransactions(monthRange(month)),
+    listMonthlyTotals(),
+    // Only for the account balances on the card: without them the card just leaves them out.
+    listAccountMonthly().catch((error) => {
+      console.warn(error);
+      return null;
+    }),
+  ]);
+}
+
+// prefetched: fetchMonth(state.month), already asked for.
+async function loadMonth(prefetched = null) {
   const token = ++state.loadToken;
   renderMonthNav();
   ui.ledgerBody.setAttribute('aria-busy', 'true');
-  ui.insights.classList.add('is-loading'); // keep the old charts, dimmed, until new data arrives
+  if (!document.body.classList.contains('is-refreshing')) {
+    ui.insights.classList.add('is-loading'); // keep the old charts, dimmed, until new data arrives
+  }
 
   try {
-    const [transactions, monthlyTotals, accountMonthly] = await Promise.all([
-      listTransactions(monthRange(state.month)),
-      listMonthlyTotals(),
-      // Only for the account balances on the card: without them the card just leaves them out.
-      listAccountMonthly().catch((error) => {
-        console.warn(error);
-        return null;
-      }),
-    ]);
+    const [transactions, monthlyTotals, accountMonthly] = await (prefetched || fetchMonth(state.month));
     if (token !== state.loadToken) return; // a newer month was requested
     state.transactions = transactions;
     state.monthlyTotals = monthlyTotals;
@@ -620,7 +708,8 @@ async function loadMonth() {
   } catch (error) {
     if (token !== state.loadToken) return;
     console.error(error);
-    showLoadError(t('Couldn’t load transactions.'), friendlyDbError(error));
+    if (document.body.classList.contains('is-refreshing')) offlineNotice(error);
+    else showLoadError(t('Couldn’t load transactions.'), friendlyDbError(error));
   } finally {
     if (token === state.loadToken) {
       ui.ledgerBody.setAttribute('aria-busy', 'false');
@@ -1354,13 +1443,16 @@ function clearSearch({ focus = false } = {}) {
 async function refreshAfterChange() {
   // A plan's paid amount follows its entries: an entry changed or deleted
   // here can change what's left, or open a paid-off plan again.
-  if (state.rules.some(isPlan)) {
-    state.rules = await listRules().catch(() => state.rules);
-    renderDue();
-  }
+  const rules = state.rules.some(isPlan) ? listRules().catch(() => state.rules) : null;
   // Card bills follow their entries too.
   await Promise.all([loadMonth(), loadCards()]);
-  if (state.cardEntries) refreshCards();
+  if (rules) {
+    state.rules = await rules;
+    renderDue();
+  } else if (state.cardEntries) {
+    refreshCards();
+  }
+  saveSnapshot();
   if (isSearching()) await runSearch(state.search.query);
 }
 
@@ -2205,3 +2297,10 @@ function refreshSplit() {
   ui.splitStatus.className = `split-status ${tone}`.trim();
 }
 
+// ---------------------------------------------------------------------------
+// Go. Last, so everything above is defined before the first drawing (the
+// last-seen copy is drawn straight away).
+// ---------------------------------------------------------------------------
+
+const session = await requireAuth();
+if (session) start(session);
