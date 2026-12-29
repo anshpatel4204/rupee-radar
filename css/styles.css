@@ -9741,3 +9741,34 @@ body.is-refreshing::after {
 .profile-load-error {
   margin-bottom: 1.25rem;
 }
+
+/* A message with an action beside it, like Undo (v4.4) */
+.toast.has-action {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding-block: 0.45rem;
+  padding-inline-end: 0.5rem;
+  pointer-events: auto;
+}
+
+.toast-action {
+  min-height: 40px;
+  padding: 0.35rem 0.85rem;
+  border: 0;
+  border-radius: calc(var(--radius-control) - 2px);
+  background: color-mix(in oklab, var(--paper) 16%, transparent);
+  color: var(--paper);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.toast-action:hover {
+  background: color-mix(in oklab, var(--paper) 26%, transparent);
+}
+
+.toast-action:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 2px;
+}

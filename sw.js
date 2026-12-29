@@ -22,6 +22,7 @@ const STAMPED = !VERSION.startsWith('__');
 // The list is written by scripts/build.mjs.
 // files:start
 const APP_FILES = [
+  '404.html',
   'accounts.html',
   'assets/apple-touch-icon.png',
   'assets/icon-192.png',
@@ -48,6 +49,7 @@ const APP_FILES = [
   'js/i18n/gu.js',
   'js/i18n/hi.js',
   'js/lock-init.js',
+  'js/not-found.js',
   'js/offline.js',
   'js/pages/accounts.js',
   'js/pages/budgets.js',

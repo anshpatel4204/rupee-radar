@@ -4,7 +4,7 @@ Track every rupee: where it comes from and where it goes.
 
 A personal budget tracker built with plain HTML, CSS and JavaScript (ES modules), [Supabase](https://supabase.com) for auth and the database, and GitHub Pages for hosting. No build step.
 
-## Status: v4.3 (credit card bills) built; savings goals (v4.4) and two-step sign-in next in v4
+## Status: v4.4 (speed, bug fixes, polish) built; savings goals (v4.5) and two-step sign-in next in v4
 
 | Step | Scope | Status |
 |---|---|---|
@@ -28,6 +28,7 @@ A personal budget tracker built with plain HTML, CSS and JavaScript (ES modules)
 | v4.0 | App lock: a PIN on this device, and fingerprint or face; both off until you turn them on in Profile | ✅ Built |
 | v4.1 | Budgets: a monthly total and limits per category; the Budgets page, a dashboard card, alerts, and budget against actual in Insights | ✅ Built |
 | v4.3 | Credit card bills: statement and due days, the bill and minimum worked out from your entries, Pay bill, bill reminders on Home, card EMIs on the limit, the best card to use today | ✅ Built |
+| v4.4 | Speed and polish: every page loads in one round, files kept on the device, Home shows your last-seen numbers instantly; Insights no longer freezes below ₹0; delete with Undo; a 404 page; the free database kept awake | ✅ Built |
 
 Full plan: [docs/ROADMAP.md](docs/ROADMAP.md)
 
@@ -135,7 +136,7 @@ rupee-radar/
 4. Open **SQL Editor → New query**, paste [`supabase/schema.sql`](supabase/schema.sql) and click **Run**.
 5. Run [`supabase/seed.sql`](supabase/seed.sql) the same way to add the default categories.
 
-**Already set up with an earlier version?** Don't rerun `schema.sql`. Run the files in [`supabase/migrations/`](supabase/migrations/) that are newer than your setup, in order. Coming from v1.0, that's `v1.1_user_settings.sql`, `v1.2_categories.sql`, `v1.4_search.sql`, `v1.5_more_categories.sql`, `v1.6_more_income_categories.sql`, `v2.0_profile.sql`, `v2.1_accounts.sql`, `v2.1_split_payments.sql`, `v2.2_recurring.sql`, `v3.2_avatars.sql`, `v3.4_instalments.sql`, `v4.1_budgets.sql`, then `v4.3_cards.sql`.
+**Already set up with an earlier version?** Don't rerun `schema.sql`. Run the files in [`supabase/migrations/`](supabase/migrations/) that are newer than your setup, in order. Coming from v1.0, that's `v1.1_user_settings.sql`, `v1.2_categories.sql`, `v1.4_search.sql`, `v1.5_more_categories.sql`, `v1.6_more_income_categories.sql`, `v2.0_profile.sql`, `v2.1_accounts.sql`, `v2.1_split_payments.sql`, `v2.2_recurring.sql`, `v3.2_avatars.sql`, `v3.4_instalments.sql`, `v4.1_budgets.sql`, `v4.3_cards.sql`, then `v4.4_keep_alive.sql`.
 
 `v2.2_recurring.sql` (and `schema.sql`) also turns on **Supabase Cron** (the `pg_cron` extension) and schedules the job `rupee-radar-recurring`, which adds automatic recurring entries at 7 minutes past every hour. You can see it under **Integrations → Cron**. Where Cron isn't available the file says so and carries on; automatic entries are then added when the app opens.
 
@@ -181,6 +182,10 @@ The repo is at [github.com/anshpatel4204/rupee-radar](https://github.com/anshpat
 - One-time setting: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 
 **Cache busting.** Every local CSS, JS and image URL ends in `?v=__ASSET_VERSION__`, including the `import` lines inside the JS files. The deploy workflow swaps that token for the commit hash (`styles.css?v=1a2b3c4`), so each release gets new URLs and browsers never mix a new page with an old cached stylesheet or script. Locally the token stays as it is, which works fine. When you add a new file or import, give it the same `?v=__ASSET_VERSION__` ending.
+
+**After adding, moving or removing a JS file or an import, run `node scripts/build.mjs`** (v4.4). It rewrites the list of modules each page preloads (so they download together, not one after another) and the service worker's list of the app's files (kept on the device, so later visits barely touch the network). `node scripts/build.mjs --check` only says whether they're up to date. Nothing is bundled: the site still runs straight from the folder.
+
+**Keeping the free database awake** (v4.4). Supabase pauses a free project after about a week unused. `.github/workflows/keep-alive.yml` calls `keep_alive()` (migration `v4.4_keep_alive.sql`) once a day with the public key; it reads and changes nothing. GitHub turns off scheduled workflows in a repository with no activity for 60 days: re-enable it under Actions if that happens.
 
 The site goes live at `https://anshpatel4204.github.io/rupee-radar/`.
 

@@ -1688,11 +1688,8 @@ function wireDialog() {
     if (splitOn()) refreshSplit();
   });
 
-  ui.deleteButton.addEventListener('click', () => {
-    ui.confirmDelete.hidden = false;
-    ui.deleteButton.hidden = true;
-    ui.cancelDelete.focus();
-  });
+  // Deleting is straight away, with Undo in the message after (v4.4).
+  ui.deleteButton.addEventListener('click', onDelete);
   ui.cancelDelete.addEventListener('click', () => {
     ui.confirmDelete.hidden = true;
     ui.deleteButton.hidden = false;
@@ -2174,21 +2171,54 @@ function replaceLocal(original, row) {
 
 async function onDelete() {
   const editing = state.editing;
-  if (!editing) return;
-  setBusy(ui.confirmDeleteButton, true, t('Deleting…'));
+  if (!editing || state.saving) return;
+  state.saving = true;
+  setBusy(ui.deleteButton, true, t('Deleting…'));
   try {
     if (editing.split_id) await deleteSplit(editing.split_id);
     else await deleteTransaction(editing.id);
   } catch (err) {
     console.error(err);
-    setBusy(ui.confirmDeleteButton, false);
+    state.saving = false;
+    setBusy(ui.deleteButton, false);
     setFormError(ui.formError, friendlyDbError(err));
     return;
   }
+  state.saving = false;
+  setBusy(ui.deleteButton, false);
   ui.dialog.close();
   replaceLocal(editing, null);
-  showToast(editing.type === 'transfer' ? t('Transfer deleted') : t('Transaction deleted'));
+  showToast(editing.type === 'transfer' ? t('Transfer deleted') : t('Transaction deleted'), {
+    action: { label: t('Undo'), onClick: () => undoDelete(editing) },
+  });
   await refreshAfterChange();
+}
+
+// Undo: the entry (or every part of a split) again, as it was.
+async function undoDelete(entry) {
+  const row = (txn) => ({
+    type: txn.type,
+    amount_paise: txn.amount_paise,
+    category_id: txn.category_id || null,
+    account_id: txn.account_id,
+    to_account_id: txn.to_account_id || null,
+    payment_mode: txn.payment_mode || null,
+    date: txn.date,
+    note: txn.note || null,
+  });
+  try {
+    if (entry.split_id && entry.parts?.length) {
+      await saveEntries(entry.parts.map(row));
+    } else {
+      // A recurring payment's entry stays its entry for that date.
+      await createTransaction({ ...row(entry), recurring_id: entry.recurring_id || null, recurring_date: entry.recurring_date || null });
+    }
+    showToast(entry.type === 'transfer' ? t('Transfer restored') : t('Transaction restored'));
+    await refreshAfterChange();
+  } catch (err) {
+    console.error(err);
+    showToast(`${t('Couldn’t undo.')} ${friendlyDbError(err)}`);
+  }
 }
 
 // ---------------------------------------------------------------------------
