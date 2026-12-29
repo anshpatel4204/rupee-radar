@@ -290,6 +290,7 @@ async function start(session) {
     return 0;
   });
   const monthData = fetchMonth(state.month);
+  monthData.catch(() => {}); // when the rest fails first, nobody waits for it
   // Card entries straight away when this device knows there are cards.
   const cardData = (snapshot?.accounts || []).some((a) => isCard(a) && !a.archived) ? listCardEntries(null).catch(() => null) : null;
 
@@ -315,6 +316,8 @@ async function start(session) {
       offlineNotice(error);
     } else {
       showLoadError(t('Couldn’t load your categories and settings.'), friendlyDbError(error));
+      ui.ledgerBody.setAttribute('aria-busy', 'false');
+      ui.insights.classList.remove('is-loading');
     }
     return;
   }
@@ -328,10 +331,57 @@ async function start(session) {
   document.body.classList.remove('is-refreshing');
   saveSnapshot();
 
-  if ((await posted) > 0) {
-    state.rules = await listRules().catch(() => state.rules);
+  if ((await posted) > 0) await reloadAll();
+  watchComeBack();
+}
+
+// Everything again, quietly, with the bar along the top: after recurring
+// entries were added, or when the app comes back after a while.
+async function reloadAll() {
+  document.body.classList.add('is-refreshing');
+  try {
+    const [categories, settings, accounts, rules, budgets] = await Promise.all([
+      listCategories(),
+      getSettings(),
+      listAccounts(),
+      listRules(),
+      listBudgets().catch(() => state.budgets),
+    ]);
+    Object.assign(state, { categories: sortCategories(categories), settings, accounts, rules, budgets });
+    renderCategoryFilter();
+    renderAccountFilter();
     await refreshAfterChange();
+    renderDue();
+  } catch (error) {
+    console.warn(error); // the page keeps what it shows
+  } finally {
+    document.body.classList.remove('is-refreshing');
   }
+}
+
+// Back to the app after 5 minutes away (another app, the phone locked), or
+// back to this page from the browser's history: fetch what changed. A
+// new month since then moves to it.
+const COME_BACK_MS = 5 * 60 * 1000;
+function watchComeBack() {
+  let hiddenAt = 0;
+  const comeBack = () => {
+    if (ui.dialog.open || state.saving) return;
+    const onCurrent = !new URLSearchParams(window.location.search).has('month');
+    if (onCurrent && state.month !== currentMonthKey()) goToMonth(currentMonthKey());
+    reloadAll();
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      hiddenAt = Date.now();
+    } else if (hiddenAt && Date.now() - hiddenAt > COME_BACK_MS) {
+      hiddenAt = 0;
+      comeBack();
+    }
+  });
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) comeBack();
+  });
 }
 
 // The last-seen copy of this month: drawn as if loaded, while the list
@@ -535,9 +585,14 @@ function renderDue() {
 function soonTicket({ rule, date, amount: paise }, today) {
   const days = Math.round((Date.parse(date) - Date.parse(today)) / 86_400_000);
   const when = days === 0 ? t('Today') : days === 1 ? t('Tomorrow') : tp(days, 'In {count} day', 'In {count} days', { count: formatCount(days) });
-  const base = rule.type === 'transfer' ? formatPaise(paise) : formatSigned(paise, rule.type);
-  const amount = rule.amount_varies ? t('about {amount}', { amount: base }) : base;
-  const how = rule.auto_add ? t('Added for you') : t('Asks you first');
+  // A payment that follows a card's bill (v4.3): before that bill is due,
+  // it's the bill, not an "about".
+  const bill = rule.type === 'transfer' && rule.amount_varies ? state.cards.get(rule.to_account_id)?.cycle : null;
+  const paysBill = bill && (bill.status === 'due' || bill.status === 'overdue') && bill.left > 0 && date <= bill.due;
+  const value = paysBill ? bill.left : paise;
+  const base = rule.type === 'transfer' ? formatPaise(value) : formatSigned(value, rule.type);
+  const amount = rule.amount_varies && !paysBill ? t('about {amount}', { amount: base }) : base;
+  const how = paysBill ? t('Card bill') : rule.auto_add ? t('Added for you') : t('Asks you first');
   return el('li', { className: `ticket is-${rule.type}` },
     ticketStub(date),
     el('div', { className: 'ticket-body' },
@@ -1813,6 +1868,7 @@ function openDialog(transaction, { type: startType = 'expense' } = {}) {
   form.reset();
   setFormError(ui.formError, '');
   ui.confirmDelete.hidden = true;
+  state.saving = false;
   setBusy(ui.save, false);
   setBusy(ui.confirmDeleteButton, false);
 
@@ -1941,6 +1997,8 @@ function readForm() {
 
 async function onSave(event) {
   event.preventDefault();
+  // Already saving: a second tap or Enter mustn't add it twice.
+  if (state.saving) return;
   setFormError(ui.formError, '');
 
   const { data, rows, error, field } = readForm();
@@ -1951,6 +2009,7 @@ async function onSave(event) {
   }
 
   const editing = state.editing;
+  state.saving = true;
   setBusy(ui.save, true, editing ? t('Saving…') : t('Adding…'));
   // A split, or an edit that adds or removes one, is saved in one go on the
   // server (all parts or nothing). Other entries are a plain insert / update.
@@ -1967,11 +2026,13 @@ async function onSave(event) {
     }
   } catch (err) {
     console.error(err);
+    state.saving = false;
     setBusy(ui.save, false);
     setFormError(ui.formError, friendlyDbError(err));
     return;
   }
 
+  state.saving = false;
   ui.dialog.close();
   if (editing) replaceLocal(editing, viaSplit ? null : saved);
   const month = formatMonth(data.date.slice(0, 7));

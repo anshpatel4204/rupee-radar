@@ -6211,8 +6211,13 @@ html[data-lang-loading] body {
   color: var(--card-ink);
 }
 
+/* Small text on the lavender card: pink alone is too faint to read
+   (3.4:1), so a negative amount is white on a deep red tint. */
 .dash .expected-amount.is-negative {
-  color: #FFC2CD;
+  padding: 0 0.35em;
+  border-radius: 6px;
+  background: rgba(150, 20, 55, 0.5);
+  color: #fff;
 }
 
 .pace {
@@ -9731,4 +9736,8 @@ body.is-refreshing::after {
     background: var(--lavender);
     opacity: 0.5;
   }
+}
+
+.profile-load-error {
+  margin-bottom: 1.25rem;
 }

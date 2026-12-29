@@ -132,6 +132,7 @@ export default {
   "Can’t reach the server. Check your internet connection and try again.": "सर्वर से जुड़ नहीं पा रहे। अपना इंटरनेट कनेक्शन जाँचें और फिर से कोशिश करें।",
   "Caps Lock is on": "Caps Lock चालू है",
   "Card": "कार्ड",
+  "Card bill": "कार्ड बिल",
   "Card bill: {amount} to pay": "कार्ड बिल: {amount} चुकाना है",
   "Card bills": "कार्ड बिल",
   "Card EMIs still to be billed: {amount}": "कार्ड EMI जो अभी बिल होनी हैं: {amount}",

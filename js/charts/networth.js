@@ -28,11 +28,14 @@ export function renderNetWorth(container, { points, hasCards, hasSavings, label 
   const values = points.filter((p) => p.total !== null).map((p) => p.total);
   const hi = Math.max(...values, 0);
   const lo = Math.min(...values, 0);
-  // A scale that always includes ₹0, with room above and below.
-  const up = niceScale(Math.max(hi, 1), 4);
-  const step = up.step;
-  const max = up.max;
+  // A scale that always includes ₹0, with room above and below. The step
+  // comes from the bigger side: sized from the top alone, a net worth below
+  // ₹0 in every month gave a step of a fraction of a paisa, and millions of
+  // grid lines froze the page (v4.4).
+  const { step } = niceScale(Math.max(hi, -lo, 1), 4);
+  const top = hi > 0 ? Math.ceil(hi / step) * step : 0;
   const min = lo < 0 ? -Math.ceil(-lo / step) * step : 0;
+  const max = top === min ? min + step : top;
   const y = (v) => m.top + ((max - v) / (max - min)) * plotH;
 
   const root = svg('svg', { class: 'nw-svg', width, height, viewBox: `0 0 ${width} ${height}`, role: 'group', 'aria-label': label });
